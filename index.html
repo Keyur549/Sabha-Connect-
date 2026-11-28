@@ -2388,6 +2388,9 @@ body.is-locked #app { visibility: hidden; }
 .btn--block { width: 100%; }
 .st-config { font-family: ui-monospace, Menlo, monospace; font-size: .8rem; min-height: 8rem; }
 
+/* Location: zone and city under the village */
+.dt__sub { display: block; font-size: .75em; line-height: 1.3; }
+
 </style>
   <style>
 /* ==========================================================================
@@ -2941,7 +2944,7 @@ function boot() {
   const { Utils } = SabhaConnect;
 
   /** Bump when the shape of the sample data changes, so old demo data is rebuilt. */
-  const VERSION = 12;
+  const VERSION = 13;
 
   /* ---------- Gujarati building blocks ---------- */
 
@@ -2972,7 +2975,11 @@ function boot() {
     ['professional', 4], ['other', 4],
     ['student', 12], ['homemaker', 8], ['retired', 3], ['other', 1],
   ];
-  const AREAS = ['મુખ્ય બજાર', 'શિવમ સોસાયટી', 'ગાયત્રી નગર', 'નવા વાસ'];
+  /** City and zone of a village: three zones, the third one belongs to Visnagar, the others to Mehsana. */
+  const placeOf = (village) => {
+    const z = Math.max(0, VILLAGES.indexOf(village)) % 3;
+    return { city: z === 2 ? 'વિસનગર' : 'મહેસાણા', zone: `ઝોન ${['૧', '૨', '૩'][z]}` };
+  };
   const FOLLOWUP_REASONS = ['absent', 'new', 'family', 'invite'];
 
   /* ---------- Helpers ---------- */
@@ -3089,7 +3096,7 @@ function boot() {
     byRole('group').forEach((k, i) => { k.reportingToId = byRole('area')[i % 4].id; });
     byRole('admin')[0].reportingToId = '';
     karyakartas.forEach((karyakarta, index) => {
-      karyakarta.area = AREAS[index % AREAS.length];
+      Object.assign(karyakarta, placeOf(karyakarta.village));
       karyakarta.assignedSabha = `${karyakarta.village} મંદિર સભાખંડ`;
       karyakarta.notes = karyakarta.role === 'group' && index % 3 === 0 ? 'સાપ્તાહિક સભા પછી ફોલો-અપ કરે છે.' : '';
     });
@@ -3114,10 +3121,7 @@ function boot() {
       // Introduced by a karyakarta for two out of three bhakts.
       bhakt.introducedById = index % 3 === 0 ? '' : karyakartas[(index * 5 + 3) % karyakartas.length].id;
       // Place: every village is in Mehsana district and belongs to one of three zones.
-      const villageIndex = VILLAGES.indexOf(bhakt.village);
-      bhakt.city = 'મહેસાણા';
-      bhakt.zone = `ઝોન ${['૧', '૨', '૩'][villageIndex % 3]}`;
-      bhakt.area = AREAS[(index + villageIndex) % AREAS.length];
+      Object.assign(bhakt, placeOf(bhakt.village));
     });
 
     /* --- Families: bhakts of one village are grouped in families of 1-4 who share a surname --- */
@@ -3306,7 +3310,7 @@ function boot() {
         code: `VS-${String(index + 1).padStart(4, '0')}`,
         name,
         mobile: `98${String(79000000 + index * 7351).padStart(8, '0')}`,
-        city: local.city || '', zone: local.zone || '', area: local.area || '', village,
+        city: local.city || '', zone: local.zone || '', village,
         qualification, occupation,
         firstVisitDate,
         visits: visitAgo.map((d) => Utils.addDays(today, -d)).sort(),
@@ -3432,7 +3436,7 @@ function boot() {
       }
       families.push({
         id: familyId, code: `FM-${String(index + 1).padStart(4, '0')}`, name: head.familyName, headMemberId: members[0].id,
-        village: head.village, address: head.address || '', karyakartaId: head.karyakartaId || '', mobile: head.mobile || '', altMobile: '', notes: '',
+        city: head.city || '', zone: head.zone || '', village: head.village, address: head.address || '', karyakartaId: head.karyakartaId || '', mobile: head.mobile || '', altMobile: '', notes: '',
         members, createdAt: `${head.joinedOn}T09:30:00.000Z`, updatedAt: `${head.joinedOn}T09:30:00.000Z`,
       });
       ordered.forEach((bhakt) => { bhakt.familyId = familyId; });
@@ -3458,7 +3462,7 @@ function boot() {
         coordinatorId: groupLeadIds[index % Math.max(1, groupLeadIds.length)] || '',
         targetAudience: '',
         audience: {
-          all: false, cities: [], zones: [], areas: [], villages: [], karyakartaIds: [], groups: [], ageGroups: [], bhaktIds: [], visitors: 'none', visitorIds: [], familyIds: [], ...audience,
+          all: false, cities: [], zones: [], villages: [], karyakartaIds: [], groups: [], ageGroups: [], bhaktIds: [], visitors: 'none', visitorIds: [], familyIds: [], ...audience,
         },
         registrationDeadline: Utils.addDays(today, deadlineOffset), expectedAttendance: expected, status, registrations: [], attendance: {},
         createdAt: `${Utils.addDays(date, -30)}T10:00:00.000Z`, updatedAt: `${Utils.addDays(date, -30)}T10:00:00.000Z`,
@@ -7306,6 +7310,7 @@ function boot() {
       'bd.filters': 'Filters',
       'bd.village': 'Village',
       'bd.allVillages': 'All villages',
+      'bd.city': 'City', 'bd.allCities': 'All cities', 'bd.zone': 'Zone', 'bd.allZones': 'All zones',
       'bd.karyakarta': 'Karyakarta',
       'bd.allKaryakartas': 'All karyakartas',
       'bd.unassigned': 'Unassigned',
@@ -7389,6 +7394,7 @@ function boot() {
       'bd.filters': 'ફિલ્ટર',
       'bd.village': 'ગામ',
       'bd.allVillages': 'બધા ગામ',
+      'bd.city': 'શહેર', 'bd.allCities': 'બધા શહેર', 'bd.zone': 'ઝોન', 'bd.allZones': 'બધા ઝોન',
       'bd.karyakarta': 'કાર્યકર્તા',
       'bd.allKaryakartas': 'બધા કાર્યકર્તા',
       'bd.unassigned': 'સોંપેલ નથી',
@@ -7508,7 +7514,7 @@ function boot() {
   }
 
   /**
-   * filters: { query, village, karyakarta, qualification, occupation, status }
+   * filters: { query, city, zone, village, karyakarta, qualification, occupation, status }
    * An empty string means "any". karyakarta may be UNASSIGNED.
    */
   function filterRows(rows, filters) {
@@ -7521,8 +7527,11 @@ function boot() {
         // Text with letters (a name or an ID like BH-0097) is never a phone number.
         const byMobile = queryDigits.length > 0 && !/[a-z]/i.test(query) && (digitsOf(bhakt.mobile).includes(queryDigits) || digitsOf(bhakt.altMobile).includes(queryDigits));
         const byId = queryId.length > 0 && compactId(code).includes(queryId);
-        if (!byName && !byMobile && !byId) return false;
+        const byPlace = [bhakt.city, bhakt.zone, bhakt.village].some((x) => (x || '').toLowerCase().includes(query));
+        if (!byName && !byMobile && !byId && !byPlace) return false;
       }
+      if (filters.city && bhakt.city !== filters.city) return false;
+      if (filters.zone && bhakt.zone !== filters.zone) return false;
       if (filters.village && bhakt.village !== filters.village) return false;
       if (filters.karyakarta === UNASSIGNED && karyakarta) return false;
       if (filters.karyakarta && filters.karyakarta !== UNASSIGNED && (!karyakarta || karyakarta.id !== filters.karyakarta)) return false;
@@ -7665,7 +7674,7 @@ function boot() {
 
   // Search, filters, sort and page survive language switches and navigating away and back.
   const ui = {
-    filters: { query: '', village: '', karyakarta: '', qualification: '', occupation: '', status: '' },
+    filters: { query: '', city: '', zone: '', village: '', karyakarta: '', qualification: '', occupation: '', status: '' },
     sort: { key: 'code', dir: 'asc' },
     page: 1,
     size: PAGE_SIZES[0],
@@ -7703,6 +7712,8 @@ function boot() {
 
     const filterBar = el('section', { class: 'card bd-filters', 'aria-label': t('bd.filters') }, [
       el('div', { class: 'bd-filters__grid' }, [
+        makeFilter('city', 'bd.city'),
+        makeFilter('zone', 'bd.zone'),
         makeFilter('village', 'bd.village'),
         makeFilter('karyakarta', 'bd.karyakarta'),
         makeFilter('qualification', 'bd.qualification'),
@@ -7760,6 +7771,9 @@ function boot() {
       const villages = Array.from(new Set(data.bhakts.map((b) => b.village).filter(Boolean))).sort((a, b) => a.localeCompare(b, I18n.locale()));
       const karyakartas = data.karyakartas.slice().sort((a, b) => a.name.localeCompare(b.name, I18n.locale()));
       const f = ui.filters;
+      const distinct = (key) => Array.from(new Set(data.bhakts.map((b) => b[key]).filter(Boolean))).sort((a, b) => a.localeCompare(b, I18n.locale()));
+      f.city = fillSelect(filterSelects.city, t('bd.allCities'), distinct('city').map((v) => ({ value: v, label: v })), f.city);
+      f.zone = fillSelect(filterSelects.zone, t('bd.allZones'), distinct('zone').map((v) => ({ value: v, label: v })), f.zone);
       f.village = fillSelect(filterSelects.village, t('bd.allVillages'), villages.map((v) => ({ value: v, label: v })), f.village);
       f.karyakarta = fillSelect(
         filterSelects.karyakarta, t('bd.allKaryakartas'),
@@ -7793,7 +7807,7 @@ function boot() {
         cell('code', el('span', { class: 'code-chip', text: code || '—' })),
         cell('name', el('span', { class: 'dt__person' }, [avatar(bhakt, 'avatar--sm'), el('strong', { class: 'dt__name', text: bhakt.name })])),
         cell('mobile', bhakt.mobile ? el('a', { class: 'dt__tel', href: `tel:${bhakt.mobile}`, text: bhakt.mobile }) : '—'),
-        cell('village', bhakt.village || '—'),
+        cell('village', [bhakt.village || '—', ...(bhakt.zone || bhakt.city ? [el('small', { class: 'dt__sub text-muted', dataset: { view: 'place' }, text: [bhakt.zone, bhakt.city].filter(Boolean).join(' · ') })] : [])]),
         cell('qualification', Domain.label('qualification', bhakt.qualification)),
         cell('occupation', Domain.label('occupation', bhakt.occupation)),
         cell('karyakarta', karyakarta ? karyakarta.name : el('span', { class: 'text-muted', text: t('bd.unassigned') })),
@@ -7928,7 +7942,7 @@ function boot() {
         case 'delete': if (bhakt) confirmDelete(bhakt); break;
         case 'sort-dir': ui.sort.dir = ui.sort.dir === 'asc' ? 'desc' : 'asc'; draw(); break;
         case 'clear':
-          ui.filters = { query: '', village: '', karyakarta: '', qualification: '', occupation: '', status: '' };
+          ui.filters = { query: '', city: '', zone: '', village: '', karyakarta: '', qualification: '', occupation: '', status: '' };
           searchInput.value = '';
           ui.page = 1;
           draw();
@@ -8016,7 +8030,6 @@ function boot() {
       'reg.village': 'Village',
       'reg.city': 'City / Town',
       'reg.zone': 'Zone',
-      'reg.area': 'Area / Society',
       'reg.address': 'Address',
       'reg.familyName': 'Family name',
       'reg.qualification': 'Highest qualification',
@@ -8091,7 +8104,6 @@ function boot() {
       'reg.village': 'ગામ',
       'reg.city': 'શહેર / નગર',
       'reg.zone': 'ઝોન',
-      'reg.area': 'વિસ્તાર / સોસાયટી',
       'reg.address': 'સરનામું',
       'reg.familyName': 'પરિવારનું નામ',
       'reg.qualification': 'ઉચ્ચતમ શિક્ષણ',
@@ -8195,7 +8207,6 @@ function boot() {
       village: values.village,
       city: values.city,
       zone: values.zone,
-      area: values.area,
       address: values.address,
       familyName: values.familyName,
       qualification: values.qualification,
@@ -8292,7 +8303,6 @@ function boot() {
       { name: 'village', label: t('reg.village'), required: true, value: initial.village || '', suggestions: villageSuggestions('village') },
       { name: 'city', label: t('reg.city'), value: initial.city || '', suggestions: villageSuggestions('city') },
       { name: 'zone', label: t('reg.zone'), value: initial.zone || '', suggestions: villageSuggestions('zone') },
-      { name: 'area', label: t('reg.area'), value: initial.area || '', suggestions: villageSuggestions('area') },
       { name: 'address', type: 'textarea', label: t('reg.address'), value: initial.address || '', rows: 2 },
       { name: 'familyName', label: t('reg.familyName'), value: initial.familyName || '', suggestions: villageSuggestions('familyName') },
 
@@ -8383,7 +8393,7 @@ function boot() {
     const cancelButton = el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'cancel' }, text: t('reg.cancel') });
 
     const form = el('form', { class: 'reg', novalidate: true, 'aria-label': t(editing ? 'reg.editTitle' : 'reg.title') }, [
-      section('personal', 'user', grid(['name', 'nameGu', 'mobile', 'altMobile', 'dob', 'age', 'gender', 'photo', 'village', 'city', 'zone', 'area', 'address', 'familyName'], [codeBox])),
+      section('personal', 'user', grid(['name', 'nameGu', 'mobile', 'altMobile', 'dob', 'age', 'gender', 'photo', 'city', 'zone', 'village', 'address', 'familyName'], [codeBox])),
       section('qualification', 'graduation-cap', grid(['qualification'])),
       section('occupation', 'briefcase', grid(['occupation'])),
       section('additional', 'clipboard-list', el('div', {}, [
@@ -8541,7 +8551,6 @@ function boot() {
       'bp.fact.city': 'City',
       'bp.fact.village': 'Village',
       'bp.fact.zone': 'Zone',
-      'bp.fact.area': 'Area',
       'bp.fact.qualification': 'Qualification',
       'bp.fact.occupation': 'Occupation',
       'bp.fact.family': 'Family',
@@ -8666,7 +8675,6 @@ function boot() {
       'bp.fact.city': 'શહેર',
       'bp.fact.village': 'ગામ',
       'bp.fact.zone': 'ઝોન',
-      'bp.fact.area': 'વિસ્તાર',
       'bp.fact.qualification': 'શિક્ષણ',
       'bp.fact.occupation': 'વ્યવસાય',
       'bp.fact.family': 'પરિવાર',
@@ -8981,9 +8989,8 @@ function boot() {
           detail(t('bp.fact.mobile'), phoneLink(b.mobile)),
           detail(t('bp.f.altMobile'), phoneLink(b.altMobile)),
           detail(t('bp.fact.city'), dash(b.city)),
-          detail(t('bp.fact.village'), dash(b.village)),
           detail(t('bp.fact.zone'), dash(b.zone)),
-          detail(t('bp.fact.area'), dash(b.area)),
+          detail(t('bp.fact.village'), dash(b.village)),
           detail(t('bp.f.address'), dash(b.address)),
         ]),
         group(t('bp.grp.sabha'), [
@@ -9271,7 +9278,6 @@ function boot() {
         ['city', dash(b.city)],
         ['village', dash(b.village)],
         ['zone', dash(b.zone)],
-        ['area', dash(b.area)],
         ['qualification', Domain.label('qualification', b.qualification)],
         ['occupation', Domain.label('occupation', b.occupation)],
         ['family', dash(b.familyName)],
@@ -9491,6 +9497,7 @@ function boot() {
       'km.allDesignations': 'All designations',
       'km.village': 'Village',
       'km.allVillages': 'All villages',
+      'km.city': 'City', 'km.allCities': 'All cities', 'km.zone': 'Zone', 'km.allZones': 'All zones',
       'km.status': 'Status',
       'km.allStatuses': 'All statuses',
       'km.sortBy': 'Sort by',
@@ -9543,7 +9550,8 @@ function boot() {
       'km.f.name': 'Full name',
       'km.f.mobile': 'Mobile',
       'km.f.village': 'Village',
-      'km.f.area': 'Area',
+      'km.f.city': 'City',
+      'km.f.zone': 'Zone',
       'km.f.role': 'Designation',
       'km.f.reportingTo': 'Reporting to',
       'km.f.assignedSabha': 'Assigned sabha',
@@ -9670,6 +9678,7 @@ function boot() {
       'km.designation': 'હોદ્દો',
       'km.allDesignations': 'બધા હોદ્દા',
       'km.village': 'ગામ',
+      'km.city': 'શહેર', 'km.allCities': 'બધાં શહેર', 'km.zone': 'ઝોન', 'km.allZones': 'બધા ઝોન',
       'km.allVillages': 'બધા ગામ',
       'km.status': 'સ્થિતિ',
       'km.allStatuses': 'બધી સ્થિતિ',
@@ -9723,7 +9732,8 @@ function boot() {
       'km.f.name': 'પૂરું નામ',
       'km.f.mobile': 'મોબાઇલ',
       'km.f.village': 'ગામ',
-      'km.f.area': 'વિસ્તાર',
+      'km.f.city': 'શહેર',
+      'km.f.zone': 'ઝોન',
       'km.f.role': 'હોદ્દો',
       'km.f.reportingTo': 'રિપોર્ટિંગ',
       'km.f.assignedSabha': 'સોંપેલ સભા',
@@ -10020,17 +10030,20 @@ function boot() {
     });
   }
 
-  /** filters: { query, role, village, status } — an empty string means "any". */
+  /** filters: { query, role, city, zone, village, status } — an empty string means "any". */
   function filterRows(rows, filters) {
     const query = norm(filters.query);
     const digits = query.replace(/\D/g, '');
     const compact = query.replace(/[\s-]/g, '');
     return rows.filter(({ karyakarta, code }) => {
       if (filters.role && karyakarta.role !== filters.role) return false;
+      if (filters.city && karyakarta.city !== filters.city) return false;
+      if (filters.zone && karyakarta.zone !== filters.zone) return false;
       if (filters.village && karyakarta.village !== filters.village) return false;
       if (filters.status && (karyakarta.status || 'active') !== filters.status) return false;
       if (!query) return true;
       if (norm(karyakarta.name).includes(query)) return true;
+      if ([karyakarta.city, karyakarta.zone, karyakarta.village].some((x) => norm(x).includes(query))) return true;
       if (compact && norm(code).replace(/-/g, '').includes(compact)) return true;
       return !/[a-z઀-૿]/i.test(query) && digits.length > 0 && String(karyakarta.mobile || '').includes(digits);
     });
@@ -10043,6 +10056,8 @@ function boot() {
       code: (a, b) => (a.code || '').localeCompare(b.code || '', 'en', { numeric: true }),
       name: (a, b) => text(a.karyakarta.name, b.karyakarta.name),
       role: (a, b) => levelOf(a.karyakarta) - levelOf(b.karyakarta) || text(a.karyakarta.name, b.karyakarta.name),
+      city: (a, b) => text(a.karyakarta.city, b.karyakarta.city),
+      zone: (a, b) => text(a.karyakarta.zone, b.karyakarta.zone),
       village: (a, b) => text(a.karyakarta.village, b.karyakarta.village),
       bhakts: (a, b) => a.direct - b.direct,
       percent: (a, b) => (a.percent === null) - (b.percent === null) || (a.percent || 0) - (b.percent || 0),
@@ -10124,7 +10139,7 @@ function boot() {
 
   function suggestions(field) {
     const values = DataService.list('karyakartas').map((k) => k[field])
-      .concat(field === 'village' ? DataService.list('bhakts').map((b) => b.village) : [])
+      .concat(['city', 'zone', 'village'].includes(field) ? DataService.list('bhakts').map((b) => b[field]) : [])
       .filter(Boolean);
     return Array.from(new Set(values)).sort((a, b) => a.localeCompare(b));
   }
@@ -10159,8 +10174,9 @@ function boot() {
             return owner ? t('km.err.duplicate', { name: owner.name, code: owner.code || '—' }) : '';
           },
         },
+        { name: 'city', label: t('km.f.city'), value: initial.city || '', suggestions: suggestions('city') },
+        { name: 'zone', label: t('km.f.zone'), value: initial.zone || '', suggestions: suggestions('zone') },
         { name: 'village', label: t('km.f.village'), required: true, value: initial.village || '', suggestions: suggestions('village') },
-        { name: 'area', label: t('km.f.area'), value: initial.area || '', suggestions: suggestions('area') },
         {
           name: 'role', type: 'select', label: t('km.f.role'), required: true, value: initial.role, options: Domain.options('role'),
           onChange(value, api) {
@@ -10196,8 +10212,9 @@ function boot() {
         const record = {
           name: values.name.trim(),
           mobile: Domain.normalizeMobile(values.mobile),
+          city: values.city.trim(),
+          zone: values.zone.trim(),
           village: values.village.trim(),
-          area: values.area.trim(),
           role: values.role,
           reportingToId: values.reportingToId,
           assignedSabha: values.assignedSabha.trim(),
@@ -10433,7 +10450,7 @@ function boot() {
 
   const ui = {
     view: 'list',
-    filters: { query: '', role: '', village: '', status: '' },
+    filters: { query: '', role: '', city: '', zone: '', village: '', status: '' },
     sort: { key: 'code', dir: 'asc' },
     collapsed: new Set(),
   };
@@ -10443,6 +10460,8 @@ function boot() {
     { key: 'name', label: 'km.col.name', sortable: true },
     { key: 'role', label: 'km.col.role', sortable: true },
     { key: 'mobile', label: 'km.col.mobile' },
+    { key: 'city', label: 'km.f.city', sortable: true },
+    { key: 'zone', label: 'km.f.zone', sortable: true },
     { key: 'village', label: 'km.col.village', sortable: true },
     { key: 'reportingTo', label: 'km.col.reportingTo' },
     { key: 'bhakts', label: 'km.col.bhakts', sortable: true },
@@ -10480,7 +10499,7 @@ function boot() {
     const clearButton = el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'clear' } }, [icon('x'), t('km.clear')]);
     const filterBar = el('section', { class: 'card bd-filters' }, [
       el('div', { class: 'bd-filters__grid' }, [
-        makeFilter('role', 'km.designation'), makeFilter('village', 'km.village'), makeFilter('status', 'km.status'),
+        makeFilter('role', 'km.designation'), makeFilter('city', 'km.city'), makeFilter('zone', 'km.zone'), makeFilter('village', 'km.village'), makeFilter('status', 'km.status'),
         el('div', { class: 'filter-field bd-sort-field' }, [el('span', { text: t('km.sortBy') }), el('div', { class: 'bd-sort-row' }, [sortSelect, sortDir])]),
       ]),
       el('div', { class: 'bd-filters__foot' }, [clearButton]),
@@ -10518,6 +10537,8 @@ function boot() {
         cell('name', el('span', { class: 'dt__person' }, [BhaktDirectory.avatar(k, 'avatar--sm'), el('strong', { class: 'dt__name' }, [profileLink(k)])])),
         cell('role', roleBadge(k.role)),
         cell('mobile', phoneLink(k.mobile)),
+        cell('city', dash(k.city)),
+        cell('zone', dash(k.zone)),
         cell('village', dash(k.village)),
         cell('reportingTo', row.parent ? row.parent.name : el('span', { class: 'text-muted', text: k.role === 'admin' ? t('km.noParent') : t('km.notLinked') })),
         cell('bhakts', [
@@ -10544,6 +10565,9 @@ function boot() {
       };
       const villages = Array.from(new Set(data.karyakartas.map((k) => k.village).filter(Boolean))).sort((a, b) => a.localeCompare(b, I18n.locale()));
       ui.filters.role = fill(filterSelects.role, t('km.allDesignations'), Domain.options('role'), ui.filters.role);
+      const uniq = (key) => Array.from(new Set(data.karyakartas.map((k) => k[key]).filter(Boolean))).sort((a, b) => a.localeCompare(b, I18n.locale())).map((v) => ({ value: v, label: v }));
+      ui.filters.city = fill(filterSelects.city, t('km.allCities'), uniq('city'), ui.filters.city);
+      ui.filters.zone = fill(filterSelects.zone, t('km.allZones'), uniq('zone'), ui.filters.zone);
       ui.filters.village = fill(filterSelects.village, t('km.allVillages'), villages.map((v) => ({ value: v, label: v })), ui.filters.village);
       ui.filters.status = fill(filterSelects.status, t('km.allStatuses'), [{ value: 'active', label: t('status.active') }, { value: 'inactive', label: t('status.inactive') }], ui.filters.status);
       sortSelect.value = ui.sort.key;
@@ -10653,7 +10677,7 @@ function boot() {
         case 'transfer': if (karyakarta) openTransfer(id); break;
         case 'delete': if (karyakarta) confirmDelete(karyakarta); break;
         case 'sort-dir': ui.sort.dir = ui.sort.dir === 'asc' ? 'desc' : 'asc'; draw(); break;
-        case 'clear': ui.filters = { query: '', role: '', village: '', status: '' }; searchInput.value = ''; draw(); break;
+        case 'clear': ui.filters = { query: '', role: '', city: '', zone: '', village: '', status: '' }; searchInput.value = ''; draw(); break;
         case 'expand-all': ui.collapsed.clear(); draw(); break;
         case 'collapse-all': data.karyakartas.forEach((k) => { if (data.karyakartas.some((c) => c.reportingToId === k.id)) ui.collapsed.add(k.id); }); draw(); break;
         default: break;
@@ -10739,8 +10763,9 @@ function boot() {
             detail(t('km.f.code'), dash(k.code)),
             detail(t('km.f.name'), dash(k.name)),
             detail(t('km.f.mobile'), phoneLink(k.mobile)),
+            detail(t('km.f.city'), dash(k.city)),
+            detail(t('km.f.zone'), dash(k.zone)),
             detail(t('km.f.village'), dash(k.village)),
-            detail(t('km.f.area'), dash(k.area)),
             detail(t('km.f.role'), roleBadge(k.role)),
             detail(t('km.f.assignedSabha'), dash(k.assignedSabha)),
             detail(t('km.f.reportingTo'), c.byId.get(k.reportingToId) ? profileLink(c.byId.get(k.reportingToId)) : t(k.role === 'admin' ? 'km.noParent' : 'km.notLinked')),
@@ -10942,8 +10967,9 @@ function boot() {
           ]),
           el('dl', { class: 'bp-facts' }, [
             ['mobile', t('km.f.mobile'), phoneLink(k.mobile)],
+            ['city', t('km.f.city'), dash(k.city)],
+            ['zone', t('km.f.zone'), dash(k.zone)],
             ['village', t('km.f.village'), dash(k.village)],
-            ['area', t('km.f.area'), dash(k.area)],
             ['sabha', t('km.f.assignedSabha'), dash(k.assignedSabha)],
             ['reporting', t('km.f.reportingTo'), parent ? profileLink(parent) : '—'],
             ['joined', t('km.f.joinedOn'), k.joinedOn ? fmtDate(k.joinedOn) : '—'],
@@ -12648,6 +12674,7 @@ function boot() {
       'at.search': 'Search name, mobile or ID',
       'at.searchLabel': 'Search bhakts',
       'at.village': 'Village',
+      'at.city': 'City', 'at.allCities': 'All cities', 'at.zone': 'Zone', 'at.allZones': 'All zones',
       'at.karyakarta': 'Karyakarta',
       'at.group': 'Group',
       'at.status': 'Status',
@@ -12723,6 +12750,7 @@ function boot() {
       'at.search': 'નામ, મોબાઇલ કે ID શોધો',
       'at.searchLabel': 'ભક્તો શોધો',
       'at.village': 'ગામ',
+      'at.city': 'શહેર', 'at.allCities': 'બધા શહેર', 'at.zone': 'ઝોન', 'at.allZones': 'બધા ઝોન',
       'at.karyakarta': 'કાર્યકર્તા',
       'at.group': 'જૂથ',
       'at.status': 'સ્થિતિ',
@@ -12840,13 +12868,15 @@ function boot() {
   }
 
   /**
-   * filters: { query, village, karyakartaId, group, status }. '' = any.
+   * filters: { query, city, zone, village, karyakartaId, group, status }. '' = any.
    * karyakartaId and group accept '__none' for "not assigned" / "no group".
    */
   function filterRows(bhakts, draft, filters) {
     const query = String(filters.query || '').trim().toLowerCase();
     const digits = query.replace(/\D/g, '');
     return bhakts.filter((b) => {
+      if (filters.city && b.city !== filters.city) return false;
+      if (filters.zone && b.zone !== filters.zone) return false;
       if (filters.village && b.village !== filters.village) return false;
       if (filters.karyakartaId && (filters.karyakartaId === '__none' ? b.karyakartaId : b.karyakartaId !== filters.karyakartaId)) return false;
       if (filters.group && (filters.group === '__none' ? b.sabhaGroup : b.sabhaGroup !== filters.group)) return false;
@@ -12938,7 +12968,7 @@ function boot() {
   const ui = {
     sabhaId: '',
     editing: false,
-    filters: { query: '', village: '', karyakartaId: '', group: '', status: '' },
+    filters: { query: '', city: '', zone: '', village: '', karyakartaId: '', group: '', status: '' },
     draft: null, // { sabhaId, marks, notes, bringers }
   };
 
@@ -13050,12 +13080,16 @@ function boot() {
     function drawFilters() {
       const editable = !ctx.locked;
       const villages = Array.from(new Set(ctx.bhakts.map((b) => b.village).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+      const cities = Array.from(new Set(ctx.bhakts.map((b) => b.city).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+      const zones = Array.from(new Set(ctx.bhakts.map((b) => b.zone).filter(Boolean))).sort((a, b) => a.localeCompare(b));
       const assigned = Array.from(new Set(ctx.bhakts.map((b) => b.karyakartaId).filter(Boolean)))
         .map((id) => ({ value: id, label: (ctx.karyakartas.get(id) || {}).name || id })).sort((a, b) => a.label.localeCompare(b.label));
       const hasUnassigned = ctx.bhakts.some((b) => !b.karyakartaId);
       const hasNoGroup = ctx.bhakts.some((b) => !b.sabhaGroup);
       const opt = (value, text) => el('option', { value, text });
       const search = el('input', { class: 'input', type: 'search', id: 'at-search', placeholder: t('at.search'), 'aria-label': t('at.searchLabel'), value: ui.filters.query, autocomplete: 'off' });
+      const city = el('select', { class: 'input', id: 'at-city', 'aria-label': t('at.city') }, [opt('', t('at.allCities')), ...cities.map((v) => opt(v, v))]);
+      const zone = el('select', { class: 'input', id: 'at-zone', 'aria-label': t('at.zone') }, [opt('', t('at.allZones')), ...zones.map((v) => opt(v, v))]);
       const village = el('select', { class: 'input', id: 'at-village', 'aria-label': t('at.village') }, [opt('', t('at.allVillages')), ...villages.map((v) => opt(v, v))]);
       const karyakarta = el('select', { class: 'input', id: 'at-karyakarta', 'aria-label': t('at.karyakarta') }, [
         opt('', t('at.allKaryakartas')), ...assigned.map((k) => opt(k.value, k.label)), hasUnassigned ? opt('__none', t('at.unassigned')) : null,
@@ -13066,7 +13100,7 @@ function boot() {
       const status = el('select', { class: 'input', id: 'at-status', 'aria-label': t('at.status') }, [
         opt('', t('at.allStatuses')), ...MARKS.map((m) => opt(m, t(`att.${m}`))), opt('none', t('at.notMarked')),
       ]);
-      [['village', village, villages], ['karyakartaId', karyakarta, assigned.map((k) => k.value).concat('__none')], ['group', group, Domain.LISTS.sabhaGroup.concat('__none')]]
+      [['city', city, cities], ['zone', zone, zones], ['village', village, villages], ['karyakartaId', karyakarta, assigned.map((k) => k.value).concat('__none')], ['group', group, Domain.LISTS.sabhaGroup.concat('__none')]]
         .forEach(([key, select, valid]) => { if (!valid.includes(ui.filters[key])) ui.filters[key] = ''; select.value = ui.filters[key]; });
       status.value = ui.filters.status;
       const hasFilter = Object.values(ui.filters).some(Boolean);
@@ -13074,7 +13108,7 @@ function boot() {
       filtersHost.replaceChildren(el('section', { class: 'card bd-filters sb-filters at-filters' }, [
         el('div', { class: 'sb-filters__grid' }, [
           el('div', { class: 'search-field' }, [icon('search'), search]),
-          field(t('at.village'), village), field(t('at.karyakarta'), karyakarta), field(t('at.group'), group), field(t('at.status'), status),
+          field(t('at.city'), city), field(t('at.zone'), zone), field(t('at.village'), village), field(t('at.karyakarta'), karyakarta), field(t('at.group'), group), field(t('at.status'), status),
           hasFilter ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'clear' } }, [icon('x'), t('at.clear')]) : null,
         ].filter(Boolean)),
         editable ? el('div', { class: 'at-bulk' }, [
@@ -13085,7 +13119,7 @@ function boot() {
         el('p', { class: 'bd-summary at-shown', 'aria-live': 'polite', dataset: { view: 'counts' } }),
       ].filter(Boolean)));
       search.addEventListener('input', Utils.debounce(() => { ui.filters.query = search.value; drawSheet(); drawShownCounts(); Utils.renderIcons(); }, 150));
-      [['village', village], ['karyakartaId', karyakarta], ['group', group], ['status', status]].forEach(([key, select]) => {
+      [['city', city], ['zone', zone], ['village', village], ['karyakartaId', karyakarta], ['group', group], ['status', status]].forEach(([key, select]) => {
         select.addEventListener('change', () => { ui.filters[key] = select.value; drawFilters(); drawSheet(); drawShownCounts(); Utils.renderIcons(); });
       });
     }
@@ -13296,7 +13330,7 @@ function boot() {
         case 'edit': ui.editing = true; ui.draft = null; draw(); break;
         case 'cancel-edit': case 'discard': ui.editing = false; ui.draft = null; draw(); break;
         case 'reset': ui.draft = null; draw(); break;
-        case 'clear': ui.filters = { query: '', village: '', karyakartaId: '', group: '', status: '' }; draw(); break;
+        case 'clear': ui.filters = { query: '', city: '', zone: '', village: '', karyakartaId: '', group: '', status: '' }; draw(); break;
         default: break;
       }
     }
@@ -13430,7 +13464,6 @@ function boot() {
       'xl.f.mobile': 'Mobile',
       'xl.f.city': 'City',
       'xl.f.zone': 'Zone',
-      'xl.f.area': 'Area',
       'xl.f.village': 'Village',
       'xl.f.qualification': 'Qualification',
       'xl.f.occupation': 'Occupation',
@@ -13643,7 +13676,6 @@ function boot() {
       'xl.f.mobile': 'મોબાઇલ',
       'xl.f.city': 'શહેર',
       'xl.f.zone': 'ઝોન',
-      'xl.f.area': 'વિસ્તાર',
       'xl.f.village': 'ગામ',
       'xl.f.qualification': 'અભ્યાસ',
       'xl.f.occupation': 'વ્યવસાય',
@@ -13825,7 +13857,6 @@ function boot() {
     { key: 'village', required: true, aliases: ['village', 'gam', 'gaam', 'town', 'ગામ'] },
     { key: 'city', aliases: ['city', 'citytown', 'town', 'શહેર'] },
     { key: 'zone', aliases: ['zone', 'ઝોન'] },
-    { key: 'area', aliases: ['area', 'locality', 'vistar', 'વિસ્તાર'] },
     { key: 'qualification', aliases: ['qualification', 'education', 'study', 'degree', 'અભ્યાસ', 'શિક્ષણ'] },
     { key: 'occupation', aliases: ['occupation', 'profession', 'work', 'job', 'business', 'વ્યવસાય', 'ધંધો'] },
     { key: 'address', aliases: ['address', 'fulladdress', 'સરનામું'] },
@@ -13834,9 +13865,9 @@ function boot() {
     { key: 'family', aliases: ['family', 'familyname', 'familyhead', 'parivar', 'પરિવાર'] },
     { key: 'dob', aliases: ['dateofbirth', 'dob', 'birthdate', 'birthday', 'bornon', 'જન્મતારીખ'] },
   ]);
-  const FIELD_ORDER = Object.freeze(['name', 'mobile', 'city', 'zone', 'area', 'village', 'qualification', 'occupation', 'address', 'karyakarta', 'introducedBy', 'family', 'dob']);
+  const FIELD_ORDER = Object.freeze(['name', 'mobile', 'city', 'zone', 'village', 'qualification', 'occupation', 'address', 'karyakarta', 'introducedBy', 'family', 'dob']);
   const REQUIRED = Object.freeze(FIELDS.filter((f) => f.required).map((f) => f.key));
-  const TEMPLATE_HEADERS = Object.freeze(['Name', 'Mobile', 'City', 'Zone', 'Area', 'Village', 'Qualification', 'Occupation', 'Address', 'Karyakarta', 'Introduced By', 'Family', 'Date of Birth']);
+  const TEMPLATE_HEADERS = Object.freeze(['Name', 'Mobile', 'City', 'Zone', 'Village', 'Qualification', 'Occupation', 'Address', 'Karyakarta', 'Introduced By', 'Family', 'Date of Birth']);
 
   /* ======================================================================
      CSV (own parser: works without SheetJS) and cell helpers
@@ -14054,7 +14085,7 @@ function boot() {
       values.name = cellText(at(row.cells, 'name'));
       values.mobile = mobileFrom(at(row.cells, 'mobile'));
       values.village = cellText(at(row.cells, 'village'));
-      ['city', 'zone', 'area', 'address', 'family'].forEach((key) => { values[key] = cellText(at(row.cells, key)); });
+      ['city', 'zone', 'address', 'family'].forEach((key) => { values[key] = cellText(at(row.cells, key)); });
       if (!values.name) issues.push('missingName');
       if (!Domain.isValidMobile(values.mobile)) issues.push('invalidMobile');
       if (!values.village) issues.push('missingVillage');
@@ -14112,7 +14143,7 @@ function boot() {
      Planning and applying the import (pure except applyImport)
      ====================================================================== */
 
-  const TEXT_FIELDS = ['name', 'city', 'zone', 'area', 'village', 'address'];
+  const TEXT_FIELDS = ['name', 'city', 'zone', 'village', 'address'];
 
   /**
    * What would change on an existing bhakt. mode: 'update' (overwrite with non-empty file values) or
@@ -14178,7 +14209,7 @@ function boot() {
     code,
     name: values.name, nameGu: '', mobile: values.mobile, altMobile: '',
     dob: values.dob || '', age: '', gender: '', photo: '',
-    village: values.village, city: values.city || '', zone: values.zone || '', area: values.area || '', address: values.address || '',
+    village: values.village, city: values.city || '', zone: values.zone || '', address: values.address || '',
     familyName: values.family || '',
     qualification: values.qualification || '', occupation: values.occupation || '',
     degree: '', specialization: '', college: '', company: '', designation: '', businessType: '', skills: '',
@@ -14243,9 +14274,9 @@ function boot() {
         name: t('xl.tpl.sheet'),
         rows: [
           TEMPLATE_HEADERS.slice(),
-          ['રમેશભાઈ પટેલ', '9876543210', 'કડી', 'ઝોન-1', 'મંદિર રોડ', 'કડી', 'Graduate', 'Farmer', '12, શાંતિ સોસાયટી', '', '', 'પટેલ પરિવાર', '15/08/1985'],
-          ['Hiral Shah', '9123456780', 'Ahmedabad', 'Zone-2', 'Navrangpura', 'Ahmedabad', 'Postgraduate', 'Private Job', '45 Green Park', '', '', 'Shah Family', '1992-03-21'],
-          ['Jayesh Desai', '9988776655', '', '', '', 'Mehsana', 'Higher Secondary', 'Business', '', '', '', '', ''],
+          ['રમેશભાઈ પટેલ', '9876543210', 'કડી', 'ઝોન-1', 'કડી', 'Graduate', 'Farmer', '12, શાંતિ સોસાયટી', '', '', 'પટેલ પરિવાર', '15/08/1985'],
+          ['Hiral Shah', '9123456780', 'Ahmedabad', 'Zone-2', 'Ahmedabad', 'Postgraduate', 'Private Job', '45 Green Park', '', '', 'Shah Family', '1992-03-21'],
+          ['Jayesh Desai', '9988776655', '', '', 'Mehsana', 'Higher Secondary', 'Business', '', '', '', '', ''],
         ],
       },
       { name: t('xl.tpl.help'), rows: [[t('xl.tpl.help')]].concat([1, 2, 3, 4, 5, 6].map((n) => [t(`xl.tpl.line${n}`)])) },
@@ -14263,7 +14294,7 @@ function boot() {
     const rows = data.bhakts.slice().sort((a, b) => String(a.code || '').localeCompare(String(b.code || ''), 'en', { numeric: true })).map((b) => {
       const s = index.summaryFor(b);
       return [
-        b.name, b.mobile, b.city || '', b.zone || '', b.area || '', b.village || '',
+        b.name, b.mobile, b.city || '', b.zone || '', b.village || '',
         b.qualification ? Domain.label('qualification', b.qualification) : '', b.occupation ? Domain.label('occupation', b.occupation) : '',
         b.address || '', nameOf(b.karyakartaId), nameOf(b.introducedById) || b.introducedByName || '', b.familyName || '', b.dob || '',
         b.code || '', b.nameGu || '', b.altMobile || '', b.gender ? Domain.label('gender', b.gender) : '', b.category ? Domain.label('category', b.category) : '',
@@ -14297,10 +14328,10 @@ function boot() {
     const nameOf = karyakartaName(data);
     const counts = new Map();
     data.bhakts.forEach((b) => counts.set(b.karyakartaId, (counts.get(b.karyakartaId) || 0) + 1));
-    const header = [t('xl.col.krId'), t('xl.f.name'), t('xl.f.mobile'), t('xl.f.village'), t('xl.f.area'), t('xl.col.designation'), t('xl.col.assignedSabha'),
+    const header = [t('xl.col.krId'), t('xl.f.name'), t('xl.f.mobile'), t('xl.f.city'), t('xl.f.zone'), t('xl.f.village'), t('xl.col.designation'), t('xl.col.assignedSabha'),
       t('xl.col.reportingTo'), t('xl.col.assignedBhakts'), t('xl.col.status'), t('xl.col.joiningDate'), t('xl.col.notes')];
     const rows = data.karyakartas.slice().sort((a, b) => String(a.code || '').localeCompare(String(b.code || ''), 'en', { numeric: true })).map((k) => [
-      k.code || '', k.name, k.mobile || '', k.village || '', k.area || '', k.role ? Domain.label('role', k.role) : '', k.assignedSabha || '',
+      k.code || '', k.name, k.mobile || '', k.city || '', k.zone || '', k.village || '', k.role ? Domain.label('role', k.role) : '', k.assignedSabha || '',
       nameOf(k.reportingToId), counts.get(k.id) || 0, k.status || 'active', k.joinedOn || '', k.notes || '',
     ]);
     return [{ name: t('xl.ex.karyakartas'), rows: [header].concat(rows) }];
@@ -15608,7 +15639,7 @@ function boot() {
  *   First Visit -> Follow-up -> Second Visit -> Regular Attendance -> Assigned Group
  *
  * A visitor is saved in the "visitors" collection through DataService:
- *   { code VS-0001, name, mobile, city, zone, area, village, qualification, occupation,
+ *   { code VS-0001, name, mobile, city, zone, village, qualification, occupation,
  *     firstVisitDate, visits[] (dates), introducedById, bringingKaryakartaId, followupKaryakartaId,
  *     nextFollowupDate, notes, stage, group, status: active | not-interested | converted, bhaktId }
  *
@@ -15654,7 +15685,6 @@ function boot() {
       'vs.f.mobile': 'Mobile',
       'vs.f.city': 'City',
       'vs.f.zone': 'Zone',
-      'vs.f.area': 'Area',
       'vs.f.village': 'Village',
       'vs.f.qualification': 'Qualification',
       'vs.f.occupation': 'Occupation',
@@ -15673,7 +15703,7 @@ function boot() {
       'vs.col.actions': 'Actions',
       'vs.search': 'Search name, mobile or village',
       'vs.searchLabel': 'Search visitors',
-      'vs.allVillages': 'All villages',
+      'vs.allVillages': 'All villages', 'vs.allCities': 'All cities', 'vs.allZones': 'All zones',
       'vs.allKaryakartas': 'All follow-up karyakartas',
       'vs.clear': 'Clear filters',
       'vs.showing': 'Showing {n} of {all} visitors',
@@ -15747,7 +15777,6 @@ function boot() {
       'vs.f.mobile': 'મોબાઇલ',
       'vs.f.city': 'શહેર',
       'vs.f.zone': 'ઝોન',
-      'vs.f.area': 'વિસ્તાર',
       'vs.f.village': 'ગામ',
       'vs.f.qualification': 'શિક્ષણ',
       'vs.f.occupation': 'વ્યવસાય',
@@ -15766,7 +15795,7 @@ function boot() {
       'vs.col.actions': 'કાર્યો',
       'vs.search': 'નામ, મોબાઇલ કે ગામ શોધો',
       'vs.searchLabel': 'મુલાકાતી શોધો',
-      'vs.allVillages': 'બધા ગામ',
+      'vs.allVillages': 'બધા ગામ', 'vs.allCities': 'બધા શહેર', 'vs.allZones': 'બધા ઝોન',
       'vs.allKaryakartas': 'બધા ફોલો-અપ કાર્યકર્તા',
       'vs.clear': 'ફિલ્ટર સાફ કરો',
       'vs.showing': '{all} માંથી {n} મુલાકાતી',
@@ -15878,9 +15907,11 @@ function boot() {
     const query = (filters.query || '').trim().toLowerCase();
     return visitors.filter((v) => {
       if (filters.stage && displayStage(v) !== filters.stage) return false;
+      if (filters.city && v.city !== filters.city) return false;
+      if (filters.zone && v.zone !== filters.zone) return false;
       if (filters.village && v.village !== filters.village) return false;
       if (filters.karyakartaId && v.followupKaryakartaId !== filters.karyakartaId) return false;
-      if (query && ![v.name, v.mobile, v.village, v.code].some((x) => String(x || '').toLowerCase().includes(query))) return false;
+      if (query && ![v.name, v.mobile, v.city, v.zone, v.village, v.code].some((x) => String(x || '').toLowerCase().includes(query))) return false;
       return true;
     });
   }
@@ -15956,7 +15987,7 @@ function boot() {
     const record = {
       name: values.name.trim(),
       mobile: Domain.normalizeMobile(values.mobile) || '',
-      city: values.city || '', zone: values.zone || '', area: values.area || '', village: values.village || '',
+      city: values.city || '', zone: values.zone || '', village: values.village || '',
       qualification: values.qualification || '', occupation: values.occupation || '',
       firstVisitDate: first, visits,
       introducedById: values.introducedById || '',
@@ -16017,7 +16048,7 @@ function boot() {
           code: BhaktDirectory.nextCode(DataService.list('bhakts')),
           name: visitor.name, nameGu: '', mobile: visitor.mobile || '', altMobile: '',
           dob: '', age: '', gender: '', photo: '',
-          village: visitor.village || '', city: visitor.city || '', zone: visitor.zone || '', area: visitor.area || '', address: '', familyName: '',
+          village: visitor.village || '', city: visitor.city || '', zone: visitor.zone || '', address: '', familyName: '',
           qualification: visitor.qualification || '', occupation: visitor.occupation || '',
           degree: '', specialization: '', college: '', company: '', designation: '', businessType: '', skills: '',
           joinedOn: today, firstSabhaDate: visitor.firstVisitDate || '', category: 'new',
@@ -16081,7 +16112,6 @@ function boot() {
       { name: 'mobile', type: 'tel', label: t('vs.f.mobile'), value: initial.mobile || '', validate: (v) => mobileProblem(v, existing && existing.id), attrs: { inputmode: 'numeric', maxlength: '14' } },
       { name: 'city', label: t('vs.f.city'), value: initial.city || '', suggestions: suggestions('city') },
       { name: 'zone', label: t('vs.f.zone'), value: initial.zone || '', suggestions: suggestions('zone') },
-      { name: 'area', label: t('vs.f.area'), value: initial.area || '', suggestions: suggestions('area') },
       { name: 'village', label: t('vs.f.village'), value: initial.village || '', suggestions: suggestions('village') },
       { name: 'qualification', type: 'select', label: t('vs.f.qualification'), options: withNone(Domain.options('qualification')), value: initial.qualification || '' },
       { name: 'occupation', type: 'select', label: t('vs.f.occupation'), options: withNone(Domain.options('occupation')), value: initial.occupation || '' },
@@ -16229,7 +16259,7 @@ function boot() {
       visitor.status === 'not-interested' ? null : journeyStepper(visitor),
       el('dl', { class: 'vs-facts' }, [
         fact('mobile', visitor.mobile),
-        fact('village', visitor.village), fact('city', visitor.city), fact('zone', visitor.zone), fact('area', visitor.area),
+        fact('village', visitor.village), fact('city', visitor.city), fact('zone', visitor.zone),
         fact('qualification', visitor.qualification ? Domain.label('qualification', visitor.qualification) : ''),
         fact('occupation', visitor.occupation ? Domain.label('occupation', visitor.occupation) : ''),
         fact('firstVisit', fmtDate(visitor.firstVisitDate)),
@@ -16620,7 +16650,7 @@ function boot() {
   });
 
   /** Filters survive leaving the page and coming back. */
-  const ui = { stage: '', query: '', village: '', karyakartaId: '' };
+  const ui = { stage: '', query: '', city: '', zone: '', village: '', karyakartaId: '' };
 
   function statCard(key, value, label, caption, tone) {
     return el('div', { class: `card stat vs-stat vs-stat--${key}${tone ? ` vs-stat--${tone}` : ''}`, dataset: { stat: key } }, [
@@ -16693,30 +16723,41 @@ function boot() {
     }
 
     function drawFilters() {
+      const uniq = (key) => Array.from(new Set(ctx.visitors.map((v) => v[key]).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+      const cities = uniq('city');
+      const zones = uniq('zone');
       const villages = Array.from(new Set(ctx.visitors.map((v) => v.village).filter(Boolean))).sort((a, b) => a.localeCompare(b));
       const karyakartaIds = Array.from(new Set(ctx.visitors.map((v) => v.followupKaryakartaId).filter(Boolean)));
       const opt = (value, text) => el('option', { value, text });
+      if (ui.city && !cities.includes(ui.city)) ui.city = '';
+      if (ui.zone && !zones.includes(ui.zone)) ui.zone = '';
       if (ui.village && !villages.includes(ui.village)) ui.village = '';
       if (ui.karyakartaId && !karyakartaIds.includes(ui.karyakartaId)) ui.karyakartaId = '';
       const search = el('input', { class: 'input', type: 'search', id: 'vs-search', placeholder: t('vs.search'), 'aria-label': t('vs.searchLabel'), value: ui.query, autocomplete: 'off' });
+      const city = el('select', { class: 'input', id: 'vs-city', 'aria-label': t('vs.f.city') }, [opt('', t('vs.allCities')), ...cities.map((v) => opt(v, v))]);
+      const zone = el('select', { class: 'input', id: 'vs-zone', 'aria-label': t('vs.f.zone') }, [opt('', t('vs.allZones')), ...zones.map((v) => opt(v, v))]);
       const village = el('select', { class: 'input', id: 'vs-village', 'aria-label': t('vs.f.village') }, [opt('', t('vs.allVillages')), ...villages.map((v) => opt(v, v))]);
       const karyakarta = el('select', { class: 'input', id: 'vs-karyakarta', 'aria-label': t('vs.f.followupBy') }, [
         opt('', t('vs.allKaryakartas')),
         ...karyakartaIds.map((id) => ({ id, name: (ctx.karyakartas.get(id) || {}).name || id })).sort((a, b) => a.name.localeCompare(b.name)).map((k) => opt(k.id, k.name)),
       ]);
+      city.value = ui.city;
+      zone.value = ui.zone;
       village.value = ui.village;
       karyakarta.value = ui.karyakartaId;
-      const hasFilter = Boolean(ui.stage || ui.query || ui.village || ui.karyakartaId);
+      const hasFilter = Boolean(ui.stage || ui.query || ui.city || ui.zone || ui.village || ui.karyakartaId);
       const field = (label, control) => el('label', { class: 'filter-field' }, [el('span', { text: label }), control]);
       filtersHost.replaceChildren(el('section', { class: 'card bd-filters sb-filters vs-filters' }, [
         el('div', { class: 'sb-filters__grid' }, [
           el('div', { class: 'search-field' }, [icon('search'), search]),
-          field(t('vs.f.village'), village), field(t('vs.f.followupBy'), karyakarta),
+          field(t('vs.f.city'), city), field(t('vs.f.zone'), zone), field(t('vs.f.village'), village), field(t('vs.f.followupBy'), karyakarta),
           hasFilter ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'clear' } }, [icon('x'), t('vs.clear')]) : null,
         ].filter(Boolean)),
         el('p', { class: 'bd-summary', 'aria-live': 'polite', dataset: { view: 'counts' } }),
       ]));
       search.addEventListener('input', Utils.debounce(() => { ui.query = search.value; drawList(); Utils.renderIcons(); }, 150));
+      city.addEventListener('change', () => { ui.city = city.value; drawFilters(); drawList(); Utils.renderIcons(); });
+      zone.addEventListener('change', () => { ui.zone = zone.value; drawFilters(); drawList(); Utils.renderIcons(); });
       village.addEventListener('change', () => { ui.village = village.value; drawFilters(); drawList(); Utils.renderIcons(); });
       karyakarta.addEventListener('change', () => { ui.karyakartaId = karyakarta.value; drawFilters(); drawList(); Utils.renderIcons(); });
     }
@@ -16732,7 +16773,7 @@ function boot() {
       return el('tr', { class: 'vs-row', dataset: { id: visitor.id, stage: Visitors.displayStage(visitor) } }, [
         td('visitor', el('span', { class: 'vs-person' }, [
           el('button', { class: 'plain-link vs-name', type: 'button', dataset: { action: 'details' }, text: visitor.name }),
-          el('small', { text: [visitor.code, visitor.village].filter(Boolean).join(' · ') }),
+          el('small', { text: [visitor.code, visitor.zone, visitor.village].filter(Boolean).join(' · ') }),
         ])),
         td('mobile', visitor.mobile ? el('a', { class: 'plain-link dt__tel', href: Followups.telUrl(visitor.mobile), text: visitor.mobile }) : '—'),
         td('firstVisit', Followups.fmtDate(visitor.firstVisitDate)),
@@ -16798,7 +16839,7 @@ function boot() {
       const id = rowEl && rowEl.dataset.id;
       switch (button.dataset.action) {
         case 'add': Visitors.openForm(); break;
-        case 'clear': ui.stage = ''; ui.query = ''; ui.village = ''; ui.karyakartaId = ''; draw(); break;
+        case 'clear': ui.stage = ''; ui.query = ''; ui.city = ''; ui.zone = ''; ui.village = ''; ui.karyakartaId = ''; draw(); break;
         case 'details': if (id) Visitors.openDetails(id); break;
         case 'followup': if (id) Followups.openForm({ visitorId: id }); break;
         default: break;
@@ -16869,6 +16910,7 @@ function boot() {
       'fm.f.name': 'Family Name',
       'fm.f.head': 'Head of Family',
       'fm.f.headName': 'Head of family (not a registered bhakt)',
+      'fm.f.city': 'City', 'fm.f.zone': 'Zone',
       'fm.f.village': 'Village',
       'fm.f.address': 'Address',
       'fm.f.karyakarta': 'Assigned Karyakarta',
@@ -16929,6 +16971,7 @@ function boot() {
       'fm.f.name': 'પરિવારનું નામ',
       'fm.f.head': 'પરિવારના વડા',
       'fm.f.headName': 'વડા (નોંધાયેલા ભક્ત નથી)',
+      'fm.f.city': 'શહેર', 'fm.f.zone': 'ઝોન',
       'fm.f.village': 'ગામ',
       'fm.f.address': 'સરનામું',
       'fm.f.karyakarta': 'સોંપેલ કાર્યકર્તા',
@@ -17111,12 +17154,14 @@ function boot() {
   function filterRows(families, lookups, filters) {
     const query = norm(filters.query);
     return families.filter((family) => {
+      if (filters.city && family.city !== filters.city) return false;
+      if (filters.zone && family.zone !== filters.zone) return false;
       if (filters.village && family.village !== filters.village) return false;
       if (filters.karyakartaId === '__none' ? family.karyakartaId : (filters.karyakartaId && family.karyakartaId !== filters.karyakartaId)) return false;
       if (query) {
         const head = headOf(family);
         const headName = head ? memberView(head, lookups, Utils.todayISO()).name : '';
-        if (![family.name, family.code, family.mobile, family.village, headName].some((x) => norm(x).includes(query))) return false;
+        if (![family.name, family.code, family.mobile, family.city, family.zone, family.village, headName].some((x) => norm(x).includes(query))) return false;
       }
       return true;
     });
@@ -17176,7 +17221,7 @@ function boot() {
         code: nextCode(DataService.list('families')),
         name: values.name.trim(),
         headMemberId: head.id,
-        village: values.village || '', address: values.address || '',
+        city: values.city || '', zone: values.zone || '', village: values.village || '', address: values.address || '',
         karyakartaId: values.karyakartaId || '',
         mobile: Domain.normalizeMobile(values.mobile || '') || '', altMobile: Domain.normalizeMobile(values.altMobile || '') || '',
         notes: values.notes || '',
@@ -17196,7 +17241,7 @@ function boot() {
     DataService.batch(() => {
       saved = DataService.update('families', id, {
         name: values.name.trim(),
-        village: values.village || '', address: values.address || '',
+        city: values.city || '', zone: values.zone || '', village: values.village || '', address: values.address || '',
         karyakartaId: values.karyakartaId || '',
         mobile: Domain.normalizeMobile(values.mobile || '') || '', altMobile: Domain.normalizeMobile(values.altMobile || '') || '',
         notes: values.notes || '',
@@ -17281,7 +17326,7 @@ function boot() {
         const family = DataService.create('families', {
           code: nextCode(DataService.list('families')),
           name: group.name, headMemberId: members.find((m) => m.bhaktId === head.id).id,
-          village: group.village, address: head.address || '', karyakartaId: head.karyakartaId || '',
+          city: head.city || '', zone: head.zone || '', village: group.village, address: head.address || '', karyakartaId: head.karyakartaId || '',
           mobile: Domain.normalizeMobile(head.mobile || '') || '', altMobile: '', notes: '', members,
         });
         group.bhakts.forEach((b) => linkBhakt(b.id, family));
@@ -17315,8 +17360,8 @@ function boot() {
     );
   }
 
-  function villageSuggestions() {
-    return Array.from(new Set(DataService.list('bhakts').map((b) => b.village).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+  function villageSuggestions(key = 'village') {
+    return Array.from(new Set(DataService.list('bhakts').map((b) => b[key]).filter(Boolean))).sort((a, b) => a.localeCompare(b));
   }
 
   /** Bhakts who are not in any family yet, as select options. */
@@ -17345,7 +17390,7 @@ function boot() {
           onChange: (value, form) => {
             const bhakt = value ? DataService.get('bhakts', value) : null;
             if (!bhakt) return;
-            const fill = { village: bhakt.village, address: bhakt.address, karyakartaId: bhakt.karyakartaId, mobile: bhakt.mobile };
+            const fill = { city: bhakt.city, zone: bhakt.zone, village: bhakt.village, address: bhakt.address, karyakartaId: bhakt.karyakartaId, mobile: bhakt.mobile };
             Object.keys(fill).forEach((key) => { if (!touched.has(key)) form.set(key, fill[key] || ''); });
             if (!touched.has('name') && !form.get('name') && bhakt.familyName) form.set('name', bhakt.familyName);
             form.fields.headName.el.hidden = true;
@@ -17355,7 +17400,9 @@ function boot() {
       );
     }
     fields.push(
-      { name: 'village', label: t('fm.f.village'), value: initial.village || '', suggestions: villageSuggestions(), onChange: mark('village') },
+      { name: 'city', label: t('fm.f.city'), value: initial.city || '', suggestions: villageSuggestions('city'), onChange: mark('city') },
+      { name: 'zone', label: t('fm.f.zone'), value: initial.zone || '', suggestions: villageSuggestions('zone'), onChange: mark('zone') },
+      { name: 'village', label: t('fm.f.village'), value: initial.village || '', suggestions: villageSuggestions('village'), onChange: mark('village') },
       { name: 'address', type: 'textarea', label: t('fm.f.address'), rows: 2, value: initial.address || '', onChange: mark('address') },
       { name: 'karyakartaId', type: 'select', label: t('fm.f.karyakarta'), options: karyakartaOptions(), value: initial.karyakartaId || '', onChange: mark('karyakartaId') },
       { name: 'mobile', type: 'tel', label: t('fm.f.mobile'), value: initial.mobile || '', validate: validMobile, onChange: mark('mobile'), attrs: { inputmode: 'numeric', maxlength: '14' } },
@@ -17466,7 +17513,7 @@ function boot() {
  *
  * An event is saved in the "events" collection:
  *   { code EV-0001, name, date, time, location, description, coordinatorId, targetAudience (text),
- *     audience: { all, cities[], zones[], areas[], villages[], karyakartaIds[], groups[], ageGroups[],
+ *     audience: { all, cities[], zones[], villages[], karyakartaIds[], groups[], ageGroups[],
  *                 bhaktIds[], visitors: 'none'|'all'|'selected', visitorIds[], familyIds[] },
  *     registrationDeadline, expectedAttendance, status: 'scheduled'|'cancelled',
  *     registrations: [{ key, status: 'registered'|'declined', guests, at }],
@@ -17485,7 +17532,7 @@ function boot() {
 
   const t = (key, vars) => I18n.t(key, vars);
   const AGE_GROUPS = Object.freeze({ child: [0, 12], teen: [13, 17], young: [18, 35], adult: [36, 59], senior: [60, 200] });
-  const LIST_KEYS = Object.freeze(['cities', 'zones', 'areas', 'villages', 'karyakartaIds', 'groups', 'ageGroups', 'bhaktIds', 'visitorIds', 'familyIds']);
+  const LIST_KEYS = Object.freeze(['cities', 'zones', 'villages', 'karyakartaIds', 'groups', 'ageGroups', 'bhaktIds', 'visitorIds', 'familyIds']);
 
   I18n.extend({
     en: {
@@ -17505,7 +17552,6 @@ function boot() {
       'ev.f.all': 'All Bhakts (every active bhakt)',
       'ev.f.cities': 'City',
       'ev.f.zones': 'Zone',
-      'ev.f.areas': 'Area',
       'ev.f.villages': 'Village',
       'ev.f.karyakartas': 'Karyakarta',
       'ev.f.groups': 'Sabha Group',
@@ -17592,7 +17638,6 @@ function boot() {
       'ev.f.all': 'બધા ભક્તો (દરેક સક્રિય ભક્ત)',
       'ev.f.cities': 'શહેર',
       'ev.f.zones': 'ઝોન',
-      'ev.f.areas': 'વિસ્તાર',
       'ev.f.villages': 'ગામ',
       'ev.f.karyakartas': 'કાર્યકર્તા',
       'ev.f.groups': 'સભા જૂથ',
@@ -17668,7 +17713,7 @@ function boot() {
      Rules (pure functions)
      ====================================================================== */
 
-  const emptyAudience = () => ({ all: false, cities: [], zones: [], areas: [], villages: [], karyakartaIds: [], groups: [], ageGroups: [], bhaktIds: [], visitors: 'none', visitorIds: [], familyIds: [] });
+  const emptyAudience = () => ({ all: false, cities: [], zones: [], villages: [], karyakartaIds: [], groups: [], ageGroups: [], bhaktIds: [], visitors: 'none', visitorIds: [], familyIds: [] });
 
   function normalizeAudience(audience) {
     const base = emptyAudience();
@@ -17689,7 +17734,7 @@ function boot() {
   }
   const ageOf = (bhakt, today) => (Families ? Families.ageOf(bhakt, today) : null);
 
-  const hasFilters = (a) => ['cities', 'zones', 'areas', 'villages', 'karyakartaIds', 'groups', 'ageGroups'].some((k) => a[k].length);
+  const hasFilters = (a) => ['cities', 'zones', 'villages', 'karyakartaIds', 'groups', 'ageGroups'].some((k) => a[k].length);
 
   /** Who is invited: an array of { key, type, id, name, mobile, village, group, karyakartaId, record }. */
   function resolveAudience(event, data, today) {
@@ -17709,7 +17754,6 @@ function boot() {
       active.forEach((b) => {
         if (a.cities.length && !a.cities.includes(b.city)) return;
         if (a.zones.length && !a.zones.includes(b.zone)) return;
-        if (a.areas.length && !a.areas.includes(b.area)) return;
         if (a.villages.length && !a.villages.includes(b.village)) return;
         if (a.karyakartaIds.length && !a.karyakartaIds.includes(b.karyakartaId)) return;
         if (a.groups.length && !a.groups.includes(b.sabhaGroup)) return;
@@ -17736,7 +17780,7 @@ function boot() {
     const parts = [];
     if (a.all) parts.push(t('ev.audience.all'));
     else {
-      ['cities', 'zones', 'areas', 'villages'].forEach((k) => { if (a[k].length) parts.push(a[k].join(', ')); });
+      ['cities', 'zones', 'villages'].forEach((k) => { if (a[k].length) parts.push(a[k].join(', ')); });
       if (a.karyakartaIds.length) parts.push(`${t('ev.f.karyakartas')}: ${a.karyakartaIds.length}`);
       if (a.groups.length) parts.push(a.groups.map((g) => t(`sgroup.${g}`)).join(', '));
       if (a.ageGroups.length) parts.push(a.ageGroups.map((g) => t(`ev.age.${g}`)).join(', '));
@@ -17966,7 +18010,7 @@ function boot() {
     let form = null;
     const read = (f) => ({
       all: f.get('all') === 'all',
-      cities: f.get('cities'), zones: f.get('zones'), areas: f.get('areas'), villages: f.get('villages'),
+      cities: f.get('cities'), zones: f.get('zones'), villages: f.get('villages'),
       karyakartaIds: f.get('karyakartaIds'), groups: f.get('groups'), ageGroups: f.get('ageGroups'), bhaktIds: f.get('bhaktIds'),
       visitors: f.get('visitors'), visitorIds: f.get('visitorIds'), familyIds: f.get('familyIds'),
     });
@@ -17994,7 +18038,6 @@ function boot() {
       },
       list('cities', 'ev.f.cities', optionsOf(bhakts.map((b) => b.city)), a.cities),
       list('zones', 'ev.f.zones', optionsOf(bhakts.map((b) => b.zone)), a.zones),
-      list('areas', 'ev.f.areas', optionsOf(bhakts.map((b) => b.area)), a.areas),
       list('villages', 'ev.f.villages', optionsOf(bhakts.map((b) => b.village)), a.villages),
       list('karyakartaIds', 'ev.f.karyakartas', karyakartas.map((k) => ({ value: k.id, label: k.name })), a.karyakartaIds),
       list('groups', 'ev.f.groups', Domain.LISTS.sabhaGroup.map((g) => ({ value: g, label: t(`sgroup.${g}`) })), a.groups),
@@ -18113,7 +18156,7 @@ function boot() {
       'fmp.auto': 'Create from bhakt records ({n})',
       'fmp.search': 'Search family, head, village or mobile',
       'fmp.searchLabel': 'Search families',
-      'fmp.allVillages': 'All villages',
+      'fmp.allVillages': 'All villages', 'fmp.allCities': 'All cities', 'fmp.allZones': 'All zones',
       'fmp.allKaryakartas': 'All karyakartas',
       'fmp.unassigned': 'No karyakarta',
       'fmp.clear': 'Clear filters',
@@ -18185,7 +18228,7 @@ function boot() {
       'fmp.auto': 'ભક્તની નોંધોમાંથી બનાવો ({n})',
       'fmp.search': 'પરિવાર, વડા, ગામ કે મોબાઇલ શોધો',
       'fmp.searchLabel': 'પરિવાર શોધો',
-      'fmp.allVillages': 'બધા ગામ',
+      'fmp.allVillages': 'બધા ગામ', 'fmp.allCities': 'બધા શહેર', 'fmp.allZones': 'બધા ઝોન',
       'fmp.allKaryakartas': 'બધા કાર્યકર્તા',
       'fmp.unassigned': 'કાર્યકર્તા નથી',
       'fmp.clear': 'ફિલ્ટર સાફ કરો',
@@ -18245,7 +18288,7 @@ function boot() {
     },
   });
 
-  const ui = { tab: 'families', query: '', village: '', karyakartaId: '' };
+  const ui = { tab: 'families', query: '', city: '', zone: '', village: '', karyakartaId: '' };
   const STATUS_LETTER = { present: 'P', late: 'L', absent: 'A', excused: 'E', none: '–', na: '–' };
 
   function statCard(key, value, label, caption) {
@@ -18267,13 +18310,13 @@ function boot() {
   /** Rows for the Excel download: Families and Members sheets. */
   function exportSheets(data, today) {
     const lookups = Families.lookupsFrom(data);
-    const families = [[t('fmp.export.families'), 'ID', t('fm.f.name'), t('fm.f.head'), t('fm.f.village'), t('fm.f.address'), t('fm.f.karyakarta'), t('fm.f.mobile'), t('fm.f.altMobile'), t('fmp.col.members'), t('fmp.col.attendance') + ' %']];
+    const families = [[t('fmp.export.families'), 'ID', t('fm.f.name'), t('fm.f.head'), t('fm.f.city'), t('fm.f.zone'), t('fm.f.village'), t('fm.f.address'), t('fm.f.karyakarta'), t('fm.f.mobile'), t('fm.f.altMobile'), t('fmp.col.members'), t('fmp.col.attendance') + ' %']];
     const members = [['ID', t('fm.f.name'), t('fmp.col.name'), t('fmp.col.relation'), t('fmp.col.age'), t('fmp.col.mobile'), t('fmp.col.link')]];
     data.families.forEach((family) => {
       const attendance = Families.attendanceOf(family, data, today, 0);
       const head = Families.headOf(family);
       families.push([
-        family.code, family.code, family.name, head ? Families.memberView(head, lookups, today).name : '', family.village || '', family.address || '',
+        family.code, family.code, family.name, head ? Families.memberView(head, lookups, today).name : '', family.city || '', family.zone || '', family.village || '', family.address || '',
         (lookups.karyakartas.get(family.karyakartaId) || {}).name || '', family.mobile || '', family.altMobile || '', family.members.length,
         attendance.percent === null ? '' : attendance.percent,
       ]);
@@ -18317,7 +18360,7 @@ function boot() {
           el('small', { text: family.code }),
         ])),
         td('head', headView ? headView.name : t('fm.noHead')),
-        td('village', dash(family.village)),
+        td('village', [dash(family.village), ...(family.zone || family.city ? [el('small', { class: 'dt__sub text-muted', dataset: { view: 'place' }, text: [family.zone, family.city].filter(Boolean).join(' · ') })] : [])]),
         td('members', el('span', { dataset: { cell: 'members' }, text: fmtNumber(family.members.length) })),
         td('karyakarta', dash(karyakarta && karyakarta.name)),
         td('contact', family.mobile ? el('a', { class: 'plain-link dt__tel', href: Followups.telUrl(family.mobile), text: family.mobile }) : '—'),
@@ -18335,8 +18378,13 @@ function boot() {
       const data = ctx.data;
       const s = Families.stats(data, ctx.today);
       const suggestions = Families.suggestions(data.bhakts);
+      const uniq = (key) => Array.from(new Set(data.families.map((f) => f[key]).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+      const cities = uniq('city');
+      const zones = uniq('zone');
       const villages = Array.from(new Set(data.families.map((f) => f.village).filter(Boolean))).sort((a, b) => a.localeCompare(b));
       const karyakartaIds = Array.from(new Set(data.families.map((f) => f.karyakartaId).filter(Boolean)));
+      if (ui.city && !cities.includes(ui.city)) ui.city = '';
+      if (ui.zone && !zones.includes(ui.zone)) ui.zone = '';
       if (ui.village && !villages.includes(ui.village)) ui.village = '';
       const tabs = el('div', { class: 'seg fmp-tabs', role: 'group' }, ['families', 'reports'].map((tab) => el('button', {
         class: 'seg__btn', type: 'button', dataset: { tab }, 'aria-pressed': String(ui.tab === tab), text: t(`fmp.tab.${tab}`),
@@ -18360,6 +18408,8 @@ function boot() {
 
       const opt = (value, text) => el('option', { value, text });
       const search = el('input', { class: 'input', type: 'search', id: 'fmp-search', placeholder: t('fmp.search'), 'aria-label': t('fmp.searchLabel'), value: ui.query, autocomplete: 'off' });
+      const city = el('select', { class: 'input', id: 'fmp-city', 'aria-label': t('fm.f.city') }, [opt('', t('fmp.allCities')), ...cities.map((v) => opt(v, v))]);
+      const zone = el('select', { class: 'input', id: 'fmp-zone', 'aria-label': t('fm.f.zone') }, [opt('', t('fmp.allZones')), ...zones.map((v) => opt(v, v))]);
       const village = el('select', { class: 'input', id: 'fmp-village', 'aria-label': t('fm.f.village') }, [opt('', t('fmp.allVillages')), ...villages.map((v) => opt(v, v))]);
       const hasNone = data.families.some((f) => !f.karyakartaId);
       const karyakarta = el('select', { class: 'input', id: 'fmp-karyakarta', 'aria-label': t('fm.f.karyakarta') }, [
@@ -18367,15 +18417,17 @@ function boot() {
         ...karyakartaIds.map((id) => ({ id, name: (ctx.lookups.karyakartas.get(id) || {}).name || id })).sort((a, b) => a.name.localeCompare(b.name)).map((k) => opt(k.id, k.name)),
         hasNone ? opt('__none', t('fmp.unassigned')) : null,
       ].filter(Boolean));
+      city.value = ui.city;
+      zone.value = ui.zone;
       village.value = ui.village;
       if (ui.karyakartaId && ui.karyakartaId !== '__none' && !karyakartaIds.includes(ui.karyakartaId)) ui.karyakartaId = '';
       karyakarta.value = ui.karyakartaId;
-      const hasFilter = Boolean(ui.query || ui.village || ui.karyakartaId);
+      const hasFilter = Boolean(ui.query || ui.city || ui.zone || ui.village || ui.karyakartaId);
       const field = (label, control) => el('label', { class: 'filter-field' }, [el('span', { text: label }), control]);
       const filters = el('section', { class: 'card bd-filters sb-filters fmp-filters' }, [
         el('div', { class: 'sb-filters__grid' }, [
           el('div', { class: 'search-field' }, [icon('search'), search]),
-          field(t('fm.f.village'), village), field(t('fm.f.karyakarta'), karyakarta),
+          field(t('fm.f.city'), city), field(t('fm.f.zone'), zone), field(t('fm.f.village'), village), field(t('fm.f.karyakarta'), karyakarta),
           hasFilter ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'clear' } }, [icon('x'), t('fmp.clear')]) : null,
         ].filter(Boolean)),
         el('p', { class: 'bd-summary', 'aria-live': 'polite', dataset: { view: 'counts' } }),
@@ -18407,6 +18459,8 @@ function boot() {
       }
       drawRows();
       search.addEventListener('input', Utils.debounce(() => { ui.query = search.value; drawRows(); }, 150));
+      city.addEventListener('change', () => { ui.city = city.value; drawList(); Utils.renderIcons(); });
+      zone.addEventListener('change', () => { ui.zone = zone.value; drawList(); Utils.renderIcons(); });
       village.addEventListener('change', () => { ui.village = village.value; drawList(); Utils.renderIcons(); });
       karyakarta.addEventListener('change', () => { ui.karyakartaId = karyakarta.value; drawList(); Utils.renderIcons(); });
     }
@@ -18545,6 +18599,8 @@ function boot() {
         ]),
         el('dl', { class: 'vs-facts' }, [
           fact(t('fm.f.head'), headView ? headView.name : t('fm.noHead')),
+          fact(t('fm.f.city'), dash(family.city)),
+          fact(t('fm.f.zone'), dash(family.zone)),
           fact(t('fm.f.village'), dash(family.village)),
           fact(t('fm.f.address'), dash(family.address)),
           fact(t('fm.f.karyakarta'), dash(karyakarta && karyakarta.name)),
@@ -18599,7 +18655,7 @@ function boot() {
       switch (button.dataset.action) {
         case 'create': Families.openForm({ onSaved: (family) => Navigation.go('family', { id: family.id }) }); break;
         case 'auto': { const n = Families.createFromSuggestions(); if (n) Utils.toast(t('fm.toast.auto', { n: fmtNumber(n) }), 'success'); break; }
-        case 'clear': ui.query = ''; ui.village = ''; ui.karyakartaId = ''; draw(); break;
+        case 'clear': ui.query = ''; ui.city = ''; ui.zone = ''; ui.village = ''; ui.karyakartaId = ''; draw(); break;
         case 'view': if (id) Navigation.go('family', { id }); break;
         case 'edit': if (id) Families.openForm({ id }); break;
         case 'add-member': if (id) Families.openAddMember(id); break;
@@ -19921,11 +19977,11 @@ function boot() {
      ====================================================================== */
 
   const emptyFilters = () => ({
-    villages: [], karyakartaIds: [], groups: [], qualifications: [], occupations: [],
+    cities: [], zones: [], villages: [], karyakartaIds: [], groups: [], qualifications: [], occupations: [],
     attendance: '', birthday: '', followup: '', visitors: 'none', eventId: '', eventResponse: 'invited',
   });
 
-  const hasFilters = (f) => Boolean(f.villages.length || f.karyakartaIds.length || f.groups.length || f.qualifications.length || f.occupations.length || f.attendance || f.birthday || f.followup || f.eventId || f.visitors !== 'none');
+  const hasFilters = (f) => Boolean(f.cities.length || f.zones.length || f.villages.length || f.karyakartaIds.length || f.groups.length || f.qualifications.length || f.occupations.length || f.attendance || f.birthday || f.followup || f.eventId || f.visitors !== 'none');
 
   const hasBirthday = (dob, today, mode) => {
     if (!Utils.isISODate(dob)) return false;
@@ -19942,7 +19998,7 @@ function boot() {
 
   function person(type, record) {
     return {
-      key: `${type}:${record.id}`, type, id: record.id, name: record.name || '', mobile: record.mobile || '', village: record.village || '',
+      key: `${type}:${record.id}`, type, id: record.id, name: record.name || '', mobile: record.mobile || '', city: record.city || '', zone: record.zone || '', village: record.village || '',
       group: type === 'b' ? record.sabhaGroup || '' : record.group || '',
       karyakartaId: type === 'b' ? record.karyakartaId || '' : record.followupKaryakartaId || record.karyakartaId || '',
       record,
@@ -19967,6 +20023,8 @@ function boot() {
     const anyOpen = (r, overdueOnly) => data.followups.some((x) => (r.type === 'v' ? x.visitorId === r.id : x.bhaktId === r.id) && Followups.isOpen(x) && (!overdueOnly || x.dueDate < today));
     const out = base.filter((r) => {
       const rec = r.record;
+      if (f.cities.length && !f.cities.includes(r.city)) return false;
+      if (f.zones.length && !f.zones.includes(r.zone)) return false;
       if (f.villages.length && !f.villages.includes(r.village)) return false;
       if (f.karyakartaIds.length && !f.karyakartaIds.includes(r.karyakartaId)) return false;
       if (f.groups.length && !f.groups.includes(r.group)) return false;
@@ -20072,6 +20130,7 @@ function boot() {
       'msgp.recipients': 'Recipient Filters',
       'msgp.allBhakts': 'All Bhakts',
       'msgp.clearFilters': 'Clear filters',
+      'msgp.f.city': 'City', 'msgp.f.zone': 'Zone',
       'msgp.f.village': 'Village',
       'msgp.f.karyakarta': 'Karyakarta',
       'msgp.f.group': 'Group',
@@ -20142,6 +20201,7 @@ function boot() {
       'msgp.recipients': 'પ્રાપ્તકર્તા ફિલ્ટર',
       'msgp.allBhakts': 'બધા ભક્તો',
       'msgp.clearFilters': 'ફિલ્ટર સાફ કરો',
+      'msgp.f.city': 'શહેર', 'msgp.f.zone': 'ઝોન',
       'msgp.f.village': 'ગામ',
       'msgp.f.karyakarta': 'કાર્યકર્તા',
       'msgp.f.group': 'જૂથ',
@@ -20308,6 +20368,9 @@ function boot() {
 
     function drawFilters() {
       const uniq = (list) => Array.from(new Set(list.filter(Boolean))).sort((a, b) => a.localeCompare(b, I18n.locale()));
+      const both = (key) => uniq(data.bhakts.map((b) => b[key]).concat(ui.filters.visitors === 'none' ? [] : data.visitors.map((v) => v[key])));
+      const cities = both('city');
+      const zones = both('zone');
       const villages = uniq(data.bhakts.map((b) => b.village).concat(ui.filters.visitors === 'none' ? [] : data.visitors.map((v) => v.village)));
       const karyakartas = data.karyakartas.filter((k) => k.status !== 'inactive').sort((a, b) => a.name.localeCompare(b.name, I18n.locale()));
       const visitorsSelect = el('select', { class: 'input', id: 'msg-visitors', dataset: { single: 'visitors' }, 'aria-label': t('msgp.f.visitors') }, ['none', 'also', 'only'].map((v) => el('option', { value: v, text: t(`msg.visitors.${v}`) })));
@@ -20323,6 +20386,8 @@ function boot() {
           ]),
         ]),
         el('div', { class: 'msgp-filter-grid' }, [
+          multi('cities', 'msgp.f.city', cities.map((v) => ({ value: v, label: v }))),
+          multi('zones', 'msgp.f.zone', zones.map((v) => ({ value: v, label: v }))),
           multi('villages', 'msgp.f.village', villages.map((v) => ({ value: v, label: v }))),
           multi('karyakartaIds', 'msgp.f.karyakarta', karyakartas.map((k) => ({ value: k.id, label: k.name }))),
           multi('groups', 'msgp.f.group', Domain.LISTS.sabhaGroup.map((g) => ({ value: g, label: t(`sgroup.${g}`) }))),
@@ -20667,7 +20732,7 @@ function boot() {
  *   -> { columns: [{ key, label, type }], rows: [[...]], summary: [{ label, value }], notes: [text] }
  *
  * Column types: text, number, percent (a number 0-100 or null), date (ISO text).
- * Filters: { from, to, sabhaId, village, karyakartaId, group, qualification, occupation } ('' = no filter).
+ * Filters: { from, to, sabhaId, city, zone, village, karyakartaId, group, qualification, occupation } ('' = no filter).
  * Each report says which filters it uses (REPORTS[].uses); the page disables the others.
  *
  * Attendance rules are the same as everywhere else (attendance.js): a cancelled sabha was never held, a bhakt is only
@@ -20680,7 +20745,7 @@ function boot() {
   const { Utils, I18n, Domain, AttendanceStats, Followups, Families } = SabhaConnect;
 
   const t = (key, vars) => I18n.t(key, vars);
-  const ATT = ['range', 'sabha', 'village', 'karyakarta', 'group', 'qualification', 'occupation'];
+  const ATT = ['range', 'sabha', 'city', 'zone', 'village', 'karyakarta', 'group', 'qualification', 'occupation'];
   const REPORTS = Object.freeze([
     { id: 'daily', group: 'attendance', icon: 'calendar-check', uses: ATT },
     { id: 'weekly', group: 'attendance', icon: 'calendar-range', uses: ATT },
@@ -20690,11 +20755,11 @@ function boot() {
     { id: 'karyakarta', group: 'attendance', icon: 'badge-check', uses: ATT },
     { id: 'village', group: 'attendance', icon: 'map-pin', uses: ATT },
     { id: 'family', group: 'attendance', icon: 'house', uses: ATT },
-    { id: 'newbhakt', group: 'people', icon: 'user-plus', uses: ['range', 'village', 'karyakarta', 'group', 'qualification', 'occupation'] },
-    { id: 'inactive', group: 'people', icon: 'user-x', uses: ['village', 'karyakarta', 'group', 'qualification', 'occupation'] },
+    { id: 'newbhakt', group: 'people', icon: 'user-plus', uses: ['range', 'city', 'zone', 'village', 'karyakarta', 'group', 'qualification', 'occupation'] },
+    { id: 'inactive', group: 'people', icon: 'user-x', uses: ['city', 'zone', 'village', 'karyakarta', 'group', 'qualification', 'occupation'] },
     { id: 'qualification', group: 'people', icon: 'graduation-cap', uses: ATT },
     { id: 'occupation', group: 'people', icon: 'briefcase', uses: ATT },
-    { id: 'visitor', group: 'people', icon: 'phone-call', uses: ['range', 'village', 'karyakarta', 'group', 'qualification', 'occupation'] },
+    { id: 'visitor', group: 'people', icon: 'phone-call', uses: ['range', 'city', 'zone', 'village', 'karyakarta', 'group', 'qualification', 'occupation'] },
   ]);
   const LAPSED_DAYS = 60; // default; the Settings screen can change it (lapsedDays())
   const lapsedDays = () => (SabhaConnect.Settings ? SabhaConnect.Settings.inactiveDays() : LAPSED_DAYS);
@@ -20872,7 +20937,7 @@ function boot() {
     },
   });
 
-  const emptyFilters = () => ({ from: '', to: '', sabhaId: '', village: '', karyakartaId: '', group: '', qualification: '', occupation: '' });
+  const emptyFilters = () => ({ from: '', to: '', sabhaId: '', city: '', zone: '', village: '', karyakartaId: '', group: '', qualification: '', occupation: '' });
   const col = (key, type = 'text') => ({ key, type, label: t(`rep.c.${key}`) });
   const pct = (a, e) => (e ? Math.round((a / e) * 100) : null);
 
@@ -20881,7 +20946,7 @@ function boot() {
      ====================================================================== */
 
   function bhaktsOf(data, f) {
-    return data.bhakts.filter((b) => (!f.village || b.village === f.village)
+    return data.bhakts.filter((b) => (!f.city || b.city === f.city) && (!f.zone || b.zone === f.zone) && (!f.village || b.village === f.village)
       && (!f.karyakartaId || (f.karyakartaId === '__none' ? !b.karyakartaId : b.karyakartaId === f.karyakartaId))
       && (!f.group || b.sabhaGroup === f.group)
       && (!f.qualification || b.qualification === f.qualification)
@@ -21037,6 +21102,7 @@ function boot() {
       const v = visitors.get(x.visitorId);
       const kk = v.followupKaryakartaId || v.karyakartaId || '';
       return (!f.from || x.dueDate >= f.from) && (!f.to || x.dueDate <= f.to)
+        && (!f.city || v.city === f.city) && (!f.zone || v.zone === f.zone)
         && (!f.village || v.village === f.village)
         && (!f.karyakartaId || (f.karyakartaId === '__none' ? !kk : kk === f.karyakartaId || x.assignedTo === f.karyakartaId))
         && (!f.group || v.group === f.group)
@@ -21063,6 +21129,8 @@ function boot() {
     const memberFilters = Boolean(f.group || f.qualification || f.occupation);
     const rows = [];
     data.families.forEach((family) => {
+      if (f.city && family.city !== f.city) return;
+      if (f.zone && family.zone !== f.zone) return;
       if (f.village && family.village !== f.village) return;
       if (f.karyakartaId && (f.karyakartaId === '__none' ? family.karyakartaId : family.karyakartaId !== f.karyakartaId)) return;
       const linked = family.members.map((m) => bById.get(m.bhaktId)).filter(Boolean);
@@ -21150,6 +21218,7 @@ function boot() {
       'repp.preset.90': 'Last 3 months',
       'repp.preset.year': 'This year',
       'repp.sabha': 'Sabha',
+      'repp.city': 'City', 'repp.zone': 'Zone',
       'repp.village': 'Village',
       'repp.karyakarta': 'Karyakarta',
       'repp.group': 'Group',
@@ -21188,6 +21257,7 @@ function boot() {
       'repp.preset.90': 'છેલ્લા 3 મહિના',
       'repp.preset.year': 'આ વર્ષ',
       'repp.sabha': 'સભા',
+      'repp.city': 'શહેર', 'repp.zone': 'ઝોન',
       'repp.village': 'ગામ',
       'repp.karyakarta': 'કાર્યકર્તા',
       'repp.group': 'જૂથ',
@@ -21242,6 +21312,8 @@ function boot() {
       const parts = [];
       if (used('range') && (f.from || f.to)) parts.push(`${f.from || '…'} → ${f.to || '…'}`);
       if (used('sabha') && f.sabhaId) parts.push((data.sabhas.find((s) => s.id === f.sabhaId) || {}).title || '');
+      if (used('city') && f.city) parts.push(f.city);
+      if (used('zone') && f.zone) parts.push(f.zone);
       if (used('village') && f.village) parts.push(f.village);
       if (used('karyakarta') && f.karyakartaId) parts.push(f.karyakartaId === '__none' ? t('repp.unassigned') : (data.karyakartas.find((k) => k.id === f.karyakartaId) || {}).name || '');
       if (used('group') && f.group) parts.push(t(`sgroup.${f.group}`));
@@ -21279,6 +21351,8 @@ function boot() {
           dateInput('rep-from', 'from', t('repp.from')),
           dateInput('rep-to', 'to', t('repp.to')),
           select('rep-sabha', 'sabhaId', t('repp.sabha'), sabhas.slice(0, 80).map((s) => opt(s.id, `${s.title} · ${Utils.formatDate(s.date, { day: 'numeric', month: 'short' }, I18n.locale())}`)), f.sabhaId, 'sabha'),
+          select('rep-city', 'city', t('repp.city'), uniq(data.bhakts.map((b) => b.city)).map((v) => opt(v, v)), f.city, 'city'),
+          select('rep-zone', 'zone', t('repp.zone'), uniq(data.bhakts.map((b) => b.zone)).map((v) => opt(v, v)), f.zone, 'zone'),
           select('rep-village', 'village', t('repp.village'), uniq(data.bhakts.map((b) => b.village)).map((v) => opt(v, v)), f.village, 'village'),
           select('rep-karyakarta', 'karyakartaId', t('repp.karyakarta'), [...data.karyakartas.slice().sort((a, b) => a.name.localeCompare(b.name, I18n.locale())).map((k) => opt(k.id, k.name)), opt('__none', t('repp.unassigned'))], f.karyakartaId, 'karyakarta'),
           select('rep-group', 'group', t('repp.group'), Domain.LISTS.sabhaGroup.map((g) => opt(g, t(`sgroup.${g}`))), f.group, 'group'),
@@ -23382,7 +23456,7 @@ function boot() {
         steps: [
           'Choose the sabha at the top. All active bhakts appear in a table.',
           'For each bhakt choose Present, Late, Absent or Excused. Add a note if needed. Use the bulk buttons to mark everyone Present or Absent, or only the filtered bhakts.',
-          'Narrow the list with search (name or mobile) and the village, karyakarta and group filters.',
+          'Narrow the list with search (name or mobile) and the city, zone, village, karyakarta and group filters.',
           'Set "Bringing Karyakarta" if a karyakarta brought the bhakt to this sabha. It affects only this sabha.',
           'The summary shows Present, Late, Absent, Excused and the attendance %. Save, and the Dashboard, Directory and Profile update at once.',
         ],
@@ -23394,7 +23468,7 @@ function boot() {
         steps: [
           'ઉપર સભા પસંદ કરો. બધા સક્રિય ભક્તો ટેબલમાં દેખાશે.',
           'દરેક ભક્ત માટે હાજર, મોડા, ગેરહાજર કે રજા પસંદ કરો. જરૂર હોય તો નોંધ લખો. બધાને હાજર/ગેરહાજર કરવા કે ફક્ત ફિલ્ટર કરેલાને કરવા બલ્ક બટન વાપરો.',
-          'શોધ (નામ કે મોબાઇલ) અને ગામ, કાર્યકર્તા, જૂથના ફિલ્ટરથી યાદી ટૂંકી કરો.',
+          'શોધ (નામ કે મોબાઇલ) અને શહેર, ઝોન, ગામ, કાર્યકર્તા, જૂથના ફિલ્ટરથી યાદી ટૂંકી કરો.',
           'કોઈ કાર્યકર્તા ભક્તને આ સભામાં લાવ્યા હોય તો "લાવનાર કાર્યકર્તા" મૂકો. તેની અસર ફક્ત આ સભા પર થાય છે.',
           'સારાંશમાં હાજર, મોડા, ગેરહાજર, રજા અને હાજરી % દેખાય છે. સાચવો એટલે ડેશબોર્ડ, ડિરેક્ટરી અને પ્રોફાઇલ તરત અપડેટ થાય છે.',
         ],
@@ -23407,8 +23481,8 @@ function boot() {
         title: 'Bhakt Directory, Registration and Profile',
         about: 'The list of all bhakts, the form to register a new bhakt, and a full profile page for each one.',
         steps: [
-          'Directory: search by name, mobile or ID and filter by village, karyakarta, qualification, occupation and active/inactive. Click a column heading to sort. Use the page buttons at the bottom.',
-          'Add Bhakt: fill in personal details (name, Gujarati name, mobile, alternate mobile, date of birth or age, photo), address (village, area, address), family, qualification, occupation, group and assigned karyakarta. Required fields are marked.',
+          'Directory: search by name, mobile or ID and filter by city, zone, village, karyakarta, qualification, occupation and active/inactive. Click a column heading to sort. Use the page buttons at the bottom.',
+          'Add Bhakt: fill in personal details (name, Gujarati name, mobile, alternate mobile, date of birth or age, photo), place (city, zone, village) and address, family, qualification, occupation, group and assigned karyakarta. Required fields are marked.',
           'Choose "Save", "Save & Add Another" or "Cancel". If the mobile number already exists, the app warns you about the duplicate.',
           'Profile: click a bhakt\'s name. Tabs show details, attendance history with a colour calendar (green present, red absent, yellow late, blue excused, grey no sabha), follow-ups, family and more. Call, WhatsApp, Edit and Print buttons are at the top.',
           'Edit or delete from the directory row or the profile. Deleting asks for confirmation and also removes the bhakt from families and events.',
@@ -23419,8 +23493,8 @@ function boot() {
         title: 'ભક્ત ડિરેક્ટરી, નોંધણી અને પ્રોફાઇલ',
         about: 'બધા ભક્તોની યાદી, નવા ભક્તની નોંધણીનું ફોર્મ અને દરેક માટે સંપૂર્ણ પ્રોફાઇલ પાનું.',
         steps: [
-          'ડિરેક્ટરી: નામ, મોબાઇલ કે ID થી શોધો અને ગામ, કાર્યકર્તા, શિક્ષણ, વ્યવસાય અને સક્રિય/નિષ્ક્રિય થી ફિલ્ટર કરો. સૉર્ટ કરવા કૉલમના નામ પર દબાવો. નીચે પાના બટન વાપરો.',
-          'ભક્ત ઉમેરો: વ્યક્તિગત વિગત (નામ, ગુજરાતી નામ, મોબાઇલ, વૈકલ્પિક મોબાઇલ, જન્મતારીખ કે ઉંમર, ફોટો), સરનામું (ગામ, વિસ્તાર, સરનામું), પરિવાર, શિક્ષણ, વ્યવસાય, જૂથ અને સોંપાયેલ કાર્યકર્તા ભરો. જરૂરી ખાના નિશાની સાથે છે.',
+          'ડિરેક્ટરી: નામ, મોબાઇલ કે ID થી શોધો અને શહેર, ઝોન, ગામ, કાર્યકર્તા, શિક્ષણ, વ્યવસાય અને સક્રિય/નિષ્ક્રિય થી ફિલ્ટર કરો. સૉર્ટ કરવા કૉલમના નામ પર દબાવો. નીચે પાના બટન વાપરો.',
+          'ભક્ત ઉમેરો: વ્યક્તિગત વિગત (નામ, ગુજરાતી નામ, મોબાઇલ, વૈકલ્પિક મોબાઇલ, જન્મતારીખ કે ઉંમર, ફોટો), સ્થળ (શહેર, ઝોન, ગામ) અને સરનામું, પરિવાર, શિક્ષણ, વ્યવસાય, જૂથ અને સોંપાયેલ કાર્યકર્તા ભરો. જરૂરી ખાના નિશાની સાથે છે.',
           '"સાચવો", "સાચવો અને બીજો ઉમેરો" કે "રદ કરો" પસંદ કરો. મોબાઇલ નંબર પહેલેથી હોય તો એપ ડુપ્લિકેટની ચેતવણી આપે છે.',
           'પ્રોફાઇલ: ભક્તના નામ પર દબાવો. ટેબમાં વિગત, રંગીન કેલેન્ડર સાથે હાજરીનો ઇતિહાસ (લીલો હાજર, લાલ ગેરહાજર, પીળો મોડા, વાદળી રજા, રાખોડી સભા નહીં), ફોલો-અપ, પરિવાર વગેરે દેખાય છે. ઉપર કૉલ, WhatsApp, સુધારો અને છાપો બટન છે.',
           'ડિરેક્ટરીની હરોળ કે પ્રોફાઇલમાંથી સુધારો કે કાઢો. કાઢતા પહેલાં પુષ્ટિ પૂછાય છે અને ભક્ત પરિવાર અને કાર્યક્રમોમાંથી પણ નીકળી જાય છે.',
@@ -23434,7 +23508,7 @@ function boot() {
         title: 'New Visitors',
         about: 'Record people who come to the sabha for the first time and guide them from first visit to regular bhakt.',
         steps: [
-          'Add a visitor with name, mobile, village, who introduced them, the bringing karyakarta, the follow-up karyakarta and the next follow-up date.',
+          'Add a visitor with name, mobile, city, zone, village, who introduced them, the bringing karyakarta, the follow-up karyakarta and the next follow-up date.',
           'The journey is First Visit → Follow-up → Second Visit → Regular Attendance → Assigned Group. Update the stage as the visitor progresses.',
           'Cards at the top show new today, new this month, repeat visitors, regular visitors and follow-ups pending.',
           'When a visitor becomes regular, use "Assign group" on the visitor and choose to add them to the directory. They become a bhakt and their details are carried over.',
@@ -23445,7 +23519,7 @@ function boot() {
         title: 'નવા મુલાકાતીઓ',
         about: 'પહેલી વાર સભામાં આવનાર લોકોની નોંધ કરો અને પહેલી મુલાકાતથી નિયમિત ભક્ત સુધી માર્ગદર્શન આપો.',
         steps: [
-          'નામ, મોબાઇલ, ગામ, પરિચય કરાવનાર, લાવનાર કાર્યકર્તા, ફોલો-અપ કાર્યકર્તા અને આગળની ફોલો-અપ તારીખ સાથે મુલાકાતી ઉમેરો.',
+          'નામ, મોબાઇલ, શહેર, ઝોન, ગામ, પરિચય કરાવનાર, લાવનાર કાર્યકર્તા, ફોલો-અપ કાર્યકર્તા અને આગળની ફોલો-અપ તારીખ સાથે મુલાકાતી ઉમેરો.',
           'સફર: પહેલી મુલાકાત → ફોલો-અપ → બીજી મુલાકાત → નિયમિત હાજરી → જૂથ સોંપાયું. મુલાકાતી આગળ વધે તેમ તબક્કો બદલો.',
           'ઉપરના કાર્ડમાં આજના નવા, આ મહિનાના નવા, ફરી આવનાર, નિયમિત અને બાકી ફોલો-અપ દેખાય છે.',
           'મુલાકાતી નિયમિત થાય ત્યારે તેના પર "જૂથ સોંપો" કરી ડિરેક્ટરીમાં ઉમેરવાનું પસંદ કરો. તે ભક્ત બની જાય છે અને તેની વિગત સાથે આવે છે.',
@@ -23459,7 +23533,7 @@ function boot() {
         title: 'Karyakarta Management',
         about: 'Manage karyakartas, their hierarchy and the bhakts each of them looks after.',
         steps: [
-          'Add Karyakarta: name, mobile, designation (Main Admin, Sabha Coordinator, Area or Group Karyakarta), village or area and who they report to.',
+          'Add Karyakarta: name, mobile, designation (Main Admin, Sabha Coordinator, Area or Group Karyakarta), city, zone, village and who they report to. The list can be filtered by city, zone and village.',
           'List view shows each karyakarta with bhakts, attendance and follow-up numbers. Tree view shows the hierarchy.',
           'Open a karyakarta for their own dashboard: bhakts, attendance, performance and follow-up rate.',
           'Assign or Transfer bhakts to another karyakarta. "Introduced By" stays as it was.',
@@ -23470,7 +23544,7 @@ function boot() {
         title: 'કાર્યકર્તા વ્યવસ્થાપન',
         about: 'કાર્યકર્તાઓ, તેમનો હોદ્દાનો ક્રમ અને દરેક કયા ભક્તોની સંભાળ રાખે છે તે સંભાળો.',
         steps: [
-          'કાર્યકર્તા ઉમેરો: નામ, મોબાઇલ, હોદ્દો (મુખ્ય એડમિન, સભા સંયોજક, વિસ્તાર કે જૂથ કાર્યકર્તા), ગામ કે વિસ્તાર અને કોને રિપોર્ટ કરે છે.',
+          'કાર્યકર્તા ઉમેરો: નામ, મોબાઇલ, હોદ્દો (મુખ્ય એડમિન, સભા સંયોજક, વિસ્તાર કે જૂથ કાર્યકર્તા), શહેર, ઝોન, ગામ અને કોને રિપોર્ટ કરે છે.',
           'યાદી દૃશ્યમાં દરેક કાર્યકર્તાના ભક્તો, હાજરી અને ફોલો-અપના આંકડા દેખાય છે. ટ્રી દૃશ્યમાં હોદ્દાનો ક્રમ દેખાય છે.',
           'કાર્યકર્તાને ખોલો તો તેનું પોતાનું ડેશબોર્ડ: ભક્તો, હાજરી, કામગીરી અને ફોલો-અપ દર.',
           'ભક્તોને બીજા કાર્યકર્તાને સોંપો કે બદલી કરો. "પરિચય કરાવનાર" જેમ હતો તેમ રહે છે.',
@@ -23484,7 +23558,7 @@ function boot() {
         title: 'Family Management',
         about: 'Group bhakts who belong to one family and see the family\'s attendance together.',
         steps: [
-          'Create a family: family name, head, village, address, contact and assigned karyakarta.',
+          'Create a family: family name, head, city, zone, village, address, contact and assigned karyakarta.',
           'Add members by choosing bhakts who are already registered, and give each a relation (father, mother, son and so on). You can also add a member who is not yet a bhakt.',
           'Open a family to see its members, family attendance and reports. Remove a member any time.',
         ],
@@ -23494,7 +23568,7 @@ function boot() {
         title: 'પરિવાર વ્યવસ્થાપન',
         about: 'એક પરિવારના ભક્તોને જૂથમાં રાખો અને પરિવારની હાજરી સાથે જુઓ.',
         steps: [
-          'પરિવાર બનાવો: પરિવારનું નામ, મુખિયા, ગામ, સરનામું, સંપર્ક અને સોંપાયેલ કાર્યકર્તા.',
+          'પરિવાર બનાવો: પરિવારનું નામ, મુખિયા, શહેર, ઝોન, ગામ, સરનામું, સંપર્ક અને સોંપાયેલ કાર્યકર્તા.',
           'નોંધાયેલા ભક્તોમાંથી સભ્ય ઉમેરો અને દરેકને સંબંધ (પિતા, માતા, પુત્ર વગેરે) આપો. હજુ ભક્ત ન હોય તેવા સભ્યને પણ ઉમેરી શકાય.',
           'પરિવાર ખોલો તો સભ્યો, પરિવારની હાજરી અને રિપોર્ટ દેખાય. સભ્ય ગમે ત્યારે કાઢી શકાય.',
         ],
@@ -23533,7 +23607,7 @@ function boot() {
         about: 'Plan festivals and special programmes, invite the right people and record who came.',
         steps: [
           'Create an event: name, date, time, location, description, coordinator, registration deadline and expected attendance.',
-          'Choose who it is for: everyone, a village, a karyakarta\'s bhakts, a sabha group, an age group, selected bhakts, visitors or families.',
+          'Choose who it is for: everyone, a city, a zone, a village, a karyakarta\'s bhakts, a sabha group, an age group, selected bhakts, visitors or families.',
           'Register people, then on the day mark who attended. See the bhakt list and the report of registered versus attended.',
           'Use Messages to send the invitation on WhatsApp.',
         ],
@@ -23544,7 +23618,7 @@ function boot() {
         about: 'ઉત્સવ અને વિશેષ કાર્યક્રમોનું આયોજન કરો, યોગ્ય લોકોને આમંત્રણ આપો અને કોણ આવ્યું તે નોંધો.',
         steps: [
           'કાર્યક્રમ બનાવો: નામ, તારીખ, સમય, સ્થળ, વર્ણન, સંયોજક, નોંધણીની છેલ્લી તારીખ અને અપેક્ષિત હાજરી.',
-          'કોના માટે છે તે પસંદ કરો: બધા, ગામ, કાર્યકર્તાના ભક્તો, સભા જૂથ, વય જૂથ, પસંદ કરેલા ભક્તો, મુલાકાતીઓ કે પરિવારો.',
+          'કોના માટે છે તે પસંદ કરો: બધા, શહેર, ઝોન, ગામ, કાર્યકર્તાના ભક્તો, સભા જૂથ, વય જૂથ, પસંદ કરેલા ભક્તો, મુલાકાતીઓ કે પરિવારો.',
           'લોકોની નોંધણી કરો, પછી કાર્યક્રમના દિવસે કોણ આવ્યું તે નોંધો. ભક્તોની યાદી અને નોંધણી વિરુદ્ધ હાજરીનો રિપોર્ટ જુઓ.',
           'આમંત્રણ WhatsApp પર મોકલવા સંદેશ પાનું વાપરો.',
         ],
@@ -23559,7 +23633,7 @@ function boot() {
         steps: [
           'Choose a message type (event invitation, sabha reminder, follow-up, birthday wish or general) and a language, Gujarati or English.',
           'Pick a template or write your own. Placeholders such as {name}, {sabha}, {sabhaDate}, {event}, {karyakarta} and {sabhaName} are filled in for each person.',
-          'Choose recipients: All bhakts, or filter by village, karyakarta, group, qualification, occupation, attendance or visitors.',
+          'Choose recipients: All bhakts, or filter by city, zone, village, karyakarta, group, qualification, occupation, attendance or visitors.',
           'Check the preview and the selected contact list. Remove anyone you do not want.',
           'Tap the WhatsApp button next to a name to open that chat with the message ready. Press Send in WhatsApp yourself.',
         ],
@@ -23571,7 +23645,7 @@ function boot() {
         steps: [
           'સંદેશનો પ્રકાર (કાર્યક્રમનું આમંત્રણ, સભા રિમાઇન્ડર, ફોલો-અપ, જન્મદિનની શુભેચ્છા કે સામાન્ય) અને ભાષા, ગુજરાતી કે અંગ્રેજી પસંદ કરો.',
           'ટેમ્પલેટ પસંદ કરો કે જાતે લખો. {name}, {sabha}, {sabhaDate}, {event}, {karyakarta}, {sabhaName} જેવા શબ્દો દરેક વ્યક્તિ માટે આપમેળે ભરાય છે.',
-          'પ્રાપ્તકર્તા પસંદ કરો: બધા ભક્તો, અથવા ગામ, કાર્યકર્તા, જૂથ, શિક્ષણ, વ્યવસાય, હાજરી કે મુલાકાતીઓ પ્રમાણે ફિલ્ટર કરો.',
+          'પ્રાપ્તકર્તા પસંદ કરો: બધા ભક્તો, અથવા શહેર, ઝોન, ગામ, કાર્યકર્તા, જૂથ, શિક્ષણ, વ્યવસાય, હાજરી કે મુલાકાતીઓ પ્રમાણે ફિલ્ટર કરો.',
           'પૂર્વદર્શન અને પસંદ કરેલા સંપર્કોની યાદી તપાસો. જે નથી જોઈતા તેને કાઢો.',
           'નામ પાસેનું WhatsApp બટન દબાવો તો સંદેશ સાથે એ ચેટ ખુલે. WhatsApp માં સેન્ડ તમારે જાતે દબાવવું.',
         ],
@@ -23633,7 +23707,7 @@ function boot() {
         about: 'Thirteen ready reports made from your real records: daily, weekly, monthly and yearly attendance; bhakt-wise, karyakarta-wise and village-wise; new bhakts; visitor follow-up; inactive bhakts; qualification; occupation; and family attendance.',
         steps: [
           'Pick a report from the chips at the top.',
-          'Set the filters that apply: date range (or a preset like This month), sabha, village, karyakarta, group, qualification and occupation.',
+          'Set the filters that apply: date range (or a preset like This month), sabha, city, zone, village, karyakarta, group, qualification and occupation.',
           'Read the summary cards and the table. Charts are shown where useful.',
           'Download as Excel or CSV, or press Print. To get a PDF, choose Save as PDF in the print window.',
         ],
@@ -23644,7 +23718,7 @@ function boot() {
         about: 'તમારી અસલી નોંધમાંથી બનેલા તેર તૈયાર અહેવાલ: દૈનિક, સાપ્તાહિક, માસિક અને વાર્ષિક હાજરી; ભક્ત પ્રમાણે, કાર્યકર્તા પ્રમાણે અને ગામ પ્રમાણે; નવા ભક્તો; મુલાકાતી ફોલો-અપ; નિષ્ક્રિય ભક્તો; શિક્ષણ; વ્યવસાય; અને પરિવારની હાજરી.',
         steps: [
           'ઉપરથી અહેવાલ પસંદ કરો.',
-          'લાગુ પડતા ફિલ્ટર મૂકો: તારીખ શ્રેણી (કે "આ મહિનો" જેવી તૈયાર), સભા, ગામ, કાર્યકર્તા, જૂથ, શિક્ષણ અને વ્યવસાય.',
+          'લાગુ પડતા ફિલ્ટર મૂકો: તારીખ શ્રેણી (કે "આ મહિનો" જેવી તૈયાર), સભા, શહેર, ઝોન, ગામ, કાર્યકર્તા, જૂથ, શિક્ષણ અને વ્યવસાય.',
           'સારાંશ કાર્ડ અને ટેબલ વાંચો. જ્યાં ઉપયોગી હોય ત્યાં ચાર્ટ દેખાય છે.',
           'Excel કે CSV માં ડાઉનલોડ કરો અથવા છાપો. PDF મેળવવા પ્રિન્ટ વિન્ડોમાં "Save as PDF" પસંદ કરો.',
         ],
@@ -24514,7 +24588,7 @@ function boot() {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, PWA } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.17.0';
+  const APP_VERSION = '0.18.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
