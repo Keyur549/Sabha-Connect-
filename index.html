@@ -2439,6 +2439,30 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
   .sv-table td[data-col="actions"] { grid-column: 1 / -1; padding-top: var(--space-2); border-top: 1px solid var(--color-border); }
 }
 
+/* Bhakt picker, people on a seva, event report, seva history */
+.pk { display: grid; gap: var(--space-3); }
+.pk-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 240px; overflow: auto; }
+.pk-item__btn { width: 100%; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; text-align: left; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: inherit; cursor: pointer; }
+.pk-item.is-selected .pk-item__btn, .pk-item__btn:hover, .pk-item__btn:focus-visible { border-color: var(--color-primary); background: var(--color-primary-soft, rgba(91, 45, 142, .08)); }
+.pk-item__btn small { flex-basis: 100%; }
+.pk-detail { border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-3); display: grid; gap: var(--space-2); }
+.pk-detail__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pk-detail__list { margin: 0; display: grid; gap: 4px; }
+.pk-detail__row { display: grid; grid-template-columns: 9rem 1fr; gap: 8px; }
+.pk-detail__row dt { color: var(--color-text-muted); }
+.pk-detail__row dd { margin: 0; }
+.pk-error { color: var(--color-danger, #c0392b); margin: 0; }
+.sp { display: grid; gap: var(--space-3); }
+.sp-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); align-items: center; }
+.sp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.sp-item { display: flex; justify-content: space-between; gap: var(--space-3); align-items: flex-start; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.sr-card { padding: var(--space-4); display: grid; gap: var(--space-3); }
+.sr-head { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.sr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-3); }
+.sr-item { display: grid; gap: 2px; }
+.sh { display: grid; gap: var(--space-3); }
+@media (max-width: 520px) { .pk-detail__row { grid-template-columns: 1fr; gap: 0; } }
+
 </style>
   <style>
 /* ==========================================================================
@@ -3632,6 +3656,7 @@ function boot() {
     'audit',        // { at, user, action, collection, recordId, record, fields[], count }: Audit Log (see audit.js)
     'sevaAvailability', // { eventId, personKind, personId, availability, services[] ... } (see seva.js)
     'sevaTasks',    // other seva jobs of an event (see seva.js)
+    'sevaParticipants', // bhakts added to a job / mithai order (see seva-page.js)
     'mithaiOrders', // mithai orders of an event (see seva.js)
     'activities',
     'notifications',
@@ -17619,7 +17644,7 @@ function boot() {
       'ev.edit': 'Edit Event',
       'ev.f.name': 'Event Name',
       'ev.f.date': 'Date',
-      'ev.f.time': 'Time',
+      'ev.f.time': 'Start time', 'ev.f.endTime': 'End time',
       'ev.f.location': 'Location',
       'ev.f.description': 'Description',
       'ev.f.coordinator': 'Coordinator',
@@ -17657,7 +17682,7 @@ function boot() {
       'ev.audience.bhaktsN': '{n} selected bhakts',
       'ev.audience.familiesN': '{n} families',
       'ev.status.upcoming': 'Upcoming',
-      'ev.status.today': 'Today',
+      'ev.status.today': 'Active',
       'ev.status.completed': 'Completed',
       'ev.status.cancelled': 'Cancelled',
       'ev.reg.open': 'Registration open',
@@ -17682,6 +17707,7 @@ function boot() {
       'ev.err.name': 'Enter the event name.',
       'ev.err.date': 'Choose the event date.',
       'ev.err.deadline': 'The deadline cannot be after the event date.',
+      'ev.err.endTime': 'The end time must be after the start time.',
       'ev.err.expected': 'Enter a whole number, 0 or more.',
       'ev.err.noRecipients': 'Choose who this event is for.',
       'ev.err.guests': 'Guests must be a whole number, 0 or more.',
@@ -17705,7 +17731,7 @@ function boot() {
       'ev.edit': 'કાર્યક્રમમાં ફેરફાર',
       'ev.f.name': 'કાર્યક્રમનું નામ',
       'ev.f.date': 'તારીખ',
-      'ev.f.time': 'સમય',
+      'ev.f.time': 'શરૂ થવાનો સમય', 'ev.f.endTime': 'પૂર્ણ થવાનો સમય',
       'ev.f.location': 'સ્થળ',
       'ev.f.description': 'વર્ણન',
       'ev.f.coordinator': 'સંયોજક',
@@ -17743,7 +17769,7 @@ function boot() {
       'ev.audience.bhaktsN': '{n} પસંદ કરેલા ભક્તો',
       'ev.audience.familiesN': '{n} પરિવારો',
       'ev.status.upcoming': 'આવનાર',
-      'ev.status.today': 'આજે',
+      'ev.status.today': 'ચાલુ',
       'ev.status.completed': 'પૂર્ણ',
       'ev.status.cancelled': 'રદ',
       'ev.reg.open': 'નોંધણી ચાલુ',
@@ -17768,6 +17794,7 @@ function boot() {
       'ev.err.name': 'કાર્યક્રમનું નામ લખો.',
       'ev.err.date': 'કાર્યક્રમની તારીખ પસંદ કરો.',
       'ev.err.deadline': 'છેલ્લી તારીખ કાર્યક્રમની તારીખ પછી ન હોઈ શકે.',
+      'ev.err.endTime': 'પૂર્ણ થવાનો સમય શરૂ થવાના સમય પછી હોવો જોઈએ.',
       'ev.err.expected': '0 કે તેથી વધુ પૂર્ણ સંખ્યા લખો.',
       'ev.err.noRecipients': 'આ કાર્યક્રમ કોના માટે છે તે પસંદ કરો.',
       'ev.err.guests': 'મહેમાનો 0 કે તેથી વધુ પૂર્ણ સંખ્યા હોવા જોઈએ.',
@@ -17991,6 +18018,7 @@ function boot() {
       name: String(values.name || '').trim(),
       date: values.date || '',
       time: values.time || '',
+      endTime: values.endTime || '',
       location: String(values.location || '').trim(),
       description: String(values.description || '').trim(),
       coordinatorId: values.coordinatorId || '',
@@ -18105,6 +18133,7 @@ function boot() {
       { name: 'name', label: t('ev.f.name'), required: true, value: initial.name || '', validate: (v) => (v.trim() ? '' : t('ev.err.name')) },
       { name: 'date', type: 'date', label: t('ev.f.date'), required: true, value: initial.date || Utils.todayISO(), validate: (v) => (Utils.isISODate(v) ? '' : t('ev.err.date')) },
       { name: 'time', type: 'time', label: t('ev.f.time'), value: initial.time || '' },
+      { name: 'endTime', type: 'time', label: t('ev.f.endTime'), value: initial.endTime || '' },
       { name: 'location', label: t('ev.f.location'), value: initial.location || '' },
       { name: 'description', type: 'textarea', rows: 2, label: t('ev.f.description'), value: initial.description || '' },
       { name: 'coordinatorId', type: 'select', label: t('ev.f.coordinator'), options: [{ value: '', label: t('ev.f.none') }].concat(karyakartas.map((k) => ({ value: k.id, label: k.name }))), value: initial.coordinatorId || '' },
@@ -18136,6 +18165,7 @@ function boot() {
       onSubmit: (values, f) => {
         const audience = read(f);
         if (values.registrationDeadline && values.date && values.registrationDeadline > values.date) { f.showError(t('ev.err.deadline')); return false; }
+        if (values.time && values.endTime && values.endTime <= values.time) { f.showError(t('ev.err.endTime')); return false; }
         if (audienceIsEmpty(audience)) { f.showError(t('ev.err.noRecipients')); return false; }
         const saved = existing ? update(existing.id, { ...values, audience }) : create({ ...values, audience });
         Utils.toast(t(existing ? 'ev.toast.saved' : 'ev.toast.created', { name: saved.name }), 'success');
@@ -18957,18 +18987,18 @@ function boot() {
   ]);
   const iconButton = (action, iconName, text) => el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: text, 'aria-label': text, dataset: { action } }, [icon(iconName)]);
   const statusBadge = (status) => el('span', { class: `badge ${STATUS_BADGE[status] || 'badge--muted'}`, dataset: { status }, text: t(`ev.status.${status}`) });
-  const whenText = (event) => (event.time ? t('evp.when.at', { date: fmtDate(event.date), time: event.time }) : fmtDate(event.date));
+  const whenText = (event) => (event.time ? t('evp.when.at', { date: fmtDate(event.date), time: event.endTime ? `${event.time} – ${event.endTime}` : event.time }) : fmtDate(event.date));
 
   function exportSheets(data, today, eventId) {
     const lookups = new Map(data.karyakartas.map((k) => [k.id, k.name]));
-    const header = ['Code', t('ev.f.name'), t('ev.f.date'), t('ev.f.time'), t('ev.f.location'), t('ev.f.coordinator'), t('ev.f.target'), t('ev.f.deadline'), t('ev.f.expected'),
+    const header = ['Code', t('ev.f.name'), t('ev.f.date'), t('ev.f.time'), t('ev.f.endTime'), t('ev.f.location'), t('ev.f.coordinator'), t('ev.f.target'), t('ev.f.deadline'), t('ev.f.expected'),
       t('evp.col.recipients'), t('evp.col.registered'), t('evp.col.present'), t('evp.col.status')];
     const events = (eventId ? data.events.filter((e) => e.id === eventId) : data.events).slice().sort((a, b) => a.date.localeCompare(b.date));
     const sheets = [{
       name: t('evp.export.events'),
       rows: [header].concat(events.map((e) => {
         const s = Events.statsOf(e, data, today);
-        return [e.code, e.name, e.date, e.time || '', e.location || '', lookups.get(e.coordinatorId) || '', e.targetAudience || Events.audienceSummary(e.audience), e.registrationDeadline || '', e.expectedAttendance === '' ? '' : e.expectedAttendance,
+        return [e.code, e.name, e.date, e.time || '', e.endTime || '', e.location || '', lookups.get(e.coordinatorId) || '', e.targetAudience || Events.audienceSummary(e.audience), e.registrationDeadline || '', e.expectedAttendance === '' ? '' : e.expectedAttendance,
           s.invited, s.registered, s.present, t(`ev.status.${Events.statusOf(e, today)}`)];
       })),
     }];
@@ -19375,6 +19405,7 @@ function boot() {
   const { Utils, I18n, DataService } = SabhaConnect;
 
   const SERVICES = Object.freeze(['transport', 'food', 'decoration', 'sound', 'parking', 'cleaning', 'water', 'registration', 'security', 'prasad', 'mithai', 'other']);
+  /** people added to a job / mithai order live in 'sevaParticipants' (see seva-page.js) */
   const AVAILABILITY = Object.freeze(['available', 'maybe', 'not-available']);
   const TASK_STATUS = Object.freeze(['pending', 'assigned', 'in-progress', 'done', 'cancelled']);
   const MITHAI_STATUS = Object.freeze(['planned', 'ordered', 'delivered', 'cancelled']);
@@ -19402,9 +19433,18 @@ function boot() {
       'sv.search': 'Search', 'sv.status': 'Status', 'sv.all': 'All', 'sv.add': 'Add', 'sv.export': 'Export to Excel', 'sv.edit': 'Edit', 'sv.delete': 'Delete',
       'sv.empty': 'Nothing here yet', 'sv.emptyMatch': 'No match for these filters', 'sv.save': 'Save',
       'sv.del.title': 'Delete this entry?', 'sv.del.message': 'It will be removed for everyone.', 'sv.toast.saved': 'Saved', 'sv.toast.deleted': 'Deleted',
-      'sv.err.event': 'Choose the event', 'sv.err.person': 'Choose the person', 'sv.err.dup': 'This person already has an entry for this event. Edit that one.',
+      'sv.err.event': 'Choose the event', 'sv.err.person': 'Choose the person', 'sv.err.dup': '{name} already has an availability entry for {event}. Edit that one.',
       'sv.err.qty': 'Enter a quantity above 0', 'sv.err.item': 'Enter the item', 'sv.err.title': 'Enter the job name', 'sv.err.paid': 'Paid amount is more than the total',
       'sv.err.own': 'You can add or change only your own availability.',
+      'sp.people': 'People', 'sp.title': 'People for {name}', 'sp.add': 'Add a bhakt', 'sp.empty': 'No one added yet.', 'sp.role': 'Role / duty', 'sp.notes': 'Notes',
+      'sp.addedBy': 'Added by {name}', 'sp.remove': 'Remove', 'sp.removeMsg': '{name} will be removed from this seva.', 'sp.detailsTitle': 'Seva details for {name}',
+      'sp.already': '{name} is already added to {seva} for this event ({job}).', 'sp.manual': 'a director', 'sp.count': '{n} people',
+      'sp.mithaiBy': 'Mithai seva by', 'sp.mithaiLabel': 'Mithai seva',
+      'sh.btn': 'Seva history', 'sh.title': 'Seva history of {name}', 'sh.none': 'No seva recorded for this bhakt yet.', 'sh.avail': 'Availability', 'sh.part': 'Seva given / assigned',
+      'sh.event': 'Event', 'sh.seva': 'Seva', 'sh.job': 'Job / order', 'sh.status': 'Status', 'sh.total': '{n} events · {m} seva entries',
+      'sr.title': 'Event report', 'sr.export': 'Event report (Excel)', 'sr.summary': 'Summary', 'sr.when': 'When', 'sr.where': 'Where', 'sr.status': 'Event status',
+      'sr.avail': 'Available people', 'sr.jobs': 'Seva jobs', 'sr.people': 'People on seva', 'sr.mithai': 'Mithai orders', 'sr.mithaiAmount': 'Mithai amount',
+      'sr.st.upcoming': 'Upcoming', 'sr.st.active': 'Active', 'sr.st.completed': 'Completed', 'sr.st.cancelled': 'Cancelled',
       // availability
       'sva.stat.people': 'People', 'sva.stat.available': 'Available', 'sva.stat.maybe': 'Maybe', 'sva.stat.no': 'Not available', 'sva.stat.seats': 'Vehicle seats',
       'sva.col.person': 'Person', 'sva.col.mobile': 'Mobile', 'sva.col.event': 'Event', 'sva.col.availability': 'Availability', 'sva.col.services': 'Seva they can do',
@@ -19448,9 +19488,18 @@ function boot() {
       'sv.search': 'શોધો', 'sv.status': 'સ્થિતિ', 'sv.all': 'બધા', 'sv.add': 'ઉમેરો', 'sv.export': 'Excel માં ડાઉનલોડ', 'sv.edit': 'સુધારો', 'sv.delete': 'કાઢો',
       'sv.empty': 'હજુ કંઈ નથી', 'sv.emptyMatch': 'આ ફિલ્ટરથી કંઈ મળ્યું નહીં', 'sv.save': 'સાચવો',
       'sv.del.title': 'આ નોંધ કાઢી નાખવી?', 'sv.del.message': 'તે બધા માટે નીકળી જશે.', 'sv.toast.saved': 'સાચવ્યું', 'sv.toast.deleted': 'કાઢ્યું',
-      'sv.err.event': 'કાર્યક્રમ પસંદ કરો', 'sv.err.person': 'વ્યક્તિ પસંદ કરો', 'sv.err.dup': 'આ વ્યક્તિની આ કાર્યક્રમ માટે નોંધ પહેલેથી છે. તેને સુધારો.',
+      'sv.err.event': 'કાર્યક્રમ પસંદ કરો', 'sv.err.person': 'વ્યક્તિ પસંદ કરો', 'sv.err.dup': '{name} ની {event} માટે ઉપલબ્ધતા પહેલેથી નોંધાયેલ છે. તેને સુધારો.',
       'sv.err.qty': '0 થી વધુ જથ્થો લખો', 'sv.err.item': 'વસ્તુ લખો', 'sv.err.title': 'સેવાનું નામ લખો', 'sv.err.paid': 'ચૂકવેલી રકમ કુલ કરતાં વધુ છે',
       'sv.err.own': 'તમે ફક્ત તમારી પોતાની ઉપલબ્ધતા ઉમેરી/બદલી શકો.',
+      'sp.people': 'વ્યક્તિઓ', 'sp.title': '{name} ના વ્યક્તિઓ', 'sp.add': 'ભક્ત ઉમેરો', 'sp.empty': 'હજુ કોઈ ઉમેર્યા નથી.', 'sp.role': 'ભૂમિકા / કામ', 'sp.notes': 'નોંધ',
+      'sp.addedBy': '{name} એ ઉમેર્યા', 'sp.remove': 'કાઢો', 'sp.removeMsg': '{name} ને આ સેવામાંથી કાઢવામાં આવશે.', 'sp.detailsTitle': '{name} ની સેવા વિગત',
+      'sp.already': '{name} આ કાર્યક્રમ માટે {seva} માં પહેલેથી ઉમેરાયેલ છે ({job}).', 'sp.manual': 'એડમિન', 'sp.count': '{n} વ્યક્તિ',
+      'sp.mithaiBy': 'મીઠાઈ સેવા આપનાર', 'sp.mithaiLabel': 'મીઠાઈ સેવા',
+      'sh.btn': 'સેવા ઇતિહાસ', 'sh.title': '{name} નો સેવા ઇતિહાસ', 'sh.none': 'આ ભક્ત માટે હજુ કોઈ સેવા નોંધાઈ નથી.', 'sh.avail': 'ઉપલબ્ધતા', 'sh.part': 'આપેલી / સોંપેલી સેવા',
+      'sh.event': 'કાર્યક્રમ', 'sh.seva': 'સેવા', 'sh.job': 'કામ / ઓર્ડર', 'sh.status': 'સ્થિતિ', 'sh.total': '{n} કાર્યક્રમ · {m} સેવા નોંધ',
+      'sr.title': 'કાર્યક્રમ રિપોર્ટ', 'sr.export': 'કાર્યક્રમ રિપોર્ટ (Excel)', 'sr.summary': 'સારાંશ', 'sr.when': 'ક્યારે', 'sr.where': 'ક્યાં', 'sr.status': 'કાર્યક્રમની સ્થિતિ',
+      'sr.avail': 'ઉપલબ્ધ વ્યક્તિ', 'sr.jobs': 'સેવા કામ', 'sr.people': 'સેવામાં વ્યક્તિ', 'sr.mithai': 'મીઠાઈ ઓર્ડર', 'sr.mithaiAmount': 'મીઠાઈ રકમ',
+      'sr.st.upcoming': 'આવનાર', 'sr.st.active': 'ચાલુ', 'sr.st.completed': 'પૂર્ણ', 'sr.st.cancelled': 'રદ',
       'sva.stat.people': 'વ્યક્તિઓ', 'sva.stat.available': 'ઉપલબ્ધ', 'sva.stat.maybe': 'કદાચ', 'sva.stat.no': 'ઉપલબ્ધ નથી', 'sva.stat.seats': 'વાહન બેઠકો',
       'sva.col.person': 'વ્યક્તિ', 'sva.col.mobile': 'મોબાઇલ', 'sva.col.event': 'કાર્યક્રમ', 'sva.col.availability': 'ઉપલબ્ધતા', 'sva.col.services': 'કઈ સેવા કરી શકે',
       'sva.col.vehicle': 'વાહન', 'sva.col.time': 'સમય', 'sva.col.actions': 'ક્રિયા',
@@ -19508,10 +19557,262 @@ function boot() {
     return paid >= total ? 'paid' : 'partial';
   }
 
+  /* ---------- people on a seva (global bhakt search feeds these) ---------- */
+
+  /** The seva type a person is counted against: a job's category, or 'mithai' for a mithai order. */
+  function sevaTypeOf(kind, parent) { return kind === 'mithai' ? 'mithai' : (parent && parent.category) || 'other'; }
+  const parentOf = (kind, id) => DataService.get(kind === 'mithai' ? 'mithaiOrders' : 'sevaTasks', id);
+  const participantsOf = (kind, id) => DataService.list('sevaParticipants').filter((p) => p.sevaKind === kind && p.sevaId === id);
+  const jobNameOf = (kind, parent) => (parent ? (kind === 'mithai' ? parent.item : parent.title) : '—');
+
+  /**
+   * Is this bhakt already on this seva type at this event? (one bhakt may do several different sevas, never the same one twice)
+   * Returns the existing entry or null.
+   */
+  function existingEntry(eventId, sevaType, bhaktId, exceptId) {
+    return DataService.list('sevaParticipants').find((p) => p.id !== exceptId && p.eventId === eventId && p.sevaType === sevaType && p.bhaktId === bhaktId) || null;
+  }
+
+  /** Event-wise numbers; only records of that one event are ever counted. */
+  function eventSummary(eventId) {
+    const availability = DataService.list('sevaAvailability').filter((r) => r.eventId === eventId);
+    const tasks = DataService.list('sevaTasks').filter((r) => r.eventId === eventId);
+    const orders = DataService.list('mithaiOrders').filter((r) => r.eventId === eventId && r.status !== 'cancelled');
+    const participants = DataService.list('sevaParticipants').filter((r) => r.eventId === eventId);
+    return {
+      availability, tasks, orders, participants,
+      available: availability.filter((r) => r.availability === 'available').length,
+      jobs: tasks.filter((r) => r.status !== 'cancelled').length,
+      people: participants.length + tasks.reduce((n, r) => n + (r.assignedIds || []).length, 0),
+      mithaiAmount: orders.reduce((n, r) => n + mithaiAmount(r), 0),
+    };
+  }
+
+  /** A bhakt's whole seva history across events. */
+  function historyOf(personKind, personId) {
+    const availability = DataService.list('sevaAvailability').filter((r) => r.personKind === personKind && r.personId === personId);
+    const participation = personKind === 'bhakt' ? DataService.list('sevaParticipants').filter((r) => r.bhaktId === personId) : [];
+    const assigned = personKind === 'karyakarta' ? DataService.list('sevaTasks').filter((r) => (r.assignedIds || []).includes(personId)) : [];
+    return { availability, participation, assigned };
+  }
+
+  /** Event state shown in Seva: Upcoming / Active (today) / Completed. */
+  function eventState(event) {
+    if (!event) return '';
+    if (event.status === 'cancelled') return 'cancelled';
+    const today = Utils.todayISO();
+    if (event.date > today) return 'upcoming';
+    if (event.date === today) return 'active';
+    return 'completed';
+  }
+
   SabhaConnect.Seva = {
+    sevaTypeOf, parentOf, participantsOf, jobNameOf, existingEntry, eventSummary, historyOf, eventState,
     SERVICES, AVAILABILITY, TASK_STATUS, MITHAI_STATUS, UNITS, MEALS,
     events, eventName, personOptions, personOf, offeredFor, mithaiAmount, paymentState, num,
   };
+})(window);
+
+/**
+ * SABHA CONNECT — bhakt-picker.js
+ * One common search-and-select for the whole app. A karyakarta types a name, a mobile number or a Bhakt ID,
+ * picks the person from the existing Bhakt database and every known detail (mobile, address / zone,
+ * qualification, occupation, assigned karyakarta) is shown from the master record. Nothing is typed again and the
+ * master record is never changed by picking.
+ *
+ *   BhaktPicker.pick({ title, includeKaryakartas, exclude(kind, id) -> message | '', onPick({ kind, id, record }) })
+ *   BhaktPicker.search(query, { includeKaryakartas })   -> [{ kind, id, record }]
+ *   BhaktPicker.details(record, kind)                    -> small card (Node)
+ *
+ * Who may search: everyone who can open the app (admin, karyakarta, view-only). A person missing from the
+ * database can be added from the picker only when the signed-in person has permission to add bhakts.
+ */
+(function (global) {
+  'use strict';
+
+  const SabhaConnect = (global.SabhaConnect = global.SabhaConnect || {});
+  const { Utils, I18n, DataService, Modal, Domain } = SabhaConnect;
+  const { el } = Utils;
+  const t = (key, vars) => I18n.t(key, vars);
+
+  I18n.extend({
+    en: {
+      'pk.title': 'Find a bhakt', 'pk.search': 'Search by name, mobile number or Bhakt ID', 'pk.hint': 'Type at least 2 letters or 3 digits.',
+      'pk.none': 'No bhakt found.', 'pk.count': '{n} found', 'pk.more': 'Showing the first {n}. Type more to narrow down.', 'pk.select': 'Select',
+      'pk.pickFirst': 'Choose a person from the list first.', 'pk.inactive': 'Inactive', 'pk.karyakarta': 'Karyakarta', 'pk.addNew': 'Add a new bhakt',
+      'pk.addTitle': 'Add a new bhakt', 'pk.addHint': 'Only the basics. The full profile can be completed later in Bhakt Directory.', 'pk.save': 'Add and select',
+      'pk.f.name': 'Name', 'pk.f.mobile': 'Mobile number', 'pk.f.city': 'City', 'pk.f.zone': 'Zone', 'pk.f.village': 'Village', 'pk.f.qualification': 'Qualification', 'pk.f.occupation': 'Occupation',
+      'pk.err.name': 'Enter the name', 'pk.err.mobile': 'Enter a valid 10-digit mobile number', 'pk.err.dup': '{name} already has this mobile number ({code}). That bhakt is selected for you instead.',
+      'pk.noPerm': 'You do not have permission to add a new bhakt. Ask the admin.',
+      'pk.d.mobile': 'Mobile', 'pk.d.place': 'Address / Zone', 'pk.d.qualification': 'Qualification', 'pk.d.occupation': 'Occupation', 'pk.d.karyakarta': 'Assigned karyakarta', 'pk.d.role': 'Role',
+    },
+    gu: {
+      'pk.title': 'ભક્ત શોધો', 'pk.search': 'નામ, મોબાઇલ નંબર અથવા ભક્ત ID થી શોધો', 'pk.hint': 'ઓછામાં ઓછા 2 અક્ષર અથવા 3 આંકડા લખો.',
+      'pk.none': 'કોઈ ભક્ત મળ્યા નહીં.', 'pk.count': '{n} મળ્યા', 'pk.more': 'પહેલા {n} બતાવ્યા. વધુ લખીને ઘટાડો.', 'pk.select': 'પસંદ કરો',
+      'pk.pickFirst': 'પહેલા યાદીમાંથી વ્યક્તિ પસંદ કરો.', 'pk.inactive': 'નિષ્ક્રિય', 'pk.karyakarta': 'કાર્યકર્તા', 'pk.addNew': 'નવો ભક્ત ઉમેરો',
+      'pk.addTitle': 'નવો ભક્ત ઉમેરો', 'pk.addHint': 'ફક્ત મૂળભૂત વિગત. આખી પ્રોફાઇલ પછી ભક્ત ડાયરેક્ટરીમાં પૂરી કરી શકાય.', 'pk.save': 'ઉમેરો અને પસંદ કરો',
+      'pk.f.name': 'નામ', 'pk.f.mobile': 'મોબાઇલ નંબર', 'pk.f.city': 'શહેર', 'pk.f.zone': 'ઝોન', 'pk.f.village': 'ગામ', 'pk.f.qualification': 'શિક્ષણ', 'pk.f.occupation': 'વ્યવસાય',
+      'pk.err.name': 'નામ લખો', 'pk.err.mobile': 'સાચો 10 આંકડાનો મોબાઇલ નંબર લખો', 'pk.err.dup': '{name} પાસે આ મોબાઇલ નંબર પહેલેથી છે ({code}). એટલે એ ભક્ત જ પસંદ કર્યા.',
+      'pk.noPerm': 'નવો ભક્ત ઉમેરવાની પરવાનગી નથી. એડમિનને કહો.',
+      'pk.d.mobile': 'મોબાઇલ', 'pk.d.place': 'સરનામું / ઝોન', 'pk.d.qualification': 'શિક્ષણ', 'pk.d.occupation': 'વ્યવસાય', 'pk.d.karyakarta': 'સોંપેલ કાર્યકર્તા', 'pk.d.role': 'ભૂમિકા',
+    },
+  });
+
+  const LIMIT = 30;
+  const norm = (v) => String(v || '').toLowerCase().trim();
+  const digits = (v) => String(v || '').replace(/\D/g, '');
+
+  /** Search by name (English or Gujarati), mobile (main or alternate) or Bhakt ID. Best matches first. */
+  function search(query, options = {}) {
+    const q = norm(query);
+    const d = digits(query);
+    if (q.length < 2 && d.length < 3) return [];
+    const rows = [];
+    const consider = (kind, record) => {
+      const name = norm(record.name);
+      const nameGu = norm(record.nameGu);
+      const code = norm(record.code);
+      let score = 0;
+      if (code) {
+        if (code === q) score = 100;
+        else if (d.length >= 3 && /^(bh|kk)?-?\d+$/.test(q) && code.replace(/\D/g, '').replace(/^0+/, '') === d.replace(/^0+/, '')) score = 95;
+        else if (code.includes(q)) score = 60;
+      }
+      if (d.length >= 3 && [record.mobile, record.altMobile].some((m) => digits(m).includes(d))) score = Math.max(score, digits(record.mobile).endsWith(d) || digits(record.mobile).startsWith(d) ? 90 : 70);
+      if (q.length >= 2) {
+        if (name.startsWith(q) || nameGu.startsWith(q)) score = Math.max(score, 85);
+        else if (name.split(/\s+/).some((w) => w.startsWith(q)) || nameGu.split(/\s+/).some((w) => w.startsWith(q))) score = Math.max(score, 80);
+        else if (name.includes(q) || nameGu.includes(q)) score = Math.max(score, 50);
+      }
+      if (score) rows.push({ kind, id: record.id, record, score });
+    };
+    DataService.list('bhakts').forEach((b) => consider('bhakt', b));
+    if (options.includeKaryakartas) DataService.list('karyakartas').forEach((k) => consider('karyakarta', k));
+    return rows.sort((a, b) => b.score - a.score || String(a.record.name).localeCompare(String(b.record.name)));
+  }
+
+  const placeText = (r) => [r.address, r.village, r.zone, r.city].filter(Boolean).join(', ') || '—';
+  const labelOrDash = (group, code) => (code ? Domain.label(group, code) : '—');
+
+  /** Details of a person, taken from the master record. Read-only. */
+  function details(record, kind) {
+    const row = (label, value) => el('div', { class: 'pk-detail__row' }, [el('dt', { text: label }), el('dd', { text: value || '—' })]);
+    const rows = [row(t('pk.d.mobile'), record.mobile)];
+    if (kind === 'karyakarta') {
+      rows.push(row(t('pk.d.role'), record.role ? Domain.label('role', record.role) : '—'), row(t('pk.d.place'), placeText(record)));
+    } else {
+      const owner = record.karyakartaId ? DataService.get('karyakartas', record.karyakartaId) : null;
+      rows.push(row(t('pk.d.place'), placeText(record)), row(t('pk.d.qualification'), labelOrDash('qualification', record.qualification)),
+        row(t('pk.d.occupation'), labelOrDash('occupation', record.occupation)), row(t('pk.d.karyakarta'), owner ? owner.name : '—'));
+    }
+    return el('section', { class: 'pk-detail', dataset: { view: 'pk-detail' } }, [
+      el('header', { class: 'pk-detail__head' }, [el('strong', { text: record.name }), record.code ? el('span', { class: 'code-chip', text: record.code }) : null].filter(Boolean)),
+      el('dl', { class: 'pk-detail__list' }, rows),
+    ]);
+  }
+
+  const canAddBhakt = () => {
+    const a = SabhaConnect.Access;
+    if (!a) return true;
+    return a.level() === 'admin' || (a.level() === 'karyakarta' && Boolean(a.myKaryakartaId()));
+  };
+
+  /** Quick add for someone missing from the database: basics only, duplicate mobile numbers are refused. */
+  function addNew(onCreated) {
+    if (!canAddBhakt()) { Utils.toast(t('pk.noPerm'), 'error'); return; }
+    Modal.form({
+      title: t('pk.addTitle'), description: t('pk.addHint'), submitLabel: t('pk.save'),
+      fields: [
+        { name: 'name', label: t('pk.f.name'), required: true, value: '' },
+        { name: 'mobile', type: 'tel', label: t('pk.f.mobile'), required: true, value: '' },
+        { name: 'city', label: t('pk.f.city'), value: '' },
+        { name: 'zone', label: t('pk.f.zone'), value: '' },
+        { name: 'village', label: t('pk.f.village'), value: '' },
+        { name: 'qualification', type: 'select', label: t('pk.f.qualification'), value: '', options: [{ value: '', label: '—' }, ...Domain.options('qualification')] },
+        { name: 'occupation', type: 'select', label: t('pk.f.occupation'), value: '', options: [{ value: '', label: '—' }, ...Domain.options('occupation')] },
+      ],
+      onSubmit(values, form) {
+        const name = String(values.name || '').trim();
+        if (!name) { form.showError(t('pk.err.name')); return false; }
+        if (!Domain.isValidMobile(values.mobile)) { form.showError(t('pk.err.mobile')); return false; }
+        const mobile = Domain.normalizeMobile(values.mobile);
+        const bhakts = DataService.list('bhakts');
+        const owner = bhakts.find((b) => Domain.normalizeMobile(b.mobile) === mobile || Domain.normalizeMobile(b.altMobile) === mobile);
+        if (owner) {
+          Utils.toast(t('pk.err.dup', { name: owner.name, code: owner.code || '' }), 'warning');
+          onCreated(owner);
+          return true;
+        }
+        const BD = SabhaConnect.BhaktDirectory;
+        const created = DataService.create('bhakts', {
+          code: BD ? BD.nextCode(bhakts) : '', name, nameGu: '', mobile, altMobile: '', gender: '', village: String(values.village || '').trim(), city: String(values.city || '').trim(),
+          zone: String(values.zone || '').trim(), address: '', qualification: values.qualification || '', occupation: values.occupation || '', category: 'new',
+          joinedOn: Utils.todayISO(), karyakartaId: '', introducedById: '', followupKaryakartaId: '', sabhaGroup: '', notes: '', status: 'active',
+        });
+        onCreated(created);
+        return true;
+      },
+    });
+  }
+
+  /** Open the picker. onPick({ kind, id, record }) runs after a person is chosen and passes the `exclude` check. */
+  function pick(config) {
+    let chosen = null;
+    const input = el('input', { class: 'input', id: 'pk-search', type: 'search', placeholder: t('pk.search'), 'aria-label': t('pk.search'), autocomplete: 'off' });
+    const status = el('p', { class: 'muted pk-status', text: t('pk.hint') });
+    const list = el('ul', { class: 'pk-results', role: 'listbox' });
+    const detail = el('div', { class: 'pk-detail-host' });
+    const error = el('p', { class: 'form-error pk-error', role: 'alert', hidden: '' });
+
+    const showError = (message) => { error.textContent = message || ''; error.hidden = !message; };
+    function choose(row) {
+      chosen = row;
+      showError(config.exclude ? config.exclude(row.kind, row.id) : '');
+      detail.replaceChildren(details(row.record, row.kind));
+      list.querySelectorAll('li').forEach((li) => li.classList.toggle('is-selected', li.dataset.id === row.id));
+    }
+    function draw() {
+      const rows = search(input.value, { includeKaryakartas: config.includeKaryakartas });
+      list.replaceChildren(...rows.slice(0, LIMIT).map((row) => {
+        const r = row.record;
+        const sub = [r.code, r.mobile, [r.village, r.zone, r.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+        return el('li', { class: `pk-item${chosen && chosen.id === row.id ? ' is-selected' : ''}`, role: 'option', dataset: { id: row.id, kind: row.kind } }, [
+          el('button', { class: 'pk-item__btn', type: 'button', onclick: () => choose(row) }, [
+            el('strong', { text: r.name }),
+            row.kind === 'karyakarta' ? el('span', { class: 'badge badge--gold', text: t('pk.karyakarta') }) : null,
+            r.status === 'inactive' ? el('span', { class: 'badge badge--neutral', text: t('pk.inactive') }) : null,
+            el('small', { class: 'muted', text: sub }),
+          ].filter(Boolean)),
+        ]);
+      }));
+      const typed = norm(input.value).length >= 2 || digits(input.value).length >= 3;
+      status.textContent = !typed ? t('pk.hint') : rows.length ? (rows.length > LIMIT ? t('pk.more', { n: LIMIT }) : t('pk.count', { n: rows.length })) : t('pk.none');
+    }
+    input.addEventListener('input', Utils.debounce(draw, 150));
+
+    const addButton = canAddBhakt()
+      ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'pk-new' }, onclick: () => addNew((record) => { input.value = record.name; draw(); choose({ kind: 'bhakt', id: record.id, record }); }), text: t('pk.addNew') })
+      : null;
+
+    const body = el('div', { class: 'pk' }, [input, status, list, error, detail, addButton ? el('div', { class: 'pk-new' }, [addButton]) : null].filter(Boolean));
+    const api = Modal.open({
+      title: config.title || t('pk.title'), body, wide: false,
+      actions: [{
+        label: t('pk.select'), kind: 'primary',
+        onClick() {
+          if (!chosen) { showError(t('pk.pickFirst')); return false; }
+          const problem = config.exclude ? config.exclude(chosen.kind, chosen.id) : '';
+          if (problem) { showError(problem); return false; }
+          config.onPick(chosen);
+          return true;
+        },
+      }],
+    });
+    setTimeout(() => input.focus(), 50);
+    return api;
+  }
+
+  SabhaConnect.BhaktPicker = { pick, search, details, addNew, canAddBhakt };
 })(window);
 
 /**
@@ -19551,6 +19852,7 @@ function boot() {
       add: level === 'admin' || (level === 'karyakarta' && kind === 'availability' && Boolean(a.myKaryakartaId())),
       edit: (r) => level === 'admin' || mine(r),
       del: level === 'admin',
+      history: level === 'admin',
     };
   }
 
@@ -19594,12 +19896,8 @@ function boot() {
   /* The field lists are written out below so each kind keeps its own validation and its record shape. */
 
   KINDS.availability.fields = function fields(initial) {
-    const a = access();
-    const limited = a && a.level() === 'karyakarta';
-    const options = limited ? Seva.personOptions().filter((o) => o.value === `k:${a.myKaryakartaId()}`) : Seva.personOptions();
     return [
       { name: 'eventId', type: 'select', label: t('sv.event'), required: true, value: initial.eventId || ui.availability.event || '', options: Seva.events().map((e) => ({ value: e.id, label: `${e.name} · ${fmtDate(e.date)}` })) },
-      { name: 'person', type: 'select', label: t('sva.f.person'), required: true, value: initial.personId ? `${initial.personKind === 'karyakarta' ? 'k' : 'b'}:${initial.personId}` : (limited ? `k:${a.myKaryakartaId()}` : ''), options },
       { name: 'availability', type: 'select', label: t('sva.f.availability'), value: initial.availability || 'available', options: Seva.AVAILABILITY.map((s) => ({ value: s, label: t(`sv.av.${s}`) })) },
       { name: 'services', type: 'checklist', label: t('sva.f.services'), value: initial.services || [], options: Seva.SERVICES.map((s) => ({ value: s, label: t(`sv.svc.${s}`) })) },
       { name: 'hasVehicle', type: 'select', label: t('sva.f.vehicle'), value: initial.hasVehicle ? 'yes' : 'no', options: [{ value: 'no', label: t('sva.no') }, { value: 'yes', label: t('sva.yes') }] },
@@ -19609,16 +19907,15 @@ function boot() {
       { name: 'notes', type: 'textarea', label: t('sva.f.notes'), rows: 2, value: initial.notes || '' },
     ];
   };
-  KINDS.availability.build = function build(values, existing) {
+  /** person = { kind: 'karyakarta' | 'bhakt', id } chosen with the bhakt search; only the seva details are asked here. */
+  KINDS.availability.build = function build(values, existing, person) {
     if (!values.eventId) return { error: 'sv.err.event' };
-    const [k, id] = String(values.person || '').split(':');
-    if (!id) return { error: 'sv.err.person' };
-    const personKind = k === 'k' ? 'karyakarta' : 'bhakt';
-    const dup = DataService.list('sevaAvailability').find((r) => r.eventId === values.eventId && r.personId === id && (!existing || r.id !== existing.id));
-    if (dup) return { error: 'sv.err.dup' };
+    if (!person || !person.id) return { error: 'sv.err.person' };
+    const dup = DataService.list('sevaAvailability').find((r) => r.eventId === values.eventId && r.personKind === person.kind && r.personId === person.id && (!existing || r.id !== existing.id));
+    if (dup) return { error: 'sv.err.dup', vars: { name: Seva.personOf({ personKind: person.kind, personId: person.id }).name, event: Seva.eventName(values.eventId) } };
     return {
       record: {
-        eventId: values.eventId, personKind, personId: id, availability: Seva.AVAILABILITY.includes(values.availability) ? values.availability : 'available',
+        eventId: values.eventId, personKind: person.kind, personId: person.id, availability: Seva.AVAILABILITY.includes(values.availability) ? values.availability : 'available',
         services: Array.isArray(values.services) ? values.services : [], hasVehicle: values.hasVehicle === 'yes', seats: values.hasVehicle === 'yes' ? Math.max(0, Math.floor(Seva.num(values.seats))) : 0,
         timeFrom: values.timeFrom || '', timeTo: values.timeTo || '', notes: String(values.notes || '').trim(),
       },
@@ -19630,13 +19927,14 @@ function boot() {
     statuses: Seva.TASK_STATUS, statusLabel: (s) => t(`sv.ts.${s}`), statusOf: (r) => r.status,
     search: (r) => [r.title, t(`sv.svc.${r.category}`), r.location, r.driverName, r.vehicleNo, r.notes],
     columns: ['job', 'category', 'event', 'people', 'offered', 'details', 'status'],
+    peopleCount: (r) => (r.assignedIds || []).length + Seva.participantsOf('task', r.id).length,
     kkNames: (r) => (r.assignedIds || []).map((id) => (DataService.get('karyakartas', id) || {}).name).filter(Boolean),
     cell(col, r) {
       switch (col) {
         case 'job': return [el('strong', { text: r.title }), r.location ? el('small', { class: 'muted', text: ` ${r.location}` }) : null].filter(Boolean);
         case 'category': return t(`sv.svc.${r.category}`);
         case 'event': return dash(Seva.eventName(r.eventId));
-        case 'people': return [el('span', { text: t('svo.assignedOf', { a: fmt((r.assignedIds || []).length), r: fmt(r.requiredCount || 0) }) }), el('small', { class: 'muted', text: ` ${KINDS.tasks.kkNames(r).join(', ')}` })];
+        case 'people': return [el('span', { text: t('svo.assignedOf', { a: fmt(KINDS.tasks.peopleCount(r)), r: fmt(r.requiredCount || 0) }) }), el('small', { class: 'muted', text: ` ${KINDS.tasks.kkNames(r).join(', ')}` })];
         case 'offered': return t('svo.offered', { n: fmt(Seva.offeredFor(r.eventId, r.category)) });
         case 'details': {
           const bits = [];
@@ -19651,8 +19949,8 @@ function boot() {
     },
     stats(rows) {
       const live = rows.filter((r) => r.status !== 'cancelled');
-      return [['jobs', live.length, 'svo.stat.jobs'], ['pending', live.filter((r) => (r.assignedIds || []).length < Seva.num(r.requiredCount) && r.status !== 'done').length, 'svo.stat.pending'],
-        ['done', rows.filter((r) => r.status === 'done').length, 'svo.stat.done'], ['people', live.reduce((n, r) => n + (r.assignedIds || []).length, 0), 'svo.stat.people'],
+      return [['jobs', live.length, 'svo.stat.jobs'], ['pending', live.filter((r) => KINDS.tasks.peopleCount(r) < Seva.num(r.requiredCount) && r.status !== 'done').length, 'svo.stat.pending'],
+        ['done', rows.filter((r) => r.status === 'done').length, 'svo.stat.done'], ['people', live.reduce((n, r) => n + KINDS.tasks.peopleCount(r), 0), 'svo.stat.people'],
         ['vehicles', live.filter((r) => r.category === 'transport').length, 'svo.stat.vehicles']];
     },
     extra: () => null,
@@ -19761,15 +20059,17 @@ function boot() {
 
   /* ---------- the engine ---------- */
 
-  function openForm(kind, existing) {
+  function openForm(kind, existing, person) {
     const cfg = KINDS[kind];
+    const who = kind === 'availability' ? (existing ? { kind: existing.personKind, id: existing.personId } : person) : null;
+    const whoName = who ? Seva.personOf({ personKind: who.kind, personId: who.id }).name : '';
     Modal.form({
-      title: t(cfg.addKey),
+      title: whoName ? `${t(cfg.addKey)} — ${whoName}` : t(cfg.addKey),
       submitLabel: t('sv.save'),
       fields: cfg.fields(existing || {}),
       onSubmit(values, form) {
-        const built = cfg.build(values, existing);
-        if (built.error) { form.showError(t(built.error)); return false; }
+        const built = cfg.build(values, existing, who);
+        if (built.error) { form.showError(t(built.error, built.vars)); return false; }
         if (existing) DataService.update(cfg.collection, existing.id, built.record); else DataService.create(cfg.collection, built.record);
         Utils.toast(t('sv.toast.saved'), 'success');
         return true;
@@ -19777,10 +20077,162 @@ function boot() {
     });
   }
 
+  /** Add availability: first find the person in the existing database, then ask only the seva details. */
+  function addAvailability() {
+    const a = access();
+    if (a && a.level() === 'karyakarta') { openForm('availability', null, { kind: 'karyakarta', id: a.myKaryakartaId() }); return; }
+    SabhaConnect.BhaktPicker.pick({
+      includeKaryakartas: true,
+      exclude: (kind, id) => {
+        const ev = ui.availability.event;
+        const dup = ev && DataService.list('sevaAvailability').find((r) => r.eventId === ev && r.personKind === kind && r.personId === id);
+        return dup ? t('sv.err.dup', { name: Seva.personOf(dup).name, event: Seva.eventName(ev) }) : '';
+      },
+      onPick: (row) => openForm('availability', null, { kind: row.kind, id: row.id }),
+    });
+  }
+
+  /* ---------- people on a seva ---------- */
+
+  function removeParticipant(p) {
+    const person = DataService.get('bhakts', p.bhaktId);
+    Modal.confirm({
+      title: t('sp.remove'), message: t('sp.removeMsg', { name: person ? person.name : '' }), confirmLabel: t('sp.remove'), danger: true,
+      onConfirm() { DataService.remove('sevaParticipants', p.id); Utils.toast(t('sv.toast.deleted'), 'success'); },
+    });
+  }
+
+  /** Add a bhakt to one job / mithai order: search the existing database, refuse a repeat, ask only the seva-specific details. */
+  function addParticipant(kind, parent) {
+    const sevaType = Seva.sevaTypeOf(kind, parent);
+    const alreadyMsg = (bhaktId) => {
+      const hit = Seva.existingEntry(parent.eventId, sevaType, bhaktId);
+      if (!hit) return '';
+      const where = Seva.parentOf(hit.sevaKind, hit.sevaId);
+      return t('sp.already', { name: (DataService.get('bhakts', bhaktId) || {}).name || '', seva: t(`sv.svc.${sevaType}`), job: Seva.jobNameOf(hit.sevaKind, where) });
+    };
+    SabhaConnect.BhaktPicker.pick({
+      exclude: (pickKind, id) => (pickKind === 'bhakt' ? alreadyMsg(id) : ''),
+      onPick(row) {
+        const person = row.record;
+        Modal.form({
+          title: t('sp.detailsTitle', { name: person.name }), submitLabel: t('sv.save'),
+          fields: [
+            { name: 'role', label: t('sp.role'), value: '' },
+            { name: 'notes', type: 'textarea', label: t('sp.notes'), rows: 2, value: '' },
+          ],
+          onSubmit(values, form) {
+            const again = alreadyMsg(person.id); // checked once more at save time
+            if (again) { form.showError(again); return false; }
+            const a = access();
+            DataService.create('sevaParticipants', {
+              eventId: parent.eventId, sevaKind: kind, sevaId: parent.id, sevaType, bhaktId: person.id,
+              role: String(values.role || '').trim(), notes: String(values.notes || '').trim(), addedBy: a && a.level() === 'karyakarta' ? a.myKaryakartaId() : '',
+            });
+            Utils.toast(t('sv.toast.saved'), 'success');
+            return true;
+          },
+        });
+      },
+    });
+  }
+
+  function openPeople(kind, parentId) {
+    const parent = Seva.parentOf(kind, parentId);
+    if (!parent) return;
+    const a = access();
+    const level = a ? a.level() : 'admin';
+    const canAdd = level === 'admin' || (level === 'karyakarta' && Boolean(a.myKaryakartaId()));
+    const body = el('div', { class: 'sp', dataset: { view: 'people' } });
+    function draw() {
+      const rows = Seva.participantsOf(kind, parentId);
+      const head = el('div', { class: 'sp-head' }, [
+        el('span', { class: 'muted', text: `${t('sv.event')}: ${Seva.eventName(parent.eventId)} · ${t('sp.count', { n: fmt(rows.length) })}` }),
+        canAdd ? el('button', { class: 'btn btn--primary btn--sm', type: 'button', dataset: { action: 'sp-add' }, onclick: () => addParticipant(kind, Seva.parentOf(kind, parentId)) }, [icon('user-plus'), t('sp.add')]) : null,
+      ].filter(Boolean));
+      const list = rows.length ? el('ul', { class: 'sp-list' }, rows.map((p) => {
+        const b = DataService.get('bhakts', p.bhaktId);
+        const adder = p.addedBy ? (DataService.get('karyakartas', p.addedBy) || {}).name : '';
+        const mine = level === 'admin' || (level === 'karyakarta' && p.addedBy && p.addedBy === a.myKaryakartaId());
+        return el('li', { class: 'sp-item', dataset: { id: p.id } }, [
+          el('div', {}, [el('strong', { text: b ? b.name : '—' }), el('small', { class: 'muted', text: ` ${b ? [b.mobile, [b.village, b.zone, b.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ') : ''}` }),
+            p.role || p.notes ? el('div', { class: 'muted', text: [p.role, p.notes].filter(Boolean).join(' — ') }) : null,
+            adder ? el('small', { class: 'muted', text: t('sp.addedBy', { name: adder }) }) : null].filter(Boolean)),
+          mine ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'sp-remove', id: p.id }, title: t('sp.remove'), 'aria-label': t('sp.remove'), onclick: () => removeParticipant(p) }, [icon('x')]) : null,
+        ].filter(Boolean));
+      })) : el('p', { class: 'muted', text: t('sp.empty') });
+      body.replaceChildren(head, list);
+      Utils.renderIcons();
+    }
+    draw();
+    const off = DataService.subscribe(() => { if (body.isConnected) draw(); });
+    Modal.open({ title: t('sp.title', { name: Seva.jobNameOf(kind, parent) }), body, onClose: () => off() });
+  }
+
+  /* ---------- seva history of one bhakt (admin) ---------- */
+
+  function openHistory(row) {
+    const h = Seva.historyOf(row.kind, row.id);
+    const who = row.record.name;
+    const events = new Set([...h.availability, ...h.participation, ...h.assigned].map((r) => r.eventId));
+    const total = h.availability.length + h.participation.length + h.assigned.length;
+    const table = (headers, rows) => el('div', { class: 'dt-wrap' }, [el('table', { class: 'dt' }, [el('thead', {}, [el('tr', {}, headers.map((x) => el('th', { scope: 'col', text: x })))]),
+      el('tbody', {}, rows.map((r) => el('tr', {}, r.map((c, i) => el('td', { dataset: { label: headers[i] }, text: String(c === undefined || c === null || c === '' ? '—' : c) })))))])]);
+    const body = el('div', { class: 'sh', dataset: { view: 'seva-history' } }, total ? [
+      el('p', { class: 'muted', text: t('sh.total', { n: fmt(events.size), m: fmt(total) }) }),
+      h.availability.length ? el('h4', { text: t('sh.avail') }) : null,
+      h.availability.length ? table([t('sh.event'), t('sh.status'), t('sva.col.services')], h.availability.map((r) => [Seva.eventName(r.eventId), t(`sv.av.${r.availability}`), (r.services || []).map((x) => t(`sv.svc.${x}`)).join(', ')])) : null,
+      h.participation.length || h.assigned.length ? el('h4', { text: t('sh.part') }) : null,
+      h.participation.length || h.assigned.length ? table([t('sh.event'), t('sh.seva'), t('sh.job'), t('sp.role')], [
+        ...h.participation.map((p) => [Seva.eventName(p.eventId), t(`sv.svc.${p.sevaType}`), Seva.jobNameOf(p.sevaKind, Seva.parentOf(p.sevaKind, p.sevaId)), p.role]),
+        ...h.assigned.map((r) => [Seva.eventName(r.eventId), t(`sv.svc.${r.category}`), r.title, '']),
+      ]) : null,
+    ].filter(Boolean) : [el('p', { class: 'muted', text: t('sh.none') })]);
+    Modal.open({ title: t('sh.title', { name: who }), body, wide: true });
+  }
+
+  /* ---------- one event's report ---------- */
+
+  function reportCard(eventId) {
+    const ev = DataService.get('events', eventId);
+    if (!ev) return null;
+    const sum = Seva.eventSummary(eventId);
+    const item = (label, value) => el('div', { class: 'sr-item' }, [el('span', { class: 'muted', text: label }), el('strong', { text: String(value) })]);
+    return el('section', { class: 'card sr-card', dataset: { view: 'event-report' } }, [
+      el('header', { class: 'sr-head' }, [el('strong', { text: `${t('sr.title')}: ${ev.name}` }), badge(t(`sr.st.${Seva.eventState(ev)}`), { upcoming: 'info', active: 'success', completed: 'neutral', cancelled: 'danger' }[Seva.eventState(ev)] || 'neutral')]),
+      el('div', { class: 'sr-grid' }, [
+        item(t('sr.when'), `${fmtDate(ev.date)}${ev.time ? ` · ${ev.time}${ev.endTime ? ` – ${ev.endTime}` : ''}` : ''}`), item(t('sr.where'), ev.location || '—'),
+        item(t('sr.avail'), fmt(sum.available)), item(t('sr.jobs'), fmt(sum.jobs)), item(t('sr.people'), fmt(sum.people)), item(t('sr.mithai'), fmt(sum.orders.length)), item(t('sr.mithaiAmount'), money(sum.mithaiAmount)),
+      ]),
+    ]);
+  }
+
+  function exportEventReport(eventId) {
+    const ev = DataService.get('events', eventId);
+    if (!ev) return;
+    const sum = Seva.eventSummary(eventId);
+    const person = (id) => DataService.get('bhakts', id) || {};
+    ExcelIO.downloadSheets([
+      { name: t('sr.summary'), rows: [[t('sv.event'), ev.name], [t('sr.when'), `${ev.date} ${ev.time || ''}${ev.endTime ? ` - ${ev.endTime}` : ''}`], [t('sr.where'), ev.location || ''], [t('sr.status'), t(`sr.st.${Seva.eventState(ev)}`)],
+        [t('sr.avail'), sum.available], [t('sr.jobs'), sum.jobs], [t('sr.people'), sum.people], [t('sr.mithai'), sum.orders.length], [t('sr.mithaiAmount'), sum.mithaiAmount]] },
+      { name: t('nav.seva-availability').slice(0, 30), rows: KINDS.availability.exportRows(sum.availability) },
+      { name: t('nav.seva-other').slice(0, 30), rows: KINDS.tasks.exportRows(sum.tasks) },
+      { name: t('sp.people').slice(0, 30), rows: [[t('sh.seva'), t('sh.job'), t('sva.col.person'), t('sva.col.mobile'), t('sp.role'), t('sp.notes')]].concat(sum.participants.map((p) => [t(`sv.svc.${p.sevaType}`), Seva.jobNameOf(p.sevaKind, Seva.parentOf(p.sevaKind, p.sevaId)), person(p.bhaktId).name || '', person(p.bhaktId).mobile || '', p.role || '', p.notes || ''])) },
+      { name: t('nav.seva-mithai').slice(0, 30), rows: KINDS.mithai.exportRows(sum.orders) },
+    ], `event-report-${(ev.code || ev.name).toString().replace(/\W+/g, '-')}`);
+  }
+
   function confirmDelete(kind, record) {
     Modal.confirm({
       title: t('sv.del.title'), message: t('sv.del.message'), confirmLabel: t('sv.delete'), danger: true,
-      onConfirm() { DataService.remove(KINDS[kind].collection, record.id); Utils.toast(t('sv.toast.deleted'), 'success'); },
+      onConfirm() {
+        DataService.batch(() => {
+          // people added to a job / order go with it, so nothing is left hanging without its event
+          if (kind !== 'availability') Seva.participantsOf(kind === 'mithai' ? 'mithai' : 'task', record.id).forEach((p) => DataService.remove('sevaParticipants', p.id));
+          DataService.remove(KINDS[kind].collection, record.id);
+        });
+        Utils.toast(t('sv.toast.deleted'), 'success');
+      },
     });
   }
 
@@ -19821,7 +20273,9 @@ function boot() {
             el('label', { class: 'filter-field' }, [el('span', { text: t('sv.status') }), statusSelect]),
           ]),
           el('div', { class: 'fmp-toolbar__actions sv-actions' }, [
-            rt.add && eventList.length ? el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'add' }, onclick: () => openForm(kind, null) }, [icon('plus'), t(cfg.addKey)]) : null,
+            rt.add && eventList.length ? el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'add' }, onclick: () => (kind === 'availability' ? addAvailability() : openForm(kind, null)) }, [icon('plus'), t(cfg.addKey)]) : null,
+            rt.history ? el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'history' }, onclick: () => SabhaConnect.BhaktPicker.pick({ title: t('sh.btn'), includeKaryakartas: true, onPick: openHistory }) }, [icon('history'), t('sh.btn')]) : null,
+            state.event ? el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'event-report' }, onclick: () => exportEventReport(state.event) }, [icon('file-spreadsheet'), t('sr.export')]) : null,
             el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'export' }, onclick: () => ExcelIO.downloadSheets([{ name: t(`nav.${cfg.route}`).slice(0, 30), rows: cfg.exportRows(rows) }], cfg.exportName) }, [icon('download'), t('sv.export')]),
           ].filter(Boolean)),
         ]);
@@ -19843,6 +20297,7 @@ function boot() {
             el('tbody', {}, rows.map((r) => el('tr', { dataset: { id: r.id } }, [
               ...cfg.columns.map((col) => el('td', { dataset: { col, label: t(`${cfg.prefix}.col.${col}`) } }, [].concat(cfg.cell(col, r)))),
               el('td', { dataset: { col: 'actions', label: t(`${cfg.prefix}.col.actions`) } }, [el('span', { class: 'fx-actions' }, [
+                kind !== 'availability' ? el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t('sp.people'), 'aria-label': t('sp.people'), dataset: { action: 'people', id: r.id }, onclick: () => openPeople(kind === 'mithai' ? 'mithai' : 'task', r.id) }, [icon('users')]) : null,
                 rt.edit(r) ? el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t('sv.edit'), 'aria-label': t('sv.edit'), dataset: { action: 'edit', id: r.id }, onclick: () => openForm(kind, r) }, [icon('pencil')]) : null,
                 rt.del ? el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t('sv.delete'), 'aria-label': t('sv.delete'), dataset: { action: 'delete', id: r.id }, onclick: () => confirmDelete(kind, r) }, [icon('trash-2')]) : null,
               ].filter(Boolean))]),
@@ -19852,6 +20307,7 @@ function boot() {
 
         host.replaceChildren(
           toolbar,
+          state.event ? reportCard(state.event) || '' : '',
           el('div', { class: 'grid vs-stats sv-stats' }, cfg.stats(byEvent).map(([key, value, label]) => statCard(key, typeof value === 'number' ? fmt(value) : value, t(label)))),
           cfg.extra(byEvent) || '',
           body,
@@ -22536,7 +22992,7 @@ function boot() {
   const SabhaConnect = (global.SabhaConnect = global.SabhaConnect || {});
   const { Utils, I18n, DataService } = SabhaConnect;
 
-  const TRACKED = Object.freeze(['bhakts', 'karyakartas', 'sabhas', 'attendance', 'followups', 'visitors', 'families', 'events', 'users', 'templates', 'sevaAvailability', 'sevaTasks', 'mithaiOrders']);
+  const TRACKED = Object.freeze(['bhakts', 'karyakartas', 'sabhas', 'attendance', 'followups', 'visitors', 'families', 'events', 'users', 'templates', 'sevaAvailability', 'sevaTasks', 'mithaiOrders', 'sevaParticipants']);
   const ACTIONS = Object.freeze(['create', 'update', 'delete', 'system']);
   const MAX = 2000;
   const BULK = 6; // more changes than this in one collection → a single entry with a count
@@ -24750,6 +25206,8 @@ function boot() {
   function guard(op, collection, record, previous) {
     if (!isLimited() || ALWAYS.includes(collection)) return record;
     if (level() === 'viewer') throw new ForbiddenError('ac.denied.view');
+    // a karyakarta may take back a bhakt they added to a seva
+    if (collection === 'sevaParticipants' && op === 'remove' && previous && previous.addedBy === myId()) return record;
     if (op === 'remove' || op === 'clear') throw new ForbiddenError('ac.denied');
 
     switch (collection) {
@@ -24785,6 +25243,11 @@ function boot() {
         // A karyakarta gives or changes only their own availability.
         const mine = (r) => r && r.personKind === 'karyakarta' && r.personId === myId();
         if (!mine(record) || (op === 'update' && !mine(previous))) throw new ForbiddenError('ac.denied.own');
+        return record;
+      }
+      case 'sevaParticipants': {
+        if (op === 'create') return { ...record, addedBy: myId() };
+        if (!previous || previous.addedBy !== myId()) throw new ForbiddenError('ac.denied.own');
         return record;
       }
       default:
@@ -24843,7 +25306,7 @@ function boot() {
     if (level() === 'viewer') return action === 'view';
     if (action === 'view') return true;
     if (action === 'delete') return false;
-    return ['bhakts', 'visitors', 'followups', 'attendance', 'sevaAvailability'].includes(collection);
+    return ['bhakts', 'visitors', 'followups', 'attendance', 'sevaAvailability', 'sevaParticipants'].includes(collection);
   }
 
   function start() {
@@ -25109,6 +25572,7 @@ function boot() {
     if (name === 'bhakts') return record.karyakartaId || record.followupKaryakartaId || '';
     if (name === 'visitors') return record.followupKaryakartaId || '';
     if (name === 'followups') return record.assignedTo || '';
+    if (name === 'sevaParticipants') return record.addedBy || '';
     if (name === 'sevaAvailability') return record.personKind === 'karyakarta' ? record.personId || '' : '';
     return '';
   }
@@ -25525,8 +25989,9 @@ service cloud.firestore {
     match /workspaces/main/{col}/{id} {
       allow read: if isOwner() || (isMember() && col != 'members');
       allow write: if isOwner();
+      allow delete: if isKk() && col == 'sevaParticipants' && resource.data.kk == myKk();
       allow create, update: if isKk() && (col == 'attendance' || col == 'audit');
-      allow create, update: if isKk() && (col == 'bhakts' || col == 'visitors' || col == 'followups' || col == 'sevaAvailability')
+      allow create, update: if isKk() && (col == 'bhakts' || col == 'visitors' || col == 'followups' || col == 'sevaAvailability' || col == 'sevaParticipants')
         && request.resource.data.kk == myKk()
         && (request.method == 'create' || resource.data.kk == myKk());
     }
@@ -25561,7 +26026,7 @@ service cloud.firestore {
   /** Write every bhakt, visitor and follow-up again with its owner mark (kk) so the rules can check it. */
   async function restampAll() {
     if (!backend) return 0;
-    const ops = ['bhakts', 'visitors', 'followups', 'sevaAvailability'].flatMap((name) => DataService.list(name).map((r) => ({ collection: name, id: r.id, json: jsonOf(r), kk: kkOf(name, r) })));
+    const ops = ['bhakts', 'visitors', 'followups', 'sevaAvailability', 'sevaParticipants'].flatMap((name) => DataService.list(name).map((r) => ({ collection: name, id: r.id, json: jsonOf(r), kk: kkOf(name, r) })));
     if (ops.length) await backend.commit(ops, state.user && state.user.uid);
     return ops.length;
   }
@@ -25712,7 +26177,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.22.0';
+  const APP_VERSION = '0.23.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
