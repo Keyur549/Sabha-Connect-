@@ -3804,6 +3804,7 @@ function boot() {
     const out = items.map((item) => {
       const data = tidyAttendance(Utils.deepClone(item));
       const existing = records.find((record) => record.sabhaId === data.sabhaId);
+      checked(existing ? 'update' : 'create', 'attendance', data, existing ? Utils.deepClone(existing) : null);
       if (existing) {
         Object.assign(existing, data, { id: existing.id, createdAt: existing.createdAt, updatedAt: now });
         return existing;
@@ -3879,6 +3880,20 @@ function boot() {
     });
     if (changed) writeRaw(MODES.REAL, 'followups', records);
   }
+
+  /* ---------- Permission guard (set by access.js) ---------- */
+
+  /**
+   * guard(op, collection, record, previous) runs before every change made through create/update/remove/clear.
+   * It may return a changed copy of `record` (to stamp the owner of a new record) or throw ForbiddenError.
+   * Changes that come from the cloud (applyRemote) or a backup restore never pass through it.
+   */
+  let guard = null;
+  const checked = (op, collection, record, previous) => {
+    if (!guard) return record;
+    const out = guard(op, collection, record, previous);
+    return out === undefined ? record : out;
+  };
 
   /* ---------- Public API ---------- */
 
@@ -3958,6 +3973,11 @@ function boot() {
       return readRaw(meta.mode, collection).length;
     },
 
+    /** Install the permission check (see the note above). Pass null to remove it. */
+    setGuard(fn) {
+      guard = typeof fn === 'function' ? fn : null;
+    },
+
     create(collection, data) {
       return DataService.createMany(collection, [data])[0];
     },
@@ -3967,7 +3987,7 @@ function boot() {
       assertCollection(collection);
       const now = Utils.nowISO();
       if (collection === 'attendance') return createAttendance(items, now);
-      const created = items.map((item) => buildRecord(item, now));
+      const created = items.map((item) => buildRecord(checked('create', collection, item, null), now));
       writeRaw(meta.mode, collection, readRaw(meta.mode, collection).concat(created));
       notify('create', collection);
       return Utils.deepClone(created);
@@ -3979,6 +3999,7 @@ function boot() {
       const records = readRaw(meta.mode, collection);
       const index = records.findIndex((record) => record.id === id);
       if (index === -1) return null;
+      checked('update', collection, { ...records[index], ...Utils.deepClone(patch), id }, Utils.deepClone(records[index]));
       records[index] = {
         ...records[index],
         ...Utils.deepClone(patch),
@@ -3997,6 +4018,7 @@ function boot() {
       const records = readRaw(meta.mode, collection);
       const remaining = records.filter((record) => record.id !== id);
       if (remaining.length === records.length) return false;
+      checked('remove', collection, null, Utils.deepClone(records.find((record) => record.id === id)));
       writeRaw(meta.mode, collection, remaining);
       notify('remove', collection);
       return true;
@@ -4005,6 +4027,7 @@ function boot() {
     /** Remove every record of one collection in the current mode. */
     clear(collection) {
       assertCollection(collection);
+      checked('clear', collection, null, null);
       writeRaw(meta.mode, collection, []);
       notify('clear', collection);
     },
@@ -5073,7 +5096,12 @@ function boot() {
       }
 
       try {
-        if (config.onSubmit(values, api) !== false) api.close();
+        const outcome = config.onSubmit(values, api);
+        if (outcome && typeof outcome.then === 'function') {
+          // An async onSubmit: keep the button busy, close when it resolves to anything but false.
+          submit.disabled = true;
+          outcome.then((ok) => { submit.disabled = false; if (ok !== false) api.close(); }, (error) => { submit.disabled = false; api.showError(error.message); });
+        } else if (outcome !== false) api.close();
       } catch (error) {
         api.showError(error.message);
       }
@@ -22877,7 +22905,7 @@ function boot() {
   I18n.extend({
     en: {
       'us.tab.users': 'Users', 'us.tab.roles': 'Roles & permissions',
-      'us.notice': 'This is a list of people and roles only. There is no login in this version, so permissions are shown for planning and are not enforced.',
+      'us.notice': 'Roles describe what a person is meant to do. To let someone sign in, press the key icon "Give login" (needs internet and the Firebase setup in Help → Logins). A karyakarta login edits only own bhakts; a view-only login changes nothing.',
       'us.add': 'Add user', 'us.edit': 'Edit user', 'us.search': 'Search name, mobile or code', 'us.allRoles': 'All roles', 'us.allStatus': 'All statuses',
       'us.stat.total': 'Users', 'us.stat.active': 'Active', 'us.stat.inactive': 'Inactive', 'us.stat.admins': 'Main admins',
       'us.col.code': 'Code', 'us.col.name': 'Name', 'us.col.mobile': 'Mobile', 'us.col.role': 'Role', 'us.col.karyakarta': 'Karyakarta', 'us.col.status': 'Status', 'us.col.actions': 'Actions',
@@ -22892,10 +22920,16 @@ function boot() {
       'us.perm.module': 'Module', 'us.perm.locked': 'The Main Admin always has full access and cannot be changed.',
       'us.perm.save': 'Save permissions', 'us.perm.reset': 'Back to default', 'us.perm.saved': 'Permissions saved', 'us.perm.resetDone': 'Default permissions restored',
       'us.perm.custom': 'Changed from default', 'us.perm.users': '{n} users with this role',
+      'us.login': 'Give login', 'us.login.title': 'Login for {name}', 'us.login.email': 'Email', 'us.login.password': 'Password (min 6 characters)',
+      'us.login.level': 'What can this person do?', 'us.login.kk': 'Karyakarta (their bhakts)', 'us.login.lvl.karyakarta': 'Karyakarta — sees everything, edits only own bhakts',
+      'us.login.lvl.viewer': 'View only — sees everything, changes nothing', 'us.login.err.email': 'Enter a valid email', 'us.login.err.kk': 'Choose the karyakarta',
+      'us.login.done': 'Login created for {email}. Share the email and password with them.', 'us.login.has': 'Login: {email}', 'us.login.reset': 'Send password reset email',
+      'us.login.resetDone': 'Password reset email sent.', 'us.login.remove': 'Remove login', 'us.login.removeMsg': '{name} will no longer be able to open the app.',
+      'us.login.removed': 'Login removed.', 'us.login.wait': 'Creating login…',
     },
     gu: {
       'us.tab.users': 'વપરાશકર્તાઓ', 'us.tab.roles': 'ભૂમિકા અને પરવાનગી',
-      'us.notice': 'આ ફક્ત લોકો અને ભૂમિકાઓની યાદી છે. આ આવૃત્તિમાં લૉગિન નથી, તેથી પરવાનગીઓ આયોજન માટે દર્શાવી છે, લાગુ થતી નથી.',
+      'us.notice': 'ભૂમિકા દર્શાવે છે કે વ્યક્તિએ શું કરવાનું છે. કોઈને સાઇન ઇન કરવા દેવા ચાવીનું આઇકન "લૉગિન આપો" દબાવો (ઇન્ટરનેટ અને Help → લૉગિન માં Firebase સેટઅપ જોઈએ). કાર્યકર્તા લૉગિન ફક્ત પોતાના ભક્તો બદલે; ફક્ત-જોવા લૉગિન કંઈ બદલી ન શકે.',
       'us.add': 'વપરાશકર્તા ઉમેરો', 'us.edit': 'વપરાશકર્તા સુધારો', 'us.search': 'નામ, મોબાઇલ કે કોડ શોધો', 'us.allRoles': 'બધી ભૂમિકા', 'us.allStatus': 'બધી સ્થિતિ',
       'us.stat.total': 'વપરાશકર્તાઓ', 'us.stat.active': 'સક્રિય', 'us.stat.inactive': 'નિષ્ક્રિય', 'us.stat.admins': 'મુખ્ય એડમિન',
       'us.col.code': 'કોડ', 'us.col.name': 'નામ', 'us.col.mobile': 'મોબાઇલ', 'us.col.role': 'ભૂમિકા', 'us.col.karyakarta': 'કાર્યકર્તા', 'us.col.status': 'સ્થિતિ', 'us.col.actions': 'ક્રિયા',
@@ -22910,6 +22944,12 @@ function boot() {
       'us.perm.module': 'વિભાગ', 'us.perm.locked': 'મુખ્ય એડમિન પાસે હંમેશા સંપૂર્ણ અધિકાર છે, તે બદલી શકાતા નથી.',
       'us.perm.save': 'પરવાનગી સાચવો', 'us.perm.reset': 'મૂળ પર પાછા', 'us.perm.saved': 'પરવાનગી સાચવાઈ', 'us.perm.resetDone': 'મૂળ પરવાનગી પાછી આવી',
       'us.perm.custom': 'મૂળથી બદલાયેલ', 'us.perm.users': 'આ ભૂમિકાના {n} વપરાશકર્તા',
+      'us.login': 'લૉગિન આપો', 'us.login.title': '{name} માટે લૉગિન', 'us.login.email': 'ઇમેઇલ', 'us.login.password': 'પાસવર્ડ (ઓછામાં ઓછા 6 અક્ષર)',
+      'us.login.level': 'આ વ્યક્તિ શું કરી શકે?', 'us.login.kk': 'કાર્યકર્તા (તેમના ભક્તો)', 'us.login.lvl.karyakarta': 'કાર્યકર્તા — બધું જુએ, ફક્ત પોતાના ભક્તો બદલે',
+      'us.login.lvl.viewer': 'ફક્ત જોવા — બધું જુએ, કંઈ બદલી ન શકે', 'us.login.err.email': 'સાચો ઇમેઇલ લખો', 'us.login.err.kk': 'કાર્યકર્તા પસંદ કરો',
+      'us.login.done': '{email} માટે લૉગિન બન્યું. ઇમેઇલ અને પાસવર્ડ તેમને આપો.', 'us.login.has': 'લૉગિન: {email}', 'us.login.reset': 'પાસવર્ડ રીસેટ ઇમેઇલ મોકલો',
+      'us.login.resetDone': 'પાસવર્ડ રીસેટ ઇમેઇલ મોકલ્યો.', 'us.login.remove': 'લૉગિન કાઢો', 'us.login.removeMsg': '{name} હવે એપ ખોલી શકશે નહીં.',
+      'us.login.removed': 'લૉગિન કાઢ્યું.', 'us.login.wait': 'લૉગિન બની રહ્યું છે…',
     },
   });
 
@@ -22936,6 +22976,47 @@ function boot() {
         if (result.error) { form.showError(t(result.error)); return false; }
         Utils.toast(t(existing ? 'us.toast.updated' : 'us.toast.added'), 'success');
         return true;
+      },
+    });
+  }
+
+  const cloud = () => SabhaConnect.Cloud;
+  const canLogin = () => Boolean(cloud() && cloud().isOnline());
+
+  function openLogin(user) {
+    const karyakartas = DataService.list('karyakartas').sort((a, b) => a.name.localeCompare(b.name));
+    Modal.form({
+      title: t('us.login.title', { name: user.name }),
+      submitLabel: t('us.login'),
+      fields: [
+        { name: 'email', type: 'email', label: t('us.login.email'), required: true, value: '' },
+        { name: 'password', type: 'password', label: t('us.login.password'), required: true, value: '' },
+        { name: 'level', type: 'select', label: t('us.login.level'), value: 'karyakarta', options: [{ value: 'karyakarta', label: t('us.login.lvl.karyakarta') }, { value: 'viewer', label: t('us.login.lvl.viewer') }] },
+        { name: 'karyakartaId', type: 'select', label: t('us.login.kk'), value: user.karyakartaId || '', options: [{ value: '', label: t('us.none') }, ...karyakartas.map((k) => ({ value: k.id, label: k.name }))] },
+      ],
+      async onSubmit(values, form) {
+        const email = String(values.email || '').trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { form.showError(t('us.login.err.email')); return false; }
+        if (values.level === 'karyakarta' && !values.karyakartaId) { form.showError(t('us.login.err.kk')); return false; }
+        try {
+          const { uid } = await cloud().grantLogin({ email, password: values.password, level: values.level, karyakartaId: values.level === 'karyakarta' ? values.karyakartaId : '', name: user.name });
+          DataService.update('users', user.id, { loginUid: uid, loginEmail: email.toLowerCase(), loginLevel: values.level, karyakartaId: values.level === 'karyakarta' ? values.karyakartaId : user.karyakartaId });
+          Utils.toast(t('us.login.done', { email }), 'success');
+          return true;
+        } catch (error) { form.showError(error.message); return false; }
+      },
+    });
+  }
+
+  function removeLogin(user) {
+    Modal.confirm({
+      title: t('us.login.remove'), message: t('us.login.removeMsg', { name: user.name }), confirmLabel: t('us.login.remove'), danger: true,
+      async onConfirm() {
+        try {
+          await cloud().updateMember(user.loginUid, { active: false });
+          DataService.update('users', user.id, { loginUid: '', loginEmail: '', loginLevel: '' });
+          Utils.toast(t('us.login.removed'), 'success');
+        } catch (error) { Utils.toast(error.message, 'error'); }
       },
     });
   }
@@ -22983,6 +23064,9 @@ function boot() {
             el('td', { dataset: { label: t('us.col.status') } }, [el('span', { class: `badge badge--${u.status === 'active' ? 'success' : 'neutral'}`, text: t(`ustatus.${u.status}`) })]),
             el('td', { dataset: { label: t('us.col.actions') } }, [el('span', { class: 'fx-actions' }, [
               u.status === 'active' && !isCurrent ? btn('current', 'user-check', t('us.setCurrent')) : null,
+              canLogin() && !u.loginUid ? btn('login', 'key-round', t('us.login')) : null,
+              canLogin() && u.loginUid ? btn('login-reset', 'mail', `${t('us.login.reset')} (${u.loginEmail})`) : null,
+              canLogin() && u.loginUid ? btn('login-remove', 'user-x', t('us.login.remove')) : null,
               btn('edit', 'pencil', t('us.edit')), btn('delete', 'trash-2', t('us.del.confirm')),
             ])]),
           ]);
@@ -23071,6 +23155,9 @@ function boot() {
       switch (button.dataset.action) {
         case 'add': openForm(null); break;
         case 'edit': if (user) openForm(user); break;
+        case 'login': if (user) openLogin(user); break;
+        case 'login-reset': if (user) cloud().resetLoginPassword(user.loginEmail).then(() => Utils.toast(t('us.login.resetDone'), 'success'), (e) => Utils.toast(e.message, 'error')); break;
+        case 'login-remove': if (user && user.loginUid) removeLogin(user); break;
         case 'delete': if (user) confirmDelete(user); break;
         case 'current':
           if (user) { Users.setCurrent(user.id); Audit.logNote('users', 'au.note.userSwitch', { name: user.name }); Utils.toast(t('us.toast.current', { name: user.name }), 'success'); draw(); }
@@ -23339,6 +23426,33 @@ function boot() {
           '"ડેમો ડેટા રીસેટ" નમૂનાના ડેટાને મૂળ સ્થિતિમાં લાવે છે. "મારો ડેટા કાઢો" તમે નાખેલું બધું કાઢે છે (પહેલાં બેકઅપ લો).',
         ],
         tips: ['દરેક બ્રાઉઝર અને ડિવાઇસનો પોતાનો ડેટા હોય છે. બીજા ફોન કે કમ્પ્યુટરમાં ડેટા લઈ જવા બેકઅપ ફાઇલ વાપરો.', 'બ્રાઉઝરનો સાઇટ ડેટા સાફ કરશો તો નોંધ જતી રહેશે. ફોન સાફ કરતા પહેલાં ખાસ નિયમિત બેકઅપ લો.'],
+      },
+    },
+    {
+      id: 'logins', icon: 'key-round', route: 'users', group: 'basics',
+      en: {
+        title: 'Logins for karyakartas and viewers',
+        about: 'The owner can give each karyakarta their own login (email + password). A karyakarta sees everything, but can change only their own bhakts, visitors and follow-ups. A "view only" login sees everything and changes nothing.',
+        steps: [
+          'One time, in Firebase: Authentication → Settings → User actions → turn ON "Enable create (sign-up)".',
+          'One time: Settings → Data → "Firestore rules (for logins)" → Copy rules → Firebase → Firestore Database → Rules → paste → Publish.',
+          'Add the person in Users (link the karyakarta), then press the key icon "Give login": email, password, and what they can do.',
+          'Share the app link, email and password with them. They sign in and see the app with all data.',
+          'To stop access: Users → "Remove login". "Send password reset email" helps if they forget the password.',
+        ],
+        tips: ['A karyakarta can do follow-ups, add a bhakt or visitor (it is given to them), mark attendance and edit their own bhakts. They cannot delete, import Excel, or open Users, Audit and backup.', 'New bhakts and visitors they add are assigned to them automatically.', 'Signing out removes the data from their phone.', 'Logins need internet. The Firestore rules are the real lock on the server; do not skip that step.'],
+      },
+      gu: {
+        title: 'કાર્યકર્તા અને વ્યૂઅર માટે લૉગિન',
+        about: 'ઓનર દરેક કાર્યકર્તાને તેમનું પોતાનું લૉગિન (ઇમેઇલ + પાસવર્ડ) આપી શકે. કાર્યકર્તા બધું જુએ, પણ ફક્ત પોતાના ભક્તો, મુલાકાતીઓ અને ફોલો-અપ બદલી શકે. "ફક્ત જોવા" લૉગિન બધું જુએ, કંઈ બદલી ન શકે.',
+        steps: [
+          'એક વાર Firebase માં: Authentication → Settings → User actions → "Enable create (sign-up)" ચાલુ કરો.',
+          'એક વાર: Settings → Data → "Firestore નિયમો (લૉગિન માટે)" → નિયમો કૉપી કરો → Firebase → Firestore Database → Rules → paste → Publish.',
+          'Users માં વ્યક્તિ ઉમેરો (કાર્યકર્તા લિંક કરો), પછી ચાવીના આઇકન "લૉગિન આપો" દબાવો: ઇમેઇલ, પાસવર્ડ અને તે શું કરી શકે.',
+          'એપની લિંક, ઇમેઇલ અને પાસવર્ડ તેમને આપો. તેઓ સાઇન ઇન કરી બધો ડેટા જોઈ શકશે.',
+          'એક્સેસ બંધ કરવા: Users → "લૉગિન કાઢો". પાસવર્ડ ભૂલે તો "પાસવર્ડ રીસેટ ઇમેઇલ મોકલો".',
+        ],
+        tips: ['કાર્યકર્તા ફોલો-અપ, નવો ભક્ત/મુલાકાતી ઉમેરવો (તેમને જ સોંપાય), હાજરી અને પોતાના ભક્તો સુધારી શકે. ડિલીટ, Excel ઇમ્પોર્ટ, Users, ઓડિટ અને બેકઅપ ન કરી શકે.', 'તેમણે ઉમેરેલા ભક્તો/મુલાકાતીઓ આપમેળે તેમને સોંપાય છે.', 'સાઇન આઉટ કરવાથી તેમના ફોનમાંથી ડેટા નીકળી જાય છે.', 'લૉગિન માટે ઇન્ટરનેટ જોઈએ. Firestore નિયમો સર્વર પરનું સાચું તાળું છે; એ સ્ટેપ છોડશો નહીં.'],
       },
     },
     {
@@ -23982,6 +24096,198 @@ function boot() {
 })(window);
 
 /**
+ * SABHA CONNECT — access.js
+ * Who may change what, once people sign in with their own login (see cloud.js).
+ *
+ *   admin       the owner, and the app when nobody has to sign in: no limits.
+ *   karyakarta  sees everything. May follow up, add a bhakt / visitor (it is given to them), mark attendance
+ *               and edit THEIR OWN bhakts, visitors and follow-ups. Cannot delete, and cannot change anyone else's.
+ *   viewer      sees everything, changes nothing.
+ *
+ * The check sits inside DataService (setGuard), so no screen can get around it. The screens are also tidied
+ * (menu items, buttons) so people are not offered things they cannot do. Changes arriving from the cloud and
+ * backup restores are not checked here: Firestore rules are the real lock on the server.
+ */
+(function (global) {
+  'use strict';
+
+  const SabhaConnect = (global.SabhaConnect = global.SabhaConnect || {});
+  const { Utils, I18n, DataService } = SabhaConnect;
+
+  const LEVELS = Object.freeze(['admin', 'karyakarta', 'viewer']);
+  const ALWAYS = ['audit', 'notifications']; // by-products of other actions; everyone may write them
+  const KK_HIDDEN_ROUTES = ['users', 'audit', 'excel'];
+  const VIEWER_HIDDEN_ROUTES = ['users', 'audit', 'excel'];
+  const VIEWER_HIDE = ['add', 'edit', 'delete', 'create', 'followup-done', 'followup', 'visitor', 'mark', 'mark-all', 'mark-selected',
+    'mark-attendance', 'mark-absent', 'register', 'register-selected', 'transfer', 'transfer-selected', 'save', 'restore', 'reset',
+    'reuse', 'save-template', 'perm-save', 'perm-reset'];
+  const KK_HIDE = ['delete', 'transfer', 'transfer-selected', 'restore', 'reset', 'perm-save', 'perm-reset'];
+
+  I18n.extend({
+    en: {
+      'ac.denied': 'You do not have permission to do this.',
+      'ac.denied.own': 'You can change only your own bhakts, visitors and follow-ups.',
+      'ac.denied.view': 'Your login is view-only.',
+      'ac.level.admin': 'Admin', 'ac.level.karyakarta': 'Karyakarta', 'ac.level.viewer': 'View only',
+    },
+    gu: {
+      'ac.denied': 'તમને આ કરવાની પરવાનગી નથી.',
+      'ac.denied.own': 'તમે ફક્ત તમારા પોતાના ભક્તો, મુલાકાતીઓ અને ફોલો-અપ બદલી શકો છો.',
+      'ac.denied.view': 'તમારું લૉગિન ફક્ત જોવા માટે છે.',
+      'ac.level.admin': 'એડમિન', 'ac.level.karyakarta': 'કાર્યકર્તા', 'ac.level.viewer': 'ફક્ત જોવા',
+    },
+  });
+
+  let member = null; // { level, karyakartaId, email, uid } or null for "no limits"
+
+  class ForbiddenError extends Error {
+    constructor(key) {
+      super(I18n.t(key || 'ac.denied'));
+      this.name = 'ForbiddenError';
+      this.key = key || 'ac.denied';
+    }
+  }
+
+  const level = () => (member && LEVELS.includes(member.level) ? member.level : 'admin');
+  const myId = () => (member ? member.karyakartaId || '' : '');
+  const isLimited = () => level() !== 'admin';
+
+  const ownsBhakt = (bhakt) => !!bhakt && !!myId() && (bhakt.karyakartaId === myId() || bhakt.followupKaryakartaId === myId());
+  const ownsVisitor = (visitor) => !!visitor && !!myId() && visitor.followupKaryakartaId === myId();
+
+  function ownsFollowup(followup) {
+    if (!followup || !myId()) return false;
+    if (followup.assignedTo === myId()) return true;
+    if (followup.bhaktId) return ownsBhakt(DataService.get('bhakts', followup.bhaktId));
+    if (followup.visitorId) return ownsVisitor(DataService.get('visitors', followup.visitorId));
+    return false;
+  }
+
+  /** Bhakts whose attendance changed between two attendance records. */
+  function attendanceDiff(before, after) {
+    const keys = ['presentBhaktIds', 'lateBhaktIds', 'excusedBhaktIds'];
+    const where = (record) => {
+      const map = new Map();
+      keys.forEach((key) => ((record && record[key]) || []).forEach((id) => map.set(id, key)));
+      return map;
+    };
+    const a = where(before);
+    const b = where(after);
+    const changed = new Set();
+    new Set([...a.keys(), ...b.keys()]).forEach((id) => { if (a.get(id) !== b.get(id)) changed.add(id); });
+    return changed;
+  }
+
+  /** The DataService guard. Returns the record to store (possibly stamped) or throws ForbiddenError. */
+  function guard(op, collection, record, previous) {
+    if (!isLimited() || ALWAYS.includes(collection)) return record;
+    if (level() === 'viewer') throw new ForbiddenError('ac.denied.view');
+    if (op === 'remove' || op === 'clear') throw new ForbiddenError('ac.denied');
+
+    switch (collection) {
+      case 'bhakts': {
+        if (op === 'create') return { ...record, karyakartaId: myId(), followupKaryakartaId: record.followupKaryakartaId || myId() };
+        if (!ownsBhakt(previous)) throw new ForbiddenError('ac.denied.own');
+        // The bhakt stays theirs: they cannot hand it to someone else or take over another bhakt's owner field.
+        if (record.karyakartaId !== previous.karyakartaId && record.karyakartaId !== myId()) throw new ForbiddenError('ac.denied.own');
+        return record;
+      }
+      case 'visitors': {
+        if (op === 'create') return { ...record, followupKaryakartaId: myId() };
+        if (!ownsVisitor(previous)) throw new ForbiddenError('ac.denied.own');
+        if (record.followupKaryakartaId !== myId()) throw new ForbiddenError('ac.denied.own');
+        return record;
+      }
+      case 'followups': {
+        if (op === 'create') {
+          const target = record.bhaktId ? DataService.get('bhakts', record.bhaktId) : DataService.get('visitors', record.visitorId);
+          const mine = record.bhaktId ? ownsBhakt(target) : ownsVisitor(target);
+          if (!mine) throw new ForbiddenError('ac.denied.own');
+          return { ...record, assignedTo: myId() };
+        }
+        if (!ownsFollowup(previous)) throw new ForbiddenError('ac.denied.own');
+        return { ...record, assignedTo: myId() }; // keeps the cloud owner mark (kk) equal to the signed-in karyakarta
+      }
+      case 'attendance': {
+        const changed = attendanceDiff(previous, record);
+        for (const id of changed) if (!ownsBhakt(DataService.get('bhakts', id))) throw new ForbiddenError('ac.denied.own');
+        return record;
+      }
+      default:
+        throw new ForbiddenError('ac.denied');
+    }
+  }
+
+  /* ---------- screens ---------- */
+
+  let styleNode = null;
+  function ensureStyle() {
+    if (styleNode) return;
+    styleNode = global.document.createElement('style');
+    styleNode.id = 'sc-access-style';
+    global.document.head.append(styleNode);
+  }
+
+  function applyScreens() {
+    const doc = global.document;
+    if (!doc || !doc.body) return;
+    ensureStyle();
+    const lv = level();
+    doc.body.dataset.access = lv;
+    const hide = lv === 'viewer' ? VIEWER_HIDE : lv === 'karyakarta' ? KK_HIDE : [];
+    const routes = lv === 'viewer' ? VIEWER_HIDDEN_ROUTES : lv === 'karyakarta' ? KK_HIDDEN_ROUTES : [];
+    const rules = hide.map((a) => `body[data-access] [data-action="${a}"]`).join(',');
+    const navRules = routes.map((r) => `body[data-access] .nav-item[data-route="${r}"]`).join(',');
+    styleNode.textContent = `${rules ? `${rules}{display:none !important}` : ''}${navRules ? `${navRules}{display:none !important}` : ''}`;
+    redirectIfHidden();
+  }
+
+  function redirectIfHidden() {
+    const lv = level();
+    const routes = lv === 'viewer' ? VIEWER_HIDDEN_ROUTES : lv === 'karyakarta' ? KK_HIDDEN_ROUTES : [];
+    const id = global.location.hash.replace(/^#\/?/, '').split('?')[0];
+    if (routes.includes(id)) global.location.hash = '#/dashboard';
+  }
+
+  function notify(error) {
+    if (error && error.name === 'ForbiddenError') {
+      Utils.toast(error.message, 'error');
+      return true;
+    }
+    return false;
+  }
+
+  /* ---------- public ---------- */
+
+  function setMember(next) {
+    member = next && LEVELS.includes(next.level) && next.level !== 'admin' ? { ...next } : null;
+    applyScreens();
+  }
+
+  function can(action, collection) {
+    if (!isLimited()) return true;
+    if (level() === 'viewer') return action === 'view';
+    if (action === 'view') return true;
+    if (action === 'delete') return false;
+    return ['bhakts', 'visitors', 'followups', 'attendance'].includes(collection);
+  }
+
+  function start() {
+    DataService.setGuard(guard);
+    global.addEventListener('error', (event) => { if (notify(event.error)) event.preventDefault(); });
+    global.addEventListener('unhandledrejection', (event) => { if (notify(event.reason)) event.preventDefault(); });
+    global.addEventListener('hashchange', redirectIfHidden);
+    applyScreens();
+  }
+
+  SabhaConnect.Access = {
+    LEVELS, ForbiddenError, start, setMember, applyScreens, can,
+    level, isLimited, myKaryakartaId: myId, member: () => (member ? { ...member } : null),
+    _guard: guard, // for tests
+  };
+})(window);
+
+/**
  * SABHA CONNECT — firebase-config.js
  * The Firebase project of this app. These values are not secrets (Firebase web keys are public); the data is
  * protected by the Firestore security rules and the sign-in. Leave apiKey / appId empty to run without the cloud (this
@@ -24022,6 +24328,7 @@ function boot() {
 
   const SabhaConnect = (global.SabhaConnect = global.SabhaConnect || {});
   const { Utils, I18n, DataService, Modal } = SabhaConnect;
+  const Access = () => SabhaConnect.Access;
   const { el, icon } = Utils;
 
   const t = (key, vars) => I18n.t(key, vars);
@@ -24040,7 +24347,7 @@ function boot() {
       'cl.gate.title': 'Sign in', 'cl.gate.text': 'Sign in to open SABHA CONNECT.', 'cl.email': 'Email', 'cl.password': 'Password', 'cl.signIn': 'Sign in', 'cl.forgot': 'Forgot password?',
       'cl.loading': 'Connecting…', 'cl.retry': 'Try again', 'cl.resetSent': 'A password reset email was sent to {email}.', 'cl.needEmail': 'Type your email first.',
       'cl.err.credentials': 'Wrong email or password.', 'cl.err.network': 'Cannot reach Google. Check the internet connection.', 'cl.err.many': 'Too many attempts. Wait a few minutes and try again.',
-      'cl.err.owner': 'This account is not allowed to open this app.', 'cl.err.sdk': 'Could not load Firebase. Check the internet connection and try again.', 'cl.err.env': 'Login does not work from a local file. Open the app from its https link.',
+      'cl.err.owner': 'This account is not allowed to open this app.', 'cl.err.member': 'This login has no access. Ask the admin to give you a login in Users.', 'cl.err.signup': 'Creating logins is switched off. In Firebase → Authentication → Settings → User actions, turn ON "Enable create (sign-up)".', 'cl.err.exists': 'This email already has a login. Use another email.', 'cl.err.weak': 'The password must be at least 6 characters.', 'cl.rules.title': 'Firestore rules (for logins)', 'cl.rules.hint': 'Copy these rules into Firebase → Firestore Database → Rules → Publish. They let karyakartas and viewers in, and keep everyone else out.', 'cl.rules.copy': 'Copy rules', 'cl.rules.copied': 'Rules copied.', 'cl.member.card': 'Signed in as {level}. You can change only your own records.', 'cl.err.sdk': 'Could not load Firebase. Check the internet connection and try again.', 'cl.err.env': 'Login does not work from a local file. Open the app from its https link.',
       'cl.err.generic': 'Sign-in failed ({code}).', 'cl.err.fill': 'Enter email and password.',
       'cl.offline.text': 'Cloud login needs the hosted https link. You opened the app from a file on this device.', 'cl.offline.use': 'Continue on this device only',
       'cl.card.title': 'Cloud (Firebase)', 'cl.card.hint': 'Sign in and keep My data in your own Firebase project, so every device shows the same data. Sample data always stays on this device.',
@@ -24065,7 +24372,7 @@ function boot() {
       'cl.gate.title': 'સાઇન ઇન', 'cl.gate.text': 'SABHA CONNECT ખોલવા સાઇન ઇન કરો.', 'cl.email': 'ઈમેલ', 'cl.password': 'પાસવર્ડ', 'cl.signIn': 'સાઇન ઇન', 'cl.forgot': 'પાસવર્ડ ભૂલી ગયા?',
       'cl.loading': 'જોડાઈ રહ્યું છે…', 'cl.retry': 'ફરી પ્રયત્ન કરો', 'cl.resetSent': '{email} પર પાસવર્ડ રીસેટ ઈમેલ મોકલાયો.', 'cl.needEmail': 'પહેલાં તમારો ઈમેલ લખો.',
       'cl.err.credentials': 'ઈમેલ કે પાસવર્ડ ખોટો છે.', 'cl.err.network': 'Google સુધી પહોંચાતું નથી. ઇન્ટરનેટ તપાસો.', 'cl.err.many': 'ઘણા પ્રયત્નો થયા. થોડી મિનિટ રાહ જોઈને ફરી કરો.',
-      'cl.err.owner': 'આ ખાતાને આ એપ ખોલવાની છૂટ નથી.', 'cl.err.sdk': 'Firebase લોડ થઈ શક્યું નથી. ઇન્ટરનેટ તપાસીને ફરી કરો.', 'cl.err.env': 'લોકલ ફાઇલમાંથી લૉગિન ચાલતું નથી. એપ તેની https લિંકથી ખોલો.',
+      'cl.err.owner': 'આ ખાતાને આ એપ ખોલવાની છૂટ નથી.', 'cl.err.member': 'આ લૉગિનને એક્સેસ નથી. એડમિનને Users માં લૉગિન આપવા કહો.', 'cl.err.signup': 'લૉગિન બનાવવાનું બંધ છે. Firebase → Authentication → Settings → User actions માં "Enable create (sign-up)" ચાલુ કરો.', 'cl.err.exists': 'આ ઇમેઇલનું લૉગિન પહેલેથી છે. બીજો ઇમેઇલ વાપરો.', 'cl.err.weak': 'પાસવર્ડ ઓછામાં ઓછા 6 અક્ષરનો હોવો જોઈએ.', 'cl.rules.title': 'Firestore નિયમો (લૉગિન માટે)', 'cl.rules.hint': 'આ નિયમો Firebase → Firestore Database → Rules માં નાખી Publish કરો. કાર્યકર્તા અને વ્યૂઅર અંદર આવી શકશે, બીજા નહીં.', 'cl.rules.copy': 'નિયમો કૉપી કરો', 'cl.rules.copied': 'નિયમો કૉપી થયા.', 'cl.member.card': '{level} તરીકે સાઇન ઇન. તમે ફક્ત તમારા રેકોર્ડ બદલી શકો.', 'cl.err.sdk': 'Firebase લોડ થઈ શક્યું નથી. ઇન્ટરનેટ તપાસીને ફરી કરો.', 'cl.err.env': 'લોકલ ફાઇલમાંથી લૉગિન ચાલતું નથી. એપ તેની https લિંકથી ખોલો.',
       'cl.err.generic': 'સાઇન ઇન થયું નહીં ({code}).', 'cl.err.fill': 'ઈમેલ અને પાસવર્ડ લખો.',
       'cl.offline.text': 'ક્લાઉડ લૉગિન માટે હોસ્ટ કરેલી https લિંક જોઈએ. તમે એપ આ ડિવાઇસની ફાઇલમાંથી ખોલી છે.', 'cl.offline.use': 'ફક્ત આ ડિવાઇસ પર ચાલુ રાખો',
       'cl.card.title': 'ક્લાઉડ (Firebase)', 'cl.card.hint': 'સાઇન ઇન કરો અને મારો ડેટા તમારા પોતાના Firebase પ્રોજેક્ટમાં રાખો, જેથી બધા ડિવાઇસમાં એ જ ડેટા દેખાય. નમૂનાનો ડેટા હંમેશા આ ડિવાઇસ પર જ રહે છે.',
@@ -24191,10 +24498,29 @@ function boot() {
           const batch = db.batch();
           ops.slice(i, i + BATCH).forEach((op) => {
             const ref = root().collection(op.collection).doc(op.id);
-            if (op.json === null) batch.delete(ref); else batch.set(ref, { json: op.json, rev: Date.now(), by: uid || '' });
+            if (op.json === null) batch.delete(ref); else batch.set(ref, op.kk ? { json: op.json, rev: Date.now(), by: uid || '', kk: op.kk } : { json: op.json, rev: Date.now(), by: uid || '' });
           });
           await batch.commit(); // eslint-disable-line no-await-in-loop
         }
+      },
+      /* members: who may sign in besides the owner */
+      async getMember(uid) {
+        const snap = await root().collection('members').doc(uid).get();
+        return snap.exists ? snap.data() : null;
+      },
+      async listMembers() {
+        const snap = await root().collection('members').get();
+        return snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+      },
+      setMember: (uid, data) => root().collection('members').doc(uid).set(data, { merge: true }),
+      /** Make a login without signing the owner out: a second, temporary app does the sign-up. */
+      async createLogin(email, password) {
+        const second = firebase.initializeApp(clean, `creator-${Date.now()}`);
+        try {
+          const cred = await second.auth().createUserWithEmailAndPassword(email, password);
+          await second.auth().signOut();
+          return cred.user.uid;
+        } finally { second.delete().catch(() => {}); }
       },
       listen(name, onChanges, onError) {
         return root().collection(name).onSnapshot((snap) => {
@@ -24202,6 +24528,14 @@ function boot() {
         }, onError);
       },
     };
+  }
+
+  /** The karyakarta a record belongs to; Firestore rules compare it with the signed-in karyakarta. */
+  function kkOf(name, record) {
+    if (name === 'bhakts') return record.karyakartaId || record.followupKaryakartaId || '';
+    if (name === 'visitors') return record.followupKaryakartaId || '';
+    if (name === 'followups') return record.assignedTo || '';
+    return '';
   }
 
   /* ---------- shadow copy and pushing ---------- */
@@ -24218,7 +24552,7 @@ function boot() {
     records.forEach((record) => {
       const json = jsonOf(record);
       next.set(record.id, json);
-      if (known.get(record.id) !== json) ops.push({ collection: name, id: record.id, json });
+      if (known.get(record.id) !== json) ops.push({ collection: name, id: record.id, json, kk: kkOf(name, record) });
     });
     known.forEach((json, id) => { if (!next.has(id)) ops.push({ collection: name, id, json: null }); });
     shadow.set(name, next);
@@ -24335,7 +24669,9 @@ function boot() {
       return mine.length === known.size && mine.every((r) => known.get(r.id) === jsonOf(r));
     });
 
-    if (!identical) {
+    if (!identical && Access() && Access().isLimited()) {
+      replaceLocal(remote); // a karyakarta or viewer never uploads or merges this device's data
+    } else if (!identical) {
       if (remoteCount === 0 && localCount > 0) {
         await ask(
           { title: t('cl.first.title'), message: t('cl.first.message', { n: localCount }), confirmLabel: t('cl.first.confirm') },
@@ -24442,10 +24778,25 @@ function boot() {
 
   const hideGate = () => { if (gate) gate.remove(); gate = null; lock(false); };
 
+  const memberKey = (uid) => `sabha_connect:member:${uid}`;
+  /** The signed-in person's member record ({level, karyakartaId, active}) or null. Remembered for offline starts. */
+  async function resolveMember(user) {
+    let data = null;
+    try {
+      data = await backend.getMember(user.uid);
+      try { global.localStorage.setItem(memberKey(user.uid), JSON.stringify(data)); } catch (e) { /* private mode */ }
+    } catch (error) {
+      try { data = JSON.parse(global.localStorage.getItem(memberKey(user.uid)) || 'null'); } catch (e) { data = null; }
+    }
+    if (!data || data.active === false || !['karyakarta', 'viewer'].includes(data.level)) return null;
+    return { level: data.level, karyakartaId: data.karyakartaId || '', email: user.email || '', uid: user.uid };
+  }
+
   async function onAuth(user) {
     if (!user) {
       stopListening();
       ready = false;
+      if (Access() && Access().isLimited()) { applying = true; try { DataService.clearReal(); } finally { applying = false; } Access().setMember(null); }
       setState({ status: 'signed-out', user: null });
       showGate('login', nextGateMessage);
       nextGateMessage = '';
@@ -24453,11 +24804,16 @@ function boot() {
     }
     const cfg = config();
     const owner = String(cfg.ownerEmail || '').trim().toLowerCase();
+    let access = null;
     if (owner && String(user.email || '').toLowerCase() !== owner) {
-      nextGateMessage = t('cl.err.owner');
-      await backend.signOut();
-      return;
+      access = await resolveMember(user);
+      if (!access) {
+        nextGateMessage = t('cl.err.member');
+        await backend.signOut();
+        return;
+      }
     }
+    if (Access()) Access().setMember(access);
     setState({ user: { uid: user.uid, email: user.email || '' }, status: 'syncing' });
     showGate('loading');
     try {
@@ -24507,7 +24863,7 @@ function boot() {
     if (!backend) return;
     if (flushTimer !== null) { global.clearTimeout(flushTimer); flush(); }
     ready = false;
-    if (options.wipe) {
+    if (options.wipe || (Access() && Access().isLimited())) {
       applying = true;
       try { DataService.clearReal(); } finally { applying = false; }
     }
@@ -24523,6 +24879,12 @@ function boot() {
     if (!hosted()) children.push(el('p', { class: 'st-hint', text: t('cl.hostNote') }));
     const status = el('p', { class: 'st-facts', dataset: { view: 'cloud-status' }, text: [t(`cl.status.${state.status}`, { error: state.error }), state.user ? t('cl.signedAs', { email: state.user.email }) : '', state.lastSync ? t('cl.lastSync', { time: timeText(state.lastSync) }) : '', state.pending ? t('cl.pending', { n: state.pending }) : ''].filter(Boolean).join(' · ') });
     children.push(status);
+    if (Access() && Access().isLimited()) {
+      const m = Access().member();
+      children.push(el('p', { class: 'st-hint', text: t('cl.member.card', { level: t(`ac.level.${m.level}`) }) }),
+        el('div', { class: 'st-actions' }, [el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'cl-signout' }, text: t('cl.signOut'), onclick: () => signOut() })]));
+      return el('section', { class: 'card st-card', dataset: { section: 'cloud' } }, children);
+    }
     const btn = (action, label, cls = 'btn--ghost', onclick) => el('button', { class: `btn ${cls}`, type: 'button', dataset: { action }, onclick, text: label });
     if (!isConfigured()) {
       const text = el('textarea', { class: 'input st-config', id: 'cl-config', rows: '8', placeholder: 'const firebaseConfig = {\n  apiKey: "…",\n  authDomain: "…",\n  projectId: "…",\n  appId: "…"\n};', 'aria-label': t('cl.card.paste') });
@@ -24554,12 +24916,84 @@ function boot() {
       }));
       children.push(el('div', { class: 'st-actions' }, actions));
     }
+    if (isConfigured() && state.user) {
+      const rules = el('textarea', { class: 'input st-config', id: 'cl-rules', rows: '10', readonly: '', 'aria-label': t('cl.rules.title') });
+      rules.value = rulesText(state.user.uid);
+      children.push(el('h4', { class: 'st-card__title', text: t('cl.rules.title') }), el('p', { class: 'st-hint', text: t('cl.rules.hint') }), rules,
+        el('div', { class: 'st-actions' }, [btn('cl-rules-copy', t('cl.rules.copy'), 'btn--ghost', () => {
+          rules.select();
+          try { if (global.navigator.clipboard) global.navigator.clipboard.writeText(rules.value); else global.document.execCommand('copy'); } catch (e) { /* the text is selected: copy by hand */ }
+          Utils.toast(t('cl.rules.copied'), 'success');
+        })]));
+    }
     const card = el('section', { class: 'card st-card', dataset: { section: 'cloud' } }, children);
     const off = Cloud.onChange(() => { if (card.isConnected) redraw(); else off(); });
     return card;
   }
 
+  /* ---------- logins for karyakartas and viewers (owner only) ---------- */
+
+  const RULES_TEMPLATE = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isOwner() { return signedIn() && request.auth.uid == 'OWNER_UID'; }
+    function memberPath() { return /databases/$(database)/documents/workspaces/main/members/$(request.auth.uid); }
+    function isMember() { return signedIn() && exists(memberPath()) && get(memberPath()).data.active == true; }
+    function isKk() { return isMember() && get(memberPath()).data.level == 'karyakarta'; }
+    function myKk() { return get(memberPath()).data.karyakartaId; }
+
+    match /workspaces/main/members/{uid} {
+      allow read: if isOwner() || (signedIn() && request.auth.uid == uid);
+      allow write: if isOwner();
+    }
+    match /workspaces/main/{col}/{id} {
+      allow read: if isOwner() || (isMember() && col != 'members');
+      allow write: if isOwner();
+      allow create, update: if isKk() && (col == 'attendance' || col == 'audit');
+      allow create, update: if isKk() && (col == 'bhakts' || col == 'visitors' || col == 'followups')
+        && request.resource.data.kk == myKk()
+        && (request.method == 'create' || resource.data.kk == myKk());
+    }
+  }
+}
+`;
+  const rulesText = (ownerUid) => RULES_TEMPLATE.replace('OWNER_UID', ownerUid || 'OWNER_UID');
+
+  const loginError = (error) => {
+    const code = error && error.code ? String(error.code) : '';
+    if (code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation') return new Error(t('cl.err.signup'));
+    if (code === 'auth/email-already-in-use') return new Error(t('cl.err.exists'));
+    if (code === 'auth/weak-password') return new Error(t('cl.err.weak'));
+    return error instanceof Error ? error : new Error(String(code || 'error'));
+  };
+
+  const ownerOnly = () => { if (!backend || (Access() && Access().isLimited())) throw new Error(t('ac.denied')); };
+
+  /** Give a person a login. Resolves to { uid }. The user's own sign-in stays as it is. */
+  async function grantLogin({ email, password, level, karyakartaId, name }) {
+    ownerOnly();
+    let uid;
+    try { uid = await backend.createLogin(String(email).trim(), password); } catch (error) { throw loginError(error); }
+    await backend.setMember(uid, { email: String(email).trim().toLowerCase(), level, karyakartaId: karyakartaId || '', name: name || '', active: true });
+    await restampAll();
+    return { uid };
+  }
+
+  async function updateMember(uid, data) { ownerOnly(); await backend.setMember(uid, data); }
+  async function resetLoginPassword(email) { ownerOnly(); await backend.resetPassword(String(email).trim()); }
+
+  /** Write every bhakt, visitor and follow-up again with its owner mark (kk) so the rules can check it. */
+  async function restampAll() {
+    if (!backend) return 0;
+    const ops = ['bhakts', 'visitors', 'followups'].flatMap((name) => DataService.list(name).map((r) => ({ collection: name, id: r.id, json: jsonOf(r), kk: kkOf(name, r) })));
+    if (ops.length) await backend.commit(ops, state.user && state.user.uid);
+    return ops.length;
+  }
+
   const Cloud = {
+    grantLogin, updateMember, resetLoginPassword, restampAll, rulesText,
+    isOnline: () => Boolean(backend && state.user && state.status !== 'off' && !(Access() && Access().isLimited())),
     SYNCED, SDK_VERSION, start, signOut, config, isConfigured, parseConfigText, state: () => state,
     onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
     settingsCard,
@@ -24700,10 +25134,10 @@ function boot() {
 (function (global) {
   'use strict';
 
-  const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, PWA, Splash } = global.SabhaConnect;
+  const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.20.0';
+  const APP_VERSION = '0.21.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
@@ -24792,6 +25226,7 @@ function boot() {
 
     Splash.setVersion(APP_VERSION);
     PWA.start(); // install button and offline copy (hosted https only)
+    Access.start(); // permission guard (does nothing until someone signs in as karyakarta or viewer)
     Cloud.start(); // sign-in and cloud copy; does nothing until a Firebase configuration exists
     Splash.finish(); // start-up screen fades away after a short moment
   }
