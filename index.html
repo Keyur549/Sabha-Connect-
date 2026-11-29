@@ -2415,6 +2415,17 @@ body.is-locked #app { visibility: hidden; }
 .sidebar__version { margin-left: auto; opacity: .8; }
 html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 
+/* ---------- sync indicator in the top bar ---------- */
+.sync-pill { display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .65rem; border-radius: 999px; border: 1px solid var(--border, #e3e6f0); background: var(--surface, #fff); color: var(--text-muted, #5b6482); font: inherit; font-size: .75rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.sync-pill[hidden] { display: none; }
+.sync-pill__dot { width: .65rem; height: .65rem; border-radius: 50%; background: #94a3b8; flex: none; }
+.sync-pill[data-state="ok"] .sync-pill__dot { background: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, .18); }
+.sync-pill[data-state="busy"] .sync-pill__dot { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, .25); animation: sync-pulse 1s ease-in-out infinite; }
+.sync-pill[data-state="err"] .sync-pill__dot { background: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, .2); }
+@keyframes sync-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.8); } }
+@media (max-width: 640px) { .sync-pill { padding: .45rem; } .sync-pill__text { display: none; } .sync-pill__dot { width: .8rem; height: .8rem; } }
+@media (prefers-reduced-motion: reduce) { .sync-pill[data-state="busy"] .sync-pill__dot { animation: none; } }
+
 </style>
   <style>
 /* ==========================================================================
@@ -2629,7 +2640,7 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 
       <div class="sidebar__footer">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" x2="6.01" y1="16" y2="16"/><line x1="10" x2="10.01" y1="16" y2="16"/></svg>
-        <span data-i18n="ui.footer">Data stays in this browser</span>
+        <span data-i18n="ui.footer">Saved on this device</span>
         <small class="sidebar__version" id="sidebar-version"></small>
       </div>
     </aside>
@@ -2657,6 +2668,7 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
         </div>
 
         <div class="topbar__actions">
+          <button class="sync-pill" id="sync-pill" type="button" hidden data-state="off"><span class="sync-pill__dot" aria-hidden="true"></span><span class="sync-pill__text" data-i18n="cl.pill.ok"></span></button>
           <!-- Language toggle (also repeated inside the profile menu for small screens) -->
           <div class="segmented segmented--compact topbar__desktop-only" role="group" data-i18n-label="ui.language" aria-label="Language">
             <button type="button" class="segmented__btn" data-lang="en" aria-label="English" aria-pressed="true">EN</button>
@@ -4183,7 +4195,7 @@ function boot() {
       'ui.home': 'Home',
       'ui.breadcrumb': 'Breadcrumb',
       'ui.mainNav': 'Main navigation',
-      'ui.footer': 'Data stays in this browser',
+      'ui.footer': 'Saved on this device',
       'ui.sidebar.open': 'Open navigation',
       'ui.sidebar.close': 'Close navigation',
       'ui.sidebar.collapse': 'Collapse sidebar',
@@ -4281,7 +4293,7 @@ function boot() {
       'ui.home': 'હોમ',
       'ui.breadcrumb': 'બ્રેડક્રમ્બ',
       'ui.mainNav': 'મુખ્ય નેવિગેશન',
-      'ui.footer': 'ડેટા આ બ્રાઉઝરમાં જ રહે છે',
+      'ui.footer': 'આ ડિવાઇસ પર સેવ છે',
       'ui.sidebar.open': 'નેવિગેશન ખોલો',
       'ui.sidebar.close': 'નેવિગેશન બંધ કરો',
       'ui.sidebar.collapse': 'સાઇડબાર નાનો કરો',
@@ -22401,7 +22413,7 @@ function boot() {
       'st.rem.newBhakt': 'New bhakt joined', 'st.rem.eventAnnouncement': 'Event announcements', 'st.rem.eventWindowDays': 'Announce events up to this many days ahead',
       'st.rem.inactiveDays': 'Bhakt is inactive after this many days without attendance', 'st.rem.days': 'days',
       'st.err.range': 'Enter a number from {min} to {max}', 'st.err.sabhaDays': 'Choose at least one reminder day',
-      'st.data.title': 'Data management', 'st.data.hint': 'Everything is stored in this browser only. Take a backup regularly.',
+      'st.data.title': 'Data management', 'st.data.hint': 'The working copy is kept in this browser. With cloud login on, a copy is also kept in your cloud. Take a backup regularly.',
       'st.data.usage': 'Storage used by SABHA CONNECT: {size}', 'st.data.persistent': 'Data is saved in this browser.', 'st.data.volatile': 'This browser blocks storage: data is lost when the page is closed.',
       'st.data.counts': 'My data: {n} records',
       'st.export.title': 'Export all data', 'st.export.text': 'Downloads one JSON backup file with all of My data and the settings (not the demo data).', 'st.export.btn': 'Export backup',
@@ -22453,7 +22465,7 @@ function boot() {
       'st.rem.newBhakt': 'નવા ભક્ત જોડાયા', 'st.rem.eventAnnouncement': 'કાર્યક્રમની જાહેરાત', 'st.rem.eventWindowDays': 'કાર્યક્રમની જાહેરાત આટલા દિવસ અગાઉથી',
       'st.rem.inactiveDays': 'આટલા દિવસ હાજરી ન હોય તો ભક્ત નિષ્ક્રિય ગણાય', 'st.rem.days': 'દિવસ',
       'st.err.range': '{min} થી {max} વચ્ચેની સંખ્યા લખો', 'st.err.sabhaDays': 'ઓછામાં ઓછો એક રિમાઇન્ડર દિવસ પસંદ કરો',
-      'st.data.title': 'ડેટા વ્યવસ્થાપન', 'st.data.hint': 'બધું ફક્ત આ બ્રાઉઝરમાં સચવાય છે. નિયમિત બેકઅપ લો.',
+      'st.data.title': 'ડેટા વ્યવસ્થાપન', 'st.data.hint': 'કામચલાઉ નકલ આ બ્રાઉઝરમાં રહે છે. ક્લાઉડ લૉગિન ચાલુ હોય તો એક નકલ તમારા ક્લાઉડમાં પણ રહે છે. નિયમિત બેકઅપ લો.',
       'st.data.usage': 'SABHA CONNECT દ્વારા વપરાતી જગ્યા: {size}', 'st.data.persistent': 'ડેટા આ બ્રાઉઝરમાં સચવાય છે.', 'st.data.volatile': 'આ બ્રાઉઝર સ્ટોરેજ અટકાવે છે: પાનું બંધ થતાં ડેટા જતો રહેશે.',
       'st.data.counts': 'મારો ડેટા: {n} નોંધ',
       'st.export.title': 'બધો ડેટા એક્સપોર્ટ', 'st.export.text': 'મારો બધો ડેટા અને સેટિંગ્સ સાથેની એક JSON બેકઅપ ફાઇલ ડાઉનલોડ થશે (ડેમો ડેટા નહીં).', 'st.export.btn': 'બેકઅપ એક્સપોર્ટ',
@@ -23281,7 +23293,7 @@ function boot() {
       id: 'start', icon: 'rocket', route: '', group: 'basics',
       en: {
         title: 'Getting started',
-        about: 'SABHA CONNECT helps you look after your sabha: who your bhakts are, who came, who needs a call, and what is coming up. It runs in your browser only. There is no login and nothing is sent to the internet.',
+        about: 'SABHA CONNECT helps you look after your sabha: who your bhakts are, who came, who needs a call, and what is coming up. It works in your browser and keeps its working copy on your device. With cloud login switched on (Settings → Data), only you can open it and a copy of your data is also kept in your own Firebase cloud, so every device shows the same data.',
         steps: [
           'Look at the top right: "My data" is your own real information, "Sample data" is a practice copy. Start with Sample data to learn, then switch to My data.',
           'Add your karyakartas first (Karyakarta Management), then register bhakts (Bhakt Directory → Add Bhakt) and assign each to a karyakarta.',
@@ -23293,7 +23305,7 @@ function boot() {
       },
       gu: {
         title: 'શરૂઆત કરો',
-        about: 'SABHA CONNECT તમારી સભાની સંભાળમાં મદદ કરે છે: તમારા ભક્તો કોણ છે, કોણ આવ્યું, કોને ફોન કરવાનો છે અને આગળ શું આવી રહ્યું છે. તે ફક્ત તમારા બ્રાઉઝરમાં ચાલે છે. લૉગિન નથી અને ઇન્ટરનેટ પર કંઈ મોકલાતું નથી.',
+        about: 'SABHA CONNECT તમારી સભાની સંભાળમાં મદદ કરે છે: તમારા ભક્તો કોણ છે, કોણ આવ્યું, કોને ફોન કરવાનો છે અને આગળ શું આવી રહ્યું છે. તે બ્રાઉઝરમાં ચાલે છે અને કામચલાઉ નકલ તમારા ડિવાઇસ પર રાખે છે. ક્લાઉડ લૉગિન ચાલુ કરો (Settings → Data) તો ફક્ત તમે જ ખોલી શકો અને ડેટાની એક નકલ તમારા પોતાના Firebase ક્લાઉડમાં પણ રહે, જેથી દરેક ડિવાઇસ પર સમાન ડેટા દેખાય.',
         steps: [
           'ઉપર જમણી બાજુ જુઓ: "મારો ડેટા" તમારી અસલી માહિતી છે, "નમૂનાનો ડેટા" પ્રેક્ટિસ માટેની નકલ છે. શીખવા માટે પહેલાં નમૂનાનો ડેટા વાપરો, પછી મારો ડેટા પર આવો.',
           'પહેલાં કાર્યકર્તા ઉમેરો (કાર્યકર્તા વ્યવસ્થાપન), પછી ભક્તોની નોંધણી કરો (ભક્ત ડિરેક્ટરી → ભક્ત ઉમેરો) અને દરેકને એક કાર્યકર્તા સોંપો.',
@@ -23367,7 +23379,7 @@ function boot() {
           'After that every change is saved to the cloud automatically and changes from another device appear live. Settings → Data → Cloud shows the status.',
           '"Sign out and remove data from this device" is for a shared phone: the data stays safe in the cloud.',
         ],
-        tips: ['Login does not work when the app is opened as a file from the phone. Use the hosted https link.', 'The real protection is the Firestore rule. Keep new sign-ups switched off in Firebase.', 'Keep taking a backup (Settings → Data → Export) as well.'],
+        tips: ['The dot at the top shows the cloud state: green = saved in the cloud, yellow = saving now, red = problem (tap it for Settings), grey = no internet (it saves when you are back online).', 'Login does not work when the app is opened as a file from the phone. Use the hosted https link.', 'The real protection is the Firestore rule. Keep new sign-ups switched off in Firebase.', 'Keep taking a backup (Settings → Data → Export) as well.'],
       },
       gu: {
         title: 'લૉગિન અને ક્લાઉડ (Firebase)',
@@ -23380,7 +23392,7 @@ function boot() {
           'પછી દરેક ફેરફાર આપમેળે ક્લાઉડમાં સચવાય છે અને બીજા ડિવાઇસના ફેરફાર તરત દેખાય છે. સ્થિતિ સેટિંગ્સ → ડેટા → ક્લાઉડમાં દેખાય છે.',
           '"સાઇન આઉટ કરી આ ડિવાઇસમાંથી ડેટા કાઢો" વહેંચેલા ફોન માટે છે: ડેટા ક્લાઉડમાં સુરક્ષિત રહે છે.',
         ],
-        tips: ['ફોનમાં ફાઇલ તરીકે એપ ખોલો તો લૉગિન ચાલતું નથી. હોસ્ટ કરેલી https લિંક વાપરો.', 'અસલી સુરક્ષા Firestore rule માં છે. Firebase માં નવા sign-up બંધ રાખો.', 'બેકઅપ (સેટિંગ્સ → ડેટા → એક્સપોર્ટ) પણ લેતા રહો.'],
+        tips: ['ઉપરનો ડોટ ક્લાઉડની સ્થિતિ બતાવે છે: લીલો = ક્લાઉડમાં સેવ થઈ ગયું, પીળો = સેવ થઈ રહ્યું છે, લાલ = સમસ્યા (દબાવો તો Settings ખૂલે), રાખોડી = ઇન્ટરનેટ નથી (ઇન્ટરનેટ આવતા સેવ થઈ જશે).', 'ફોનમાં ફાઇલ તરીકે એપ ખોલો તો લૉગિન ચાલતું નથી. હોસ્ટ કરેલી https લિંક વાપરો.', 'અસલી સુરક્ષા Firestore rule માં છે. Firebase માં નવા sign-up બંધ રાખો.', 'બેકઅપ (સેટિંગ્સ → ડેટા → એક્સપોર્ટ) પણ લેતા રહો.'],
       },
     },
     {
@@ -23749,7 +23761,7 @@ function boot() {
       id: 'users', icon: 'user-cog', route: 'users', group: 'pages',
       en: {
         title: 'User Management',
-        about: 'A list of the people who work with the app and their roles. This version has no login, so roles describe who would be allowed what; they are not enforced.',
+        about: 'A list of the people who work with the app and their roles. Login protects the whole app for the owner only; these roles describe who would be allowed what, and they are not enforced inside the app.',
         steps: [
           'Add a user: name, mobile, role (Main Admin, Sabha Admin, Area, Group or Assistant Karyakarta, Viewer), optional karyakarta link and status.',
           'Roles & Permissions tab: choose a role and tick View, Add, Edit, Delete and Export for each page. "Back to default" restores the original table.',
@@ -23759,7 +23771,7 @@ function boot() {
       },
       gu: {
         title: 'વપરાશકર્તા વ્યવસ્થાપન',
-        about: 'એપ સાથે કામ કરતા લોકો અને તેમની ભૂમિકાની યાદી. આ આવૃત્તિમાં લૉગિન નથી, એટલે ભૂમિકા ફક્ત દર્શાવે છે કે કોને શું કરવાની છૂટ હોય; તે લાગુ થતી નથી.',
+        about: 'એપ સાથે કામ કરતા લોકો અને તેમની ભૂમિકાની યાદી. લૉગિન આખી એપને ફક્ત માલિક માટે સુરક્ષિત રાખે છે; આ ભૂમિકાઓ ફક્ત દર્શાવે છે કે કોને શું કરવાની છૂટ હોય, એપની અંદર તે લાગુ થતી નથી.',
         steps: [
           'વપરાશકર્તા ઉમેરો: નામ, મોબાઇલ, ભૂમિકા (મુખ્ય એડમિન, સભા એડમિન, વિસ્તાર, જૂથ કે સહાયક કાર્યકર્તા, દર્શક), વૈકલ્પિક કાર્યકર્તા જોડાણ અને સ્થિતિ.',
           'ભૂમિકા અને પરવાનગી ટૅબ: ભૂમિકા પસંદ કરી દરેક પાના માટે જુઓ, ઉમેરો, સુધારો, કાઢો અને એક્સપોર્ટ પર ટિક કરો. "મૂળ પર પાછા" મૂળ ટેબલ પાછું લાવે છે.',
@@ -24023,6 +24035,8 @@ function boot() {
 
   I18n.extend({
     en: {
+      'cl.pill.ok': 'Synced', 'cl.pill.busy': 'Syncing…', 'cl.pill.err': 'Sync problem', 'cl.pill.off': 'Offline',
+      'cl.footer.on': 'Saved in your cloud', 'cl.footer.sync': 'Saving to cloud…', 'cl.footer.err': 'Cloud problem: see Settings',
       'cl.gate.title': 'Sign in', 'cl.gate.text': 'Sign in to open SABHA CONNECT.', 'cl.email': 'Email', 'cl.password': 'Password', 'cl.signIn': 'Sign in', 'cl.forgot': 'Forgot password?',
       'cl.loading': 'Connecting…', 'cl.retry': 'Try again', 'cl.resetSent': 'A password reset email was sent to {email}.', 'cl.needEmail': 'Type your email first.',
       'cl.err.credentials': 'Wrong email or password.', 'cl.err.network': 'Cannot reach Google. Check the internet connection.', 'cl.err.many': 'Too many attempts. Wait a few minutes and try again.',
@@ -24046,6 +24060,8 @@ function boot() {
       'cl.hostNote': 'Login and cloud need the hosted https link (for example your Firebase Hosting address), not a file opened from the phone.',
     },
     gu: {
+      'cl.pill.ok': 'સિંક થયું', 'cl.pill.busy': 'સિંક થાય છે…', 'cl.pill.err': 'સિંકમાં સમસ્યા', 'cl.pill.off': 'ઑફલાઇન',
+      'cl.footer.on': 'તમારા ક્લાઉડમાં સેવ છે', 'cl.footer.sync': 'ક્લાઉડમાં સેવ થાય છે…', 'cl.footer.err': 'ક્લાઉડમાં સમસ્યા: Settings જુઓ',
       'cl.gate.title': 'સાઇન ઇન', 'cl.gate.text': 'SABHA CONNECT ખોલવા સાઇન ઇન કરો.', 'cl.email': 'ઈમેલ', 'cl.password': 'પાસવર્ડ', 'cl.signIn': 'સાઇન ઇન', 'cl.forgot': 'પાસવર્ડ ભૂલી ગયા?',
       'cl.loading': 'જોડાઈ રહ્યું છે…', 'cl.retry': 'ફરી પ્રયત્ન કરો', 'cl.resetSent': '{email} પર પાસવર્ડ રીસેટ ઈમેલ મોકલાયો.', 'cl.needEmail': 'પહેલાં તમારો ઈમેલ લખો.',
       'cl.err.credentials': 'ઈમેલ કે પાસવર્ડ ખોટો છે.', 'cl.err.network': 'Google સુધી પહોંચાતું નથી. ઇન્ટરનેટ તપાસો.', 'cl.err.many': 'ઘણા પ્રયત્નો થયા. થોડી મિનિટ રાહ જોઈને ફરી કરો.',
@@ -24096,7 +24112,34 @@ function boot() {
   const state = { status: 'off', user: null, lastSync: null, pending: 0, error: '' };
   const listeners = new Set();
   const emit = () => Array.from(listeners).forEach((fn) => { try { fn(state); } catch (e) { console.error(e); } });
-  function setState(patch) { Object.assign(state, patch); emit(); }
+  /** The line at the bottom of the menu tells where the data is kept. */
+  /** The coloured dot at the top: green = saved in the cloud, yellow = saving now, red = problem, grey = no internet. */
+  function updatePill() {
+    const pill = global.document && global.document.getElementById('sync-pill');
+    if (!pill) return;
+    const offline = global.navigator && global.navigator.onLine === false;
+    const live = ['online', 'syncing', 'error'].includes(state.status) && DataService.getMode() === 'real';
+    if (!live) { pill.hidden = true; return; }
+    const kind = offline ? 'off' : { online: 'ok', syncing: 'busy', error: 'err' }[state.status];
+    const text = pill.querySelector('.sync-pill__text');
+    pill.hidden = false;
+    pill.dataset.state = kind;
+    text.setAttribute('data-i18n', `cl.pill.${kind}`);
+    text.textContent = I18n.t(`cl.pill.${kind}`);
+    const when = state.lastSync ? ` · ${new Date(state.lastSync).toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' })}` : '';
+    pill.title = `${text.textContent}${kind === 'err' && state.error ? `: ${state.error}` : ''}${when}`;
+  }
+
+  function updateFooter() {
+    updatePill();
+    const node = global.document && global.document.querySelector('.sidebar__footer [data-i18n]');
+    if (!node) return;
+    const key = state.status === 'online' ? 'cl.footer.on' : state.status === 'syncing' ? 'cl.footer.sync' : state.status === 'error' ? 'cl.footer.err' : 'ui.footer';
+    if (node.getAttribute('data-i18n') === key) return;
+    node.setAttribute('data-i18n', key);
+    node.textContent = I18n.t(key);
+  }
+  function setState(patch) { Object.assign(state, patch); updateFooter(); emit(); }
 
   let backend = null;
   let applying = false;
@@ -24199,15 +24242,18 @@ function boot() {
     const names = Array.from(dirty); dirty.clear();
     const ops = names.flatMap((name) => diffOps(name, DataService.getMode() === 'real' ? DataService.list(name) : localRecords(name)));
     push(ops);
+    if (!ops.length && !state.pending && state.status === 'syncing') setState({ status: 'online' });
   }
 
   function onLocalChange(change) {
+    if (change && change.type === 'mode') updatePill();
     if (applying || !ready || !change) return;
     if (['preference', 'mode', 'reset-sample'].includes(change.type)) return;
     if (DataService.getMode() !== 'real') return;
     const names = (change.collections || (change.collection ? [change.collection] : SYNCED)).filter((n) => SYNCED.includes(n));
     if (!names.length) return;
     names.forEach((n) => dirty.add(n));
+    if (state.status === 'online') setState({ status: 'syncing' }); // yellow right away
     if (flushTimer === null) flushTimer = global.setTimeout(flush, FLUSH_DELAY);
   }
 
@@ -24448,6 +24494,10 @@ function boot() {
     }
     if (!state.hooked) {
       state.hooked = true;
+      global.addEventListener('online', updatePill);
+      global.addEventListener('offline', updatePill);
+      const pill = global.document.getElementById('sync-pill');
+      if (pill) pill.addEventListener('click', () => { global.location.hash = '#/settings?tab=data'; });
       DataService.subscribe(onLocalChange);
       backend.onAuth((user) => { onAuth(user); });
     }
@@ -24653,7 +24703,7 @@ function boot() {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.19.0';
+  const APP_VERSION = '0.20.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
