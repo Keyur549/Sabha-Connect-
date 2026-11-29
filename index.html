@@ -8360,7 +8360,7 @@ function boot() {
         validate: (v) => (v === '' || (Number(v) >= 0 && Number(v) <= 120 && Number.isInteger(Number(v))) ? '' : t('reg.err.age')) },
       { name: 'gender', type: 'select', label: t('reg.gender'), required: true, options: Domain.options('gender'), value: initial.gender || '', placeholder: t('ui.chooseOne') },
       { name: 'photo', type: 'photo', label: t('reg.photo'), value: initial.photo || '', initial: Array.from(initial.name || '?')[0] },
-      { name: 'village', label: t('reg.village'), required: true, value: initial.village || '', suggestions: villageSuggestions('village') },
+      { name: 'village', label: t('reg.village'), value: initial.village || '', suggestions: villageSuggestions('village') },
       { name: 'city', label: t('reg.city'), value: initial.city || '', suggestions: villageSuggestions('city') },
       { name: 'zone', label: t('reg.zone'), value: initial.zone || '', suggestions: villageSuggestions('zone') },
       { name: 'address', type: 'textarea', label: t('reg.address'), value: initial.address || '', rows: 2 },
@@ -10236,7 +10236,7 @@ function boot() {
         },
         { name: 'city', label: t('km.f.city'), value: initial.city || '', suggestions: suggestions('city') },
         { name: 'zone', label: t('km.f.zone'), value: initial.zone || '', suggestions: suggestions('zone') },
-        { name: 'village', label: t('km.f.village'), required: true, value: initial.village || '', suggestions: suggestions('village') },
+        { name: 'village', label: t('km.f.village'), value: initial.village || '', suggestions: suggestions('village') },
         {
           name: 'role', type: 'select', label: t('km.f.role'), required: true, value: initial.role, options: Domain.options('role'),
           onChange(value, api) {
@@ -25137,7 +25137,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.21.0';
+  const APP_VERSION = '0.21.1';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
