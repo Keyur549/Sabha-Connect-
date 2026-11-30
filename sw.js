@@ -2,7 +2,7 @@
  * Pages and app files: network first, the saved copy when there is no internet (so updates arrive by themselves).
  * Libraries from CDNs (icons, charts, Excel, Firebase, fonts): saved copy first, refreshed in the background.
  * Firebase / Google API calls (login, Firestore) are never touched. Data lives in the browser, not here. */
-const VERSION = '0.29.1';
+const VERSION = '0.30.0';
 const CACHE = 'sabha-connect-' + VERSION;
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 const LIBS = [

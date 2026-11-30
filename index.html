@@ -13554,7 +13554,7 @@ function boot() {
   I18n.extend({
     en: {
       'xl.title': 'Excel Import / Export',
-      'xl.desc': 'Import bhakts from Excel or CSV, and export bhakts, attendance, karyakartas and reports.',
+      'xl.desc': 'Import bhakts and master data (karyakartas, families, events, mithai and more) from Excel or CSV, and export bhakts, attendance, karyakartas and reports.',
       'xl.tab.import': 'Import',
       'xl.tab.export': 'Export',
       'xl.intoMode': 'Importing into: {mode}',
@@ -14613,10 +14613,13 @@ function boot() {
   function render(container) {
     if (!ui.wiz) ui.wiz = freshWizard();
     const params = Navigation.params();
-    if (params.tab === 'import' || params.tab === 'export') ui.tab = params.tab;
+    if (params.tab === 'import' || params.tab === 'export' || params.tab === 'masters') ui.tab = params.tab;
+    const mastersOk = Boolean(SabhaConnect.MasterImport) && !(SabhaConnect.Access && SabhaConnect.Access.isLimited && SabhaConnect.Access.isLimited());
+    if (ui.tab === 'masters' && !mastersOk) ui.tab = 'import';
+    let mastersCleanup = null;
 
-    const tabs = el('div', { class: 'seg xl-tabs', role: 'tablist' }, ['import', 'export'].map((tab) =>
-      el('button', { class: 'seg__btn', type: 'button', role: 'tab', dataset: { tab } }, [icon(tab === 'import' ? 'file-up' : 'file-down'), t(`xl.tab.${tab}`)])));
+    const tabs = el('div', { class: 'seg xl-tabs', role: 'tablist' }, ['import', 'export'].concat(mastersOk ? ['masters'] : []).map((tab) =>
+      el('button', { class: 'seg__btn', type: 'button', role: 'tab', dataset: { tab } }, [icon({ import: 'file-up', export: 'file-down', masters: 'database' }[tab]), tab === 'masters' ? t('mi.tab') : t(`xl.tab.${tab}`)])));
     const notice = el('div', { class: 'xl-notice-host' });
     const body = el('div', { class: 'xl-body' });
     container.append(el('div', { class: 'bd-toolbar xl-toolbar' }, [tabs]), notice, body);
@@ -14966,7 +14969,9 @@ function boot() {
       const scrollY = global.scrollY;
       drawNotice();
       tabs.querySelectorAll('[data-tab]').forEach((b) => { b.setAttribute('aria-selected', String(b.dataset.tab === ui.tab)); b.setAttribute('aria-pressed', String(b.dataset.tab === ui.tab)); });
-      if (ui.tab === 'export') body.replaceChildren(exportTab());
+      if (mastersCleanup) { mastersCleanup(); mastersCleanup = null; }
+      if (ui.tab === 'masters') { body.replaceChildren(); mastersCleanup = SabhaConnect.MasterImport.render(body); }
+      else if (ui.tab === 'export') body.replaceChildren(exportTab());
       else {
         const w = wiz();
         const views = [stepUpload, stepSheet, stepPreview, stepMap, stepValidate, stepDuplicates, stepImport];
@@ -15033,6 +15038,7 @@ function boot() {
     draw();
 
     return function cleanup() {
+      if (mastersCleanup) mastersCleanup();
       container.removeEventListener('click', onClick);
       container.removeEventListener('change', onChange);
     };
@@ -21486,6 +21492,670 @@ function boot() {
 })(window);
 
 /**
+ * SABHA CONNECT — master-import.js
+ * Excel / CSV import for the master data: Karyakartas, Mithai Items, Mithai Team, Events, Other Seva names, Families, Visitors.
+ * (Bhakts have their own wizard in excel.js.) Shown as the "Masters" tab of Excel Import / Export, admin only.
+ *
+ * Pure part:  MASTERS (columns), analyse(masterKey, rows, ctx) -> rows with status add | update | skip | error,
+ *             applyRows(masterKey, analysed, options), templateSheets(masterKey|null).
+ * Screen part: render(container).
+ * Nothing is ever deleted. Existing records are skipped, or (where it makes sense) only filled / patched.
+ */
+(function (global) {
+  'use strict';
+
+  const SabhaConnect = (global.SabhaConnect = global.SabhaConnect || {});
+  const { Utils, I18n, DataService, Domain } = SabhaConnect;
+  const { el, icon } = Utils;
+  const t = (key, vars) => I18n.t(key, vars);
+
+  /* ---------- Translations ---------- */
+  const TXT = {
+    'mi.tab': ['Masters', 'માસ્ટર ડેટા'],
+    'mi.title': ['Import master data', 'માસ્ટર ડેટા ઇમ્પોર્ટ'],
+    'mi.intro': ['Choose which master to import, download its template, fill it in and upload it. Bhakts are imported from the Import tab.', 'કયો માસ્ટર ઇમ્પોર્ટ કરવો તે પસંદ કરો, તેનું ટેમ્પલેટ ડાઉનલોડ કરી ભરો અને અપલોડ કરો. ભક્તો ઇમ્પોર્ટ ટૅબમાંથી ઇમ્પોર્ટ થાય છે.'],
+    'mi.order': ['Suggested order: Karyakartas → Bhakts (Import tab) → Families → Events → Other Seva → Mithai Items → Mithai Team → Visitors.', 'ભલામણ ક્રમ: કાર્યકર્તા → ભક્તો (ઇમ્પોર્ટ ટૅબ) → પરિવાર → કાર્યક્રમ → અન્ય સેવા → મીઠાઈ આઇટમ → મીઠાઈ ટીમ → મુલાકાતી.'],
+    'mi.pick': ['What do you want to import?', 'શું ઇમ્પોર્ટ કરવું છે?'],
+    'mi.columns': ['Columns (* = required)', 'કૉલમ (* = ફરજિયાત)'],
+    'mi.tplOne': ['Download this template', 'આ ટેમ્પલેટ ડાઉનલોડ કરો'],
+    'mi.tplAll': ['Download template with all masters', 'બધા માસ્ટરનું ટેમ્પલેટ ડાઉનલોડ કરો'],
+    'mi.choose': ['Choose Excel / CSV file', 'Excel / CSV ફાઇલ પસંદ કરો'],
+    'mi.reading': ['Reading the file…', 'ફાઇલ વંચાય છે…'],
+    'mi.sheet': ['Sheet', 'શીટ'],
+    'mi.existing': ['If the record already exists', 'જો નોંધ પહેલેથી હોય તો'],
+    'mi.skip': ['Skip it (keep as it is)', 'છોડી દો (જેમ છે તેમ રાખો)'],
+    'mi.update': ['Update it with the file values', 'ફાઇલની કિંમતોથી અપડેટ કરો'],
+    'mi.noUpdate': ['Existing records are always skipped for this master.', 'આ માસ્ટરમાં પહેલેથી હોય તેવી નોંધ હંમેશા છોડાય છે.'],
+    'mi.n.add': ['New', 'નવા'], 'mi.n.update': ['Update', 'અપડેટ'], 'mi.n.skip': ['Already there', 'પહેલેથી છે'], 'mi.n.error': ['Errors', 'ભૂલ'],
+    'mi.col.row': ['Row', 'હરોળ'], 'mi.col.record': ['Record', 'નોંધ'], 'mi.col.status': ['Result', 'પરિણામ'], 'mi.col.note': ['Note', 'નોંધ/કારણ'],
+    'mi.s.add': ['Will be added', 'ઉમેરાશે'], 'mi.s.update': ['Will be updated', 'અપડેટ થશે'], 'mi.s.skip': ['Skipped', 'છોડાશે'], 'mi.s.error': ['Error', 'ભૂલ'],
+    'mi.do': ['Import {n} rows', '{n} હરોળ ઇમ્પોર્ટ કરો'],
+    'mi.errors': ['Download error report', 'ભૂલનો રિપોર્ટ ડાઉનલોડ કરો'],
+    'mi.reset': ['Choose another file', 'બીજી ફાઇલ પસંદ કરો'],
+    'mi.done': ['Done: {added} added, {updated} updated, {skipped} skipped, {errors} with errors (not imported).', 'પૂર્ણ: {added} ઉમેર્યા, {updated} અપડેટ, {skipped} છોડ્યા, {errors} ભૂલવાળા (ઇમ્પોર્ટ નથી થયા).'],
+    'mi.more': ['Showing the first {n} rows.', 'પહેલી {n} હરોળ બતાવી છે.'],
+    'mi.nothing': ['Nothing to import in this file.', 'આ ફાઇલમાં ઇમ્પોર્ટ કરવા જેવું કંઈ નથી.'],
+    'mi.adminOnly': ['Only the admin can import master data.', 'માસ્ટર ડેટા ફક્ત એડમિન ઇમ્પોર્ટ કરી શકે.'],
+    'mi.err.file': ['Choose an .xlsx, .xls or .csv file.', '.xlsx, .xls કે .csv ફાઇલ પસંદ કરો.'],
+    'mi.err.empty': ['The sheet has no data rows.', 'શીટમાં ડેટાની હરોળ નથી.'],
+    'mi.err.cols': ['Missing column(s): {cols}. Use the template.', 'કૉલમ ખૂટે છે: {cols}. ટેમ્પલેટ વાપરો.'],
+    'mi.err.rows': ['The file has more than 2000 rows. Split it.', 'ફાઇલમાં 2000 થી વધુ હરોળ છે. ભાગ પાડો.'],
+    'mi.m.karyakartas': ['Karyakartas', 'કાર્યકર્તા'], 'mi.m.mithaiItems': ['Mithai Items', 'મીઠાઈ આઇટમ'], 'mi.m.mithaiTeam': ['Mithai Team', 'મીઠાઈ ટીમ'],
+    'mi.m.events': ['Events / Special Sabha', 'કાર્યક્રમ / વિશેષ સભા'], 'mi.m.sevaCustom': ['Other Seva names', 'અન્ય સેવાના નામ'], 'mi.m.families': ['Families', 'પરિવાર'], 'mi.m.visitors': ['Visitors', 'મુલાકાતી'],
+    'mi.d.karyakartas': ['Name, mobile, role, area and who they report to.', 'નામ, મોબાઇલ, હોદ્દો, વિસ્તાર અને કોને રિપોર્ટ કરે.'],
+    'mi.d.mithaiItems': ['Mithai name, unit (Kg / Gram / Box / Piece) and price.', 'મીઠાઈનું નામ, એકમ (Kg / Gram / Box / Piece) અને ભાવ.'],
+    'mi.d.mithaiTeam': ['Karyakartas who may take mithai orders (they must already exist).', 'મીઠાઈ ઓર્ડર લઈ શકે તેવા કાર્યકર્તા (પહેલેથી હોવા જોઈએ).'],
+    'mi.d.events': ['Special sabha / event with date, time and place.', 'વિશેષ સભા / કાર્યક્રમ, તારીખ, સમય અને સ્થળ સાથે.'],
+    'mi.d.sevaCustom': ['Custom seva names under an existing event (e.g. Stage Arrangement).', 'હાલના કાર્યક્રમ હેઠળ સેવાના નામ (દા.ત. સ્ટેજ વ્યવસ્થા).'],
+    'mi.d.families': ['Families linked to existing bhakts (head and members by mobile). No new bhakts are created.', 'હાલના ભક્તો સાથે જોડાયેલા પરિવાર (મુખ્ય અને સભ્યો મોબાઇલથી). નવા ભક્તો બનતા નથી.'],
+    'mi.d.visitors': ['New visitors with first visit date and follow-up details.', 'પહેલી મુલાકાતની તારીખ અને ફોલો-અપ સાથે નવા મુલાકાતી.'],
+    'mi.p.name': ['Name is missing', 'નામ ખૂટે છે'], 'mi.p.mobile': ['Mobile must be 10 digits', 'મોબાઇલ 10 આંકડાનો જોઈએ'],
+    'mi.p.mobileDup': ['Mobile is repeated in the file (row {row})', 'મોબાઇલ ફાઇલમાં ફરી આવ્યો (હરોળ {row})'],
+    'mi.p.date': ['Date is wrong or missing (use DD/MM/YYYY)', 'તારીખ ખોટી કે ખૂટે છે (DD/MM/YYYY લખો)'],
+    'mi.p.dateFuture': ['Date cannot be in the future', 'તારીખ ભવિષ્યની ન હોઈ શકે'],
+    'mi.p.time': ['Time is wrong (use HH:MM)', 'સમય ખોટો છે (HH:MM લખો)'],
+    'mi.p.unit': ['Unit must be Kg, Gram, Box or Piece', 'એકમ Kg, Gram, Box કે Piece જોઈએ'],
+    'mi.p.price': ['Price must be a number', 'ભાવ સંખ્યા જોઈએ'],
+    'mi.p.role': ['Role not recognised (Admin / Coordinator / Area / Group)', 'હોદ્દો ઓળખાયો નહીં (Admin / Coordinator / Area / Group)'],
+    'mi.p.status': ['Status must be Active or Inactive', 'સ્થિતિ Active કે Inactive જોઈએ'],
+    'mi.p.karyakarta': ['Karyakarta not found: {v}', 'કાર્યકર્તા મળ્યા નહીં: {v}'],
+    'mi.p.event': ['Event not found: {v}', 'કાર્યક્રમ મળ્યો નહીં: {v}'],
+    'mi.p.eventMany': ['More than one event has this name; add the Event Date', 'આ નામના એક કરતાં વધુ કાર્યક્રમ છે; કાર્યક્રમની તારીખ ઉમેરો'],
+    'mi.p.sevaName': ['Seva name is missing', 'સેવાનું નામ ખૂટે છે'],
+    'mi.p.bhakt': ['Bhakt not found: {v} (add the bhakt first)', 'ભક્ત મળ્યા નહીં: {v} (પહેલાં ભક્ત ઉમેરો)'],
+    'mi.p.headInFamily': ['This bhakt is already in family {f}', 'આ ભક્ત પહેલેથી પરિવાર {f} માં છે'],
+    'mi.p.famName': ['Family name is missing', 'પરિવારનું નામ ખૂટે છે'],
+    'mi.p.reporting': ['Reporting To not used: {v}', '"રિપોર્ટિંગ ટુ" વપરાયું નથી: {v}'],
+    'mi.p.members': ['Members skipped (not found or already in a family): {v}', 'સભ્યો છોડ્યા (મળ્યા નહીં કે પહેલેથી પરિવારમાં): {v}'],
+    'mi.p.qual': ['Qualification not in the list, left blank: {v}', 'અભ્યાસ યાદીમાં નથી, ખાલી રાખ્યો: {v}'],
+    'mi.p.occ': ['Occupation not in the list, left blank: {v}', 'વ્યવસાય યાદીમાં નથી, ખાલી રાખ્યો: {v}'],
+    'mi.x.exists': ['Already exists', 'પહેલેથી છે'], 'mi.x.dupFile': ['Repeated in the file (row {row})', 'ફાઇલમાં ફરી આવ્યું (હરોળ {row})'],
+    'mi.x.mobileUsed': ['Mobile already used by {name}', 'મોબાઇલ {name} પાસે પહેલેથી છે'],
+    'mi.x.inTeam': ['Already in the team', 'ટીમમાં પહેલેથી છે'], 'mi.x.noChange': ['Nothing new to update', 'અપડેટ કરવા જેવું કંઈ નવું નથી'],
+    'mi.sheetHelp': ['Instructions', 'સૂચના'],
+    'mi.h1': ['How to fill', 'કેવી રીતે ભરવું'],
+    'mi.h2': ['Fill one row per record. Do not change the header row. Columns marked * are required.', 'એક નોંધ માટે એક હરોળ. હેડરની પહેલી હરોળ બદલશો નહીં. * વાળી કૉલમ ફરજિયાત.'],
+    'mi.h3': ['Dates: DD/MM/YYYY (4-digit year). Times: HH:MM (24 hour). Mobile: 10 digits.', 'તારીખ: DD/MM/YYYY (4 આંકડાનું વર્ષ). સમય: HH:MM (24 કલાક). મોબાઇલ: 10 આંકડા.'],
+    'mi.h4': ['Karyakarta / Bhakt columns accept the name, ID code or mobile as it is in the app.', 'કાર્યકર્તા / ભક્તની કૉલમમાં એપમાં છે તે નામ, કોડ કે મોબાઇલ લખો.'],
+    'mi.h5': ['Examples:', 'ઉદાહરણ:'],
+  };
+  I18n.extend({
+    en: Object.fromEntries(Object.entries(TXT).map(([k, v]) => [k, v[0]])),
+    gu: Object.fromEntries(Object.entries(TXT).map(([k, v]) => [k, v[1]])),
+  });
+
+  /* ---------- Helpers ---------- */
+  const MAX_ROWS = 2000;
+  const FAR = '2999-12-31';
+  const norm = (v) => String(v === undefined || v === null ? '' : v).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const X = () => SabhaConnect.ExcelIO;
+  const txt = (v) => X().cellText(v);
+  const mobileOf = (v) => X().mobileFrom(v);
+  const dateOf = (v, allowFuture) => X().parseDate(v, allowFuture ? FAR : Utils.todayISO());
+  const num = (v) => {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+    const s = txt(v).replace(/[₹,\s]/g, '');
+    return s !== '' && Number.isFinite(Number(s)) ? Number(s) : null;
+  };
+  /** Excel times arrive as a fraction of a day; text as 9:30, 09:30, 9:30 PM. '' = empty, null = wrong. */
+  function timeOf(v) {
+    if (v === undefined || v === null || v === '') return '';
+    if (typeof v === 'number') {
+      if (v >= 0 && v < 1) { const mins = Math.round(v * 1440) % 1440; return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`; }
+      return null;
+    }
+    const s = txt(v);
+    if (!s) return '';
+    const m = /^(\d{1,2})[:.](\d{2})(?::\d{2})?\s*([AaPp][Mm])?$/.exec(s);
+    if (!m) return null;
+    let h = +m[1]; const mi = +m[2];
+    if (m[3]) { const pm = m[3].toLowerCase() === 'pm'; if (h < 1 || h > 12) return null; h = (h % 12) + (pm ? 12 : 0); }
+    if (h > 23 || mi > 59) return null;
+    return `${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}`;
+  }
+  const UNIT_ALIASES = { kg: 'kg', kilo: 'kg', kilogram: 'kg', gram: 'gram', gm: 'gram', g: 'gram', grams: 'gram', box: 'box', boxes: 'box', piece: 'piece', pieces: 'piece', pcs: 'piece', pc: 'piece', nang: 'piece' };
+  const YES = ['yes', 'y', 'true', '1', 'active', 'han', 'ha'];
+  const NO = ['no', 'n', 'false', '0', 'inactive', 'na'];
+
+  const personByText = (list, value) => {
+    const text = txt(value);
+    if (!text) return null;
+    const key = norm(text); const digits = Domain.normalizeMobile(text);
+    return list.find((p) => (p.code && norm(p.code) === key) || (digits.length === 10 && Domain.normalizeMobile(p.mobile) === digits)) || list.find((p) => norm(p.name) === key) || null;
+  };
+  const eventLabel = (e) => `${e.name} (${e.date})`;
+
+  /* ======================================================================
+     Master definitions. cols: [{ key, header, required, aliases }]
+     analyse(row) -> { label, status, note, data }   (see analyseRows)
+     ====================================================================== */
+  const c = (key, header, required, aliases) => ({ key, header, required: Boolean(required), aliases: aliases || [] });
+
+  const MASTERS = {
+    karyakartas: {
+      icon: 'user-check', update: true, collection: 'karyakartas',
+      cols: [c('name', 'Name', 1, ['karyakarta', 'karyakartaname']), c('mobile', 'Mobile', 1, ['phone', 'contact']), c('role', 'Role', 0, ['designation']), c('city', 'City'), c('zone', 'Zone'), c('village', 'Village'),
+        c('reportingTo', 'Reporting To', 0, ['reportsto']), c('assignedSabha', 'Assigned Sabha'), c('joinedOn', 'Joining Date', 0, ['joinedon', 'joined']), c('status', 'Status'), c('notes', 'Notes')],
+      example: ['Ramesh Patel', '9876500011', 'Coordinator', 'Kadi', 'Zone-1', 'Kadi', '', 'Weekly Sabha', '01/06/2023', 'Active', ''],
+    },
+    mithaiItems: {
+      icon: 'cookie', update: true, collection: 'mithaiItems',
+      cols: [c('name', 'Item Name', 1, ['name', 'mithai', 'mithainame']), c('unit', 'Unit', 1), c('price', 'Price', 1, ['rate', 'priceperunit']), c('description', 'Description'), c('active', 'Active')],
+      example: ['Mohanthal', 'Kg', '480', 'Pure ghee', 'Yes'],
+    },
+    mithaiTeam: {
+      icon: 'users', update: false, collection: 'mithaiTeam',
+      cols: [c('karyakarta', 'Karyakarta', 1, ['name', 'karyakartaname', 'mobile'])],
+      example: ['Ramesh Patel'],
+    },
+    events: {
+      icon: 'calendar-days', update: true, collection: 'events',
+      cols: [c('name', 'Event Name', 1, ['name', 'event', 'title']), c('date', 'Date', 1), c('time', 'Start Time', 0, ['time', 'starttime']), c('endTime', 'End Time'), c('location', 'Location', 0, ['place', 'venue']),
+        c('description', 'Description'), c('coordinator', 'Coordinator'), c('expected', 'Expected Attendance')],
+      example: ['Guru Purnima Mahotsav', '21/07/2027', '09:00', '13:00', 'Swaminarayan Mandir, Kadi', 'Special sabha', 'Ramesh Patel', '500'],
+    },
+    sevaCustom: {
+      icon: 'hand-heart', update: false, collection: 'sevaCustom',
+      cols: [c('event', 'Event Name', 1, ['event', 'eventname']), c('eventDate', 'Event Date'), c('name', 'Seva Name', 1, ['seva', 'sevaname'])],
+      example: ['Guru Purnima Mahotsav', '21/07/2027', 'Stage Arrangement'],
+    },
+    families: {
+      icon: 'home', update: false, collection: 'families',
+      cols: [c('name', 'Family Name', 1, ['family', 'name']), c('head', 'Head Bhakt (Mobile or Name)', 1, ['head', 'headbhakt', 'headmobile']), c('city', 'City'), c('zone', 'Zone'), c('village', 'Village'),
+        c('address', 'Address'), c('karyakarta', 'Karyakarta'), c('mobile', 'Family Mobile'), c('members', 'Member Mobiles', 0, ['members', 'membermobile']), c('notes', 'Notes')],
+      example: ['Patel Parivar', '9876543210', 'Kadi', 'Zone-1', 'Kadi', '12 Shanti Society', 'Ramesh Patel', '', '9123456780, 9988776655', ''],
+    },
+    visitors: {
+      icon: 'user-plus', update: false, collection: 'visitors',
+      cols: [c('name', 'Name', 1), c('mobile', 'Mobile'), c('firstVisitDate', 'First Visit Date', 1, ['firstvisit', 'visitdate']), c('city', 'City'), c('zone', 'Zone'), c('village', 'Village'),
+        c('qualification', 'Qualification'), c('occupation', 'Occupation'), c('introducedBy', 'Introduced By (Bhakt)', 0, ['introducedby']), c('bringing', 'Bringing Karyakarta'),
+        c('followup', 'Follow-up Karyakarta'), c('nextFollowupDate', 'Next Follow-up Date'), c('notes', 'Notes')],
+      example: ['Jayesh Desai', '9988001122', '15/11/2026', 'Mehsana', 'Zone-2', 'Mehsana', 'Graduate', 'Business', '9876543210', 'Ramesh Patel', 'Ramesh Patel', '22/11/2026', ''],
+    },
+  };
+  const ORDER = ['karyakartas', 'families', 'events', 'sevaCustom', 'mithaiItems', 'mithaiTeam', 'visitors'];
+
+  /** header row -> { key: columnIndex }, or throws with the missing required columns. */
+  function columnMap(masterKey, header) {
+    const master = MASTERS[masterKey];
+    const keys = header.map((h) => norm(h));
+    const map = {}; const missing = [];
+    master.cols.forEach((col) => {
+      const names = [col.header].concat(col.aliases).map(norm);
+      let idx = keys.findIndex((k) => k === norm(col.header));
+      if (idx < 0) idx = keys.findIndex((k) => names.includes(k));
+      map[col.key] = idx;
+      if (idx < 0 && col.required) missing.push(col.header);
+    });
+    return { map, missing };
+  }
+
+  /* ---------- Per-master row analysis ---------- */
+  function analyse(masterKey, rows, ctx) {
+    const master = MASTERS[masterKey];
+    const header = rows[0] || [];
+    const { map, missing } = columnMap(masterKey, header);
+    if (missing.length) return { error: t('mi.err.cols', { cols: missing.join(', ') }), rows: [] };
+    const body = rows.slice(1).map((cells, i) => ({ rowNo: i + 2, cells })).filter((r) => r.cells.some((x) => txt(x) !== ''));
+    if (!body.length) return { error: t('mi.err.empty'), rows: [] };
+    if (body.length > MAX_ROWS) return { error: t('mi.err.rows'), rows: [] };
+    const get = (cells, key) => (map[key] >= 0 ? cells[map[key]] : '');
+    const seen = new Map();
+    const result = body.map((r) => {
+      const out = { rowNo: r.rowNo, label: '', status: 'add', problems: [], warnings: [], data: {}, matchId: '' };
+      const fn = ANALYSERS[masterKey];
+      fn(out, (key) => get(r.cells, key), ctx, seen, master);
+      if (out.problems.length) out.status = 'error';
+      return out;
+    });
+    return { error: '', rows: result, map };
+  }
+
+  const bad = (out, key, vars) => out.problems.push(t(key, vars));
+  const warn = (out, key, vars) => out.warnings.push(t(key, vars));
+  const dupInFile = (out, seen, key) => { if (!key) return false; if (seen.has(key)) { out.status = 'skip'; out.note = t('mi.x.dupFile', { row: seen.get(key) }); return true; } seen.set(key, out.rowNo); return false; };
+
+  const ANALYSERS = {
+    karyakartas(out, get, ctx, seen) {
+      const d = out.data;
+      d.name = txt(get('name')); d.mobile = mobileOf(get('mobile'));
+      d.city = txt(get('city')); d.zone = txt(get('zone')); d.village = txt(get('village')); d.assignedSabha = txt(get('assignedSabha')); d.notes = txt(get('notes'));
+      out.label = d.name || '—';
+      if (!d.name) bad(out, 'mi.p.name');
+      if (!Domain.isValidMobile(d.mobile)) bad(out, 'mi.p.mobile');
+      const roleText = txt(get('role'));
+      d.role = 'group';
+      if (roleText) {
+        const found = Domain.LISTS.role.find((code) => norm(code) === norm(roleText) || norm(Domain.label('role', code)) === norm(roleText)
+          || ['en', 'gu'].some((lc) => norm(I18n.tIn(lc, `role.${code}`)) === norm(roleText)));
+        if (found) d.role = found; else bad(out, 'mi.p.role');
+      }
+      const st = norm(get('status') === undefined ? '' : txt(get('status')));
+      d.status = 'active';
+      if (st) { if (YES.includes(st)) d.status = 'active'; else if (NO.includes(st)) d.status = 'inactive'; else bad(out, 'mi.p.status'); }
+      const joined = dateOf(get('joinedOn'));
+      if (joined === null) bad(out, 'mi.p.date'); else d.joinedOn = joined || Utils.todayISO();
+      d.reportingTo = txt(get('reportingTo'));
+      if (out.problems.length) return;
+      const existing = ctx.karyakartas.find((k) => Domain.normalizeMobile(k.mobile) === d.mobile);
+      if (dupInFile(out, seen, d.mobile)) return;
+      if (existing) { out.status = 'existing'; out.matchId = existing.id; }
+      if (d.reportingTo && !personByText(ctx.karyakartas, d.reportingTo)) out.fileParent = true;
+    },
+    mithaiItems(out, get, ctx, seen) {
+      const d = out.data;
+      d.name = txt(get('name')); out.label = d.name || '—';
+      if (!d.name) bad(out, 'mi.p.name');
+      const unit = UNIT_ALIASES[norm(get('unit') === undefined ? '' : txt(get('unit')))];
+      if (!unit) bad(out, 'mi.p.unit'); else d.unit = unit;
+      const price = num(get('price'));
+      if (price === null || price < 0) bad(out, 'mi.p.price'); else d.price = Math.round(price * 100) / 100;
+      d.description = txt(get('description'));
+      const a = norm(txt(get('active')));
+      d.active = !(a && NO.includes(a));
+      if (out.problems.length) return;
+      if (dupInFile(out, seen, norm(d.name))) return;
+      const existing = ctx.mithaiItems.find((i) => norm(i.name) === norm(d.name));
+      if (existing) { out.status = 'existing'; out.matchId = existing.id; out.existing = existing; }
+    },
+    mithaiTeam(out, get, ctx, seen) {
+      const text = txt(get('karyakarta')); out.label = text || '—';
+      if (!text) { bad(out, 'mi.p.name'); return; }
+      const k = personByText(ctx.karyakartas, text);
+      if (!k) { bad(out, 'mi.p.karyakarta', { v: text }); return; }
+      out.label = k.name; out.data.karyakartaId = k.id;
+      if (dupInFile(out, seen, k.id)) return;
+      if (ctx.mithaiTeam.some((m) => m.karyakartaId === k.id || m.id === k.id)) { out.status = 'skip'; out.note = t('mi.x.inTeam'); }
+    },
+    events(out, get, ctx, seen) {
+      const d = out.data;
+      d.name = txt(get('name')); out.label = d.name || '—';
+      if (!d.name) bad(out, 'mi.p.name');
+      const date = dateOf(get('date'), true);
+      if (!date) bad(out, 'mi.p.date'); else d.date = date;
+      const t1 = timeOf(get('time')); const t2 = timeOf(get('endTime'));
+      if (t1 === null || t2 === null) bad(out, 'mi.p.time'); else { d.time = t1; d.endTime = t2; }
+      d.location = txt(get('location')); d.description = txt(get('description'));
+      const ex = num(get('expected')); d.expectedAttendance = ex !== null && ex >= 0 ? Math.floor(ex) : '';
+      const co = txt(get('coordinator')); d.coordinatorId = '';
+      if (co) { const k = personByText(ctx.karyakartas, co); if (k) d.coordinatorId = k.id; else warn(out, 'mi.p.karyakarta', { v: co }); }
+      if (out.problems.length) return;
+      out.label = `${d.name} (${d.date})`;
+      if (dupInFile(out, seen, `${norm(d.name)}|${d.date}`)) return;
+      const existing = ctx.events.find((e) => norm(e.name) === norm(d.name) && e.date === d.date);
+      if (existing) { out.status = 'existing'; out.matchId = existing.id; out.existing = existing; }
+    },
+    sevaCustom(out, get, ctx, seen) {
+      const d = out.data;
+      const ev = txt(get('event')); d.name = txt(get('name'));
+      out.label = `${ev || '—'} · ${d.name || '—'}`;
+      if (!ev) bad(out, 'mi.p.event', { v: '—' });
+      if (!d.name) bad(out, 'mi.p.sevaName');
+      const date = dateOf(get('eventDate'), true);
+      if (date === null) bad(out, 'mi.p.date');
+      if (out.problems.length) return;
+      let matches = ctx.events.filter((e) => norm(e.name) === norm(ev) || (e.code && norm(e.code) === norm(ev)));
+      if (date) matches = matches.filter((e) => e.date === date);
+      if (!matches.length) { bad(out, 'mi.p.event', { v: ev }); return; }
+      if (matches.length > 1) { bad(out, 'mi.p.eventMany'); return; }
+      d.eventId = matches[0].id; out.label = `${eventLabel(matches[0])} · ${d.name}`;
+      if (dupInFile(out, seen, `${d.eventId}|${norm(d.name)}`)) return;
+      if (ctx.sevaCustom.some((s) => s.eventId === d.eventId && norm(s.name) === norm(d.name))) { out.status = 'skip'; out.note = t('mi.x.exists'); }
+    },
+    families(out, get, ctx, seen) {
+      const d = out.data;
+      d.name = txt(get('name')); out.label = d.name || '—';
+      if (!d.name) bad(out, 'mi.p.famName');
+      ['city', 'zone', 'village', 'address', 'notes'].forEach((k) => { d[k] = txt(get(k)); });
+      const fm = txt(get('mobile')); d.mobile = fm ? mobileOf(fm) : '';
+      if (d.mobile && !Domain.isValidMobile(d.mobile)) bad(out, 'mi.p.mobile');
+      const headText = txt(get('head'));
+      const head = headText ? personByText(ctx.bhakts, headText) : null;
+      if (!head) bad(out, 'mi.p.bhakt', { v: headText || '—' });
+      else {
+        d.headBhaktId = head.id;
+        const inFam = ctx.families.find((f) => (f.members || []).some((m) => m.bhaktId === head.id));
+        if (inFam) bad(out, 'mi.p.headInFamily', { f: inFam.name });
+        if (dupInFile(out, seen, `b${head.id}`)) return;
+      }
+      const kk = txt(get('karyakarta')); d.karyakartaId = head ? head.karyakartaId || '' : '';
+      if (kk) { const k = personByText(ctx.karyakartas, kk); if (k) d.karyakartaId = k.id; else warn(out, 'mi.p.karyakarta', { v: kk }); }
+      if (out.problems.length) return;
+      if (!d.village && head) d.village = head.village || '';
+      const memberTexts = txt(get('members')).split(/[,;\n]+|\s{2,}/).map((x) => x.trim()).filter(Boolean);
+      const taken = new Set([head.id]); const skipped = [];
+      d.memberIds = [];
+      memberTexts.forEach((m) => {
+        const b = personByText(ctx.bhakts, m);
+        const inFam = b && ctx.families.some((f) => (f.members || []).some((x) => x.bhaktId === b.id));
+        if (!b || inFam || taken.has(b.id)) { skipped.push(m); return; }
+        taken.add(b.id); d.memberIds.push(b.id);
+      });
+      if (skipped.length) warn(out, 'mi.p.members', { v: skipped.join(', ') });
+      const existing = ctx.families.find((f) => norm(f.name) === norm(d.name) && norm(f.village) === norm(d.village));
+      if (existing) { out.status = 'skip'; out.note = t('mi.x.exists'); }
+    },
+    visitors(out, get, ctx, seen) {
+      const d = out.data;
+      d.name = txt(get('name')); out.label = d.name || '—';
+      if (!d.name) bad(out, 'mi.p.name');
+      const m = txt(get('mobile')); d.mobile = m ? mobileOf(m) : '';
+      if (d.mobile && !Domain.isValidMobile(d.mobile)) bad(out, 'mi.p.mobile');
+      const first = dateOf(get('firstVisitDate'));
+      if (first === null) { out.problems.push(t(txt(get('firstVisitDate')) ? 'mi.p.dateFuture' : 'mi.p.date')); }
+      else if (!first) bad(out, 'mi.p.date'); else d.firstVisitDate = first;
+      const next = dateOf(get('nextFollowupDate'), true);
+      if (next === null) bad(out, 'mi.p.date'); else d.nextFollowupDate = next || '';
+      ['city', 'zone', 'village', 'notes'].forEach((k) => { d[k] = txt(get(k)); });
+      d.qualification = ''; d.occupation = '';
+      [['qualification', 'mi.p.qual'], ['occupation', 'mi.p.occ']].forEach(([group, key]) => {
+        const v = txt(get(group)); if (!v) return;
+        const code = X().matchCode(group, v);
+        if (code) d[group] = code; else warn(out, key, { v });
+      });
+      const ib = txt(get('introducedBy')); d.introducedById = '';
+      if (ib) { const b = personByText(ctx.bhakts, ib); if (b) d.introducedById = b.id; else warn(out, 'mi.p.bhakt', { v: ib }); }
+      [['bringing', 'bringingKaryakartaId'], ['followup', 'followupKaryakartaId']].forEach(([col, field]) => {
+        const v = txt(get(col)); d[field] = '';
+        if (v) { const k = personByText(ctx.karyakartas, v); if (k) d[field] = k.id; else warn(out, 'mi.p.karyakarta', { v }); }
+      });
+      if (out.problems.length) return;
+      if (d.mobile) {
+        if (dupInFile(out, seen, d.mobile)) return;
+        const owner = ctx.visitors.find((v) => Domain.normalizeMobile(v.mobile) === d.mobile) || ctx.bhakts.find((b) => Domain.normalizeMobile(b.mobile) === d.mobile);
+        if (owner) { out.status = 'skip'; out.note = t('mi.x.mobileUsed', { name: owner.name }); }
+      }
+    },
+  };
+
+  /** Final decision per row given the chosen option (skip | update). Returns { rows with action, counts }. */
+  function plan(masterKey, analysed, options) {
+    const master = MASTERS[masterKey];
+    const mode = master.update && options && options.existing === 'update' ? 'update' : 'skip';
+    const rows = analysed.map((row) => {
+      let action = row.status === 'existing' ? mode : row.status; // add | skip | error | update
+      let note = row.note || '';
+      if (row.status === 'existing') {
+        if (mode === 'update') {
+          const diff = patchFor(masterKey, row);
+          if (!Object.keys(diff).length) { action = 'skip'; note = t('mi.x.noChange'); } else row.patch = diff;
+        } else note = t('mi.x.exists');
+      }
+      const messages = row.problems.concat(row.warnings);
+      return { ...row, action, note: [note].concat(messages).filter(Boolean).join(' · ') };
+    });
+    const counts = { add: 0, update: 0, skip: 0, error: 0 };
+    rows.forEach((r) => { counts[r.action] += 1; });
+    return { rows, counts };
+  }
+
+  /** Only fields that are filled in the file and differ from the stored record. */
+  function patchFor(masterKey, row) {
+    const d = row.data; const e = row.existing || DataService.get(MASTERS[masterKey].collection, row.matchId) || {};
+    const patch = {};
+    const take = (field, value) => { if (value !== '' && value !== undefined && value !== null && value !== e[field]) patch[field] = value; };
+    if (masterKey === 'karyakartas') {
+      ['name', 'city', 'zone', 'village', 'assignedSabha', 'notes'].forEach((f) => take(f, d[f]));
+      take('role', d.role); take('status', d.status);
+    } else if (masterKey === 'mithaiItems') {
+      take('unit', d.unit); take('price', d.price); take('description', d.description);
+      if (d.active !== e.active) patch.active = d.active;
+      if (patch.price !== undefined) patch.priceUpdatedAt = Utils.todayISO();
+    } else if (masterKey === 'events') {
+      ['time', 'endTime', 'location', 'description', 'coordinatorId', 'expectedAttendance'].forEach((f) => take(f, d[f]));
+    }
+    return patch;
+  }
+
+  /* ---------- Writing ---------- */
+  function applyRows(masterKey, planned, fileName) {
+    const done = { added: 0, updated: 0, skipped: planned.counts.skip, errors: planned.counts.error };
+    const good = planned.rows.filter((r) => r.action === 'add' || r.action === 'update');
+    DataService.batch(() => {
+      if (masterKey === 'karyakartas') {
+        const K = SabhaConnect.Karyakarta;
+        const working = DataService.list('karyakartas').slice();
+        const adds = good.filter((r) => r.action === 'add').sort((a, b) => Domain.roleLevel(a.data.role) - Domain.roleLevel(b.data.role));
+        good.filter((r) => r.action === 'update').forEach((r) => { DataService.update('karyakartas', r.matchId, r.patch); done.updated += 1; });
+        adds.forEach((r) => {
+          const d = r.data;
+          const parent = d.reportingTo ? personByText(working, d.reportingTo) : null;
+          const level = Domain.roleLevel(d.role);
+          const okParent = parent && Domain.roleLevel(parent.role) === level - 1;
+          const record = {
+            name: d.name, mobile: d.mobile, city: d.city, zone: d.zone, village: d.village, role: d.role,
+            reportingToId: okParent ? parent.id : '', assignedSabha: d.assignedSabha, joinedOn: d.joinedOn, status: d.status, notes: d.notes,
+            code: K.nextCode(working),
+          };
+          const saved = DataService.create('karyakartas', record);
+          working.push(saved);
+          done.added += 1;
+        });
+      } else if (masterKey === 'mithaiItems') {
+        good.forEach((r) => {
+          if (r.action === 'update') { DataService.update('mithaiItems', r.matchId, r.patch); done.updated += 1; return; }
+          const d = r.data;
+          DataService.create('mithaiItems', { name: d.name, unit: d.unit, price: d.price, description: d.description, image: '', active: d.active, priceUpdatedAt: Utils.todayISO() });
+          done.added += 1;
+        });
+      } else if (masterKey === 'mithaiTeam') {
+        good.forEach((r) => { DataService.create('mithaiTeam', { _id: r.data.karyakartaId, karyakartaId: r.data.karyakartaId }); done.added += 1; });
+      } else if (masterKey === 'events') {
+        good.forEach((r) => {
+          if (r.action === 'update') { DataService.update('events', r.matchId, r.patch); done.updated += 1; return; }
+          SabhaConnect.Events.create({ ...r.data, audience: { all: true } });
+          done.added += 1;
+        });
+      } else if (masterKey === 'sevaCustom') {
+        good.forEach((r) => { DataService.create('sevaCustom', { eventId: r.data.eventId, name: r.data.name, addedBy: '' }); done.added += 1; });
+      } else if (masterKey === 'families') {
+        const F = SabhaConnect.Families;
+        good.forEach((r) => {
+          const d = r.data;
+          const family = F.create({ name: d.name, headBhaktId: d.headBhaktId, village: d.village, city: d.city, zone: d.zone, address: d.address, karyakartaId: d.karyakartaId, mobile: d.mobile, notes: d.notes });
+          d.memberIds.forEach((id) => F.addMember(family.id, { bhaktId: id, relation: 'other' }));
+          done.added += 1;
+        });
+      } else if (masterKey === 'visitors') {
+        const V = SabhaConnect.Visitors;
+        good.forEach((r) => { V.save({ ...r.data }); done.added += 1; });
+      }
+      DataService.create('activities', { type: 'master-imported', subject: `${t(`mi.m.${masterKey}`)} — ${fileName} (+${done.added}, ~${done.updated})`, at: Utils.nowISO() });
+    });
+    return done;
+  }
+
+  function ctxNow() {
+    const data = DataService.snapshot();
+    return {
+      karyakartas: data.karyakartas || [], bhakts: data.bhakts || [], events: data.events || [], families: data.families || [], visitors: data.visitors || [],
+      mithaiItems: DataService.list('mithaiItems'), mithaiTeam: DataService.list('mithaiTeam'), sevaCustom: DataService.list('sevaCustom'),
+    };
+  }
+
+  /* ---------- Templates ---------- */
+  function sheetFor(masterKey) {
+    const m = MASTERS[masterKey];
+    return { name: t(`mi.m.${masterKey}`), rows: [m.cols.map((col) => (col.required ? `${col.header} *` : col.header))] };
+  }
+  function helpSheet(keys) {
+    const rows = [[t('mi.h1')], [t('mi.h2')], [t('mi.h3')], [t('mi.h4')], [''], [t('mi.h5')]];
+    keys.forEach((k) => {
+      rows.push([`${t(`mi.m.${k}`)}: ${MASTERS[k].cols.map((col) => col.header).join(' | ')}`]);
+      rows.push([`   ${MASTERS[k].example.join(' | ')}`]);
+    });
+    return { name: t('mi.sheetHelp'), rows };
+  }
+  /** One master -> its sheet + instructions. null -> every master (suggested order) + instructions. */
+  function templateSheets(masterKey) {
+    const keys = masterKey ? [masterKey] : ORDER;
+    return keys.map(sheetFor).concat([helpSheet(keys)]);
+  }
+
+  /** Find the sheet for a master in a workbook: by name, else the first one with data. */
+  function pickSheet(book, masterKey) {
+    const names = [t(`mi.m.${masterKey}`), I18n.tIn('en', `mi.m.${masterKey}`), I18n.tIn('gu', `mi.m.${masterKey}`), masterKey].map(norm);
+    const byName = book.sheets.findIndex((s) => names.includes(norm(s.name)) && s.rows.length > 1);
+    if (byName >= 0) return byName;
+    const withData = book.sheets.findIndex((s) => s.rows.length > 1 && norm(s.name) !== norm(t('mi.sheetHelp')));
+    return withData >= 0 ? withData : 0;
+  }
+
+  function errorReport(masterKey, planned) {
+    const rows = [['Row', 'Record', 'Result', 'Note']];
+    planned.rows.filter((r) => r.action === 'error' || r.warnings.length || r.action === 'skip').forEach((r) => rows.push([r.rowNo, r.label, t(`mi.s.${r.action}`), r.note]));
+    return { name: 'Report', rows };
+  }
+
+  /* ======================================================================
+     Screen
+     ====================================================================== */
+  const ui = { master: 'karyakartas', file: null, book: null, sheet: 0, existing: 'skip', error: '', busy: false, planned: null, analysed: null, done: null };
+
+  function render(container) {
+    container.replaceChildren();
+    if (SabhaConnect.Access && SabhaConnect.Access.isLimited && SabhaConnect.Access.isLimited()) {
+      container.append(el('p', { class: 'card xl-card', text: t('mi.adminOnly') }));
+      return () => {};
+    }
+    const host = el('div', { class: 'mi' });
+    container.append(host);
+
+    function analyseNow() {
+      ui.error = ''; ui.planned = null; ui.analysed = null;
+      if (!ui.book) return;
+      const sheet = ui.book.sheets[ui.sheet];
+      const res = analyse(ui.master, sheet ? sheet.rows : [], ctxNow());
+      if (res.error) { ui.error = res.error; return; }
+      ui.analysed = res.rows;
+      ui.planned = plan(ui.master, res.rows, { existing: ui.existing });
+    }
+
+    async function loadFile(file) {
+      ui.error = ''; ui.done = null;
+      const ext = (/\.([a-z0-9]+)$/i.exec(file.name) || [])[1] || '';
+      if (!['xlsx', 'xls', 'csv'].includes(ext.toLowerCase())) { ui.error = t('mi.err.file'); draw(); return; }
+      ui.busy = true; draw();
+      try {
+        const book = X().readWorkbook(await file.arrayBuffer(), file.name);
+        ui.book = book; ui.file = file.name; ui.sheet = pickSheet(book, ui.master);
+        analyseNow();
+      } catch (e) { ui.error = e.message || t('mi.err.file'); }
+      ui.busy = false; draw();
+    }
+
+    function chooser() {
+      const select = el('select', { class: 'input', id: 'mi-master', 'aria-label': t('mi.pick') }, ORDER.map((k) => el('option', { value: k, text: t(`mi.m.${k}`) })));
+      select.value = ui.master;
+      const m = MASTERS[ui.master];
+      return el('section', { class: 'card xl-card' }, [
+        el('h3', { text: t('mi.title') }),
+        el('p', { class: 'text-muted', text: t('mi.intro') }),
+        el('p', { class: 'text-muted', text: t('mi.order') }),
+        el('label', { class: 'filter-field' }, [el('span', { text: t('mi.pick') }), select]),
+        el('p', { dataset: { role: 'desc' }, text: t(`mi.d.${ui.master}`) }),
+        el('p', { class: 'text-muted' }, [el('strong', { text: `${t('mi.columns')}: ` }), m.cols.map((col) => (col.required ? `${col.header} *` : col.header)).join(' · ')]),
+        el('div', { class: 'xl-actions' }, [
+          el('button', { class: 'btn btn--primary', type: 'button', dataset: { mi: 'tpl-one' } }, [icon('file-down'), t('mi.tplOne')]),
+          el('button', { class: 'btn btn--ghost', type: 'button', dataset: { mi: 'tpl-all' } }, [icon('file-spreadsheet'), t('mi.tplAll')]),
+        ]),
+      ]);
+    }
+
+    function uploader() {
+      const input = el('input', { class: 'xl-file', type: 'file', accept: '.xlsx,.xls,.csv', id: 'mi-file', 'aria-label': t('mi.choose') });
+      input.addEventListener('change', () => { if (input.files && input.files[0]) loadFile(input.files[0]); });
+      const kids = [
+        input,
+        el('label', { class: 'xl-drop', for: 'mi-file' }, [icon('upload-cloud'), el('strong', { text: ui.busy ? t('mi.reading') : t('mi.choose') }), el('span', { class: 'btn btn--primary btn--sm', text: t('mi.choose') })]),
+      ];
+      if (ui.error) kids.push(el('p', { class: 'xl-error', role: 'alert', dataset: { error: 'mi' }, text: ui.error }));
+      return el('section', { class: 'card xl-card' }, kids);
+    }
+
+    function results() {
+      const p = ui.planned;
+      if (!p) return null;
+      const m = MASTERS[ui.master];
+      const cards = ['add', 'update', 'skip', 'error'].map((k) => el('div', { class: `xl-count xl-count--${k}`, dataset: { count: k } }, [el('strong', { text: String(p.counts[k]) }), el('span', { text: t(`mi.n.${k}`) })]));
+      const sheetSelect = ui.book.sheets.length > 1 ? el('select', { class: 'input', id: 'mi-sheet', 'aria-label': t('mi.sheet') }, ui.book.sheets.map((s, i) => el('option', { value: String(i), text: s.name }))) : null;
+      if (sheetSelect) sheetSelect.value = String(ui.sheet);
+      const option = m.update ? el('fieldset', { class: 'xl-options' }, [
+        el('legend', { text: t('mi.existing') }),
+        ...['skip', 'update'].map((v) => el('label', { class: 'xl-radio' }, [el('input', { type: 'radio', name: 'mi-existing', value: v, checked: ui.existing === v ? true : null }), ` ${t(`mi.${v}`)}`])),
+      ]) : el('p', { class: 'text-muted', text: t('mi.noUpdate') });
+      const LIMIT = 300;
+      const rows = p.rows.slice(0, LIMIT);
+      const table = el('div', { class: 'table-wrap' }, [el('table', { class: 'data-table xl-table', dataset: { table: 'mi' } }, [
+        el('thead', {}, [el('tr', {}, ['row', 'record', 'status', 'note'].map((k) => el('th', { scope: 'col', text: t(`mi.col.${k}`) })))]),
+        el('tbody', {}, rows.map((r) => el('tr', { dataset: { status: r.action } }, [
+          el('td', { dataset: { label: t('mi.col.row') }, text: String(r.rowNo) }), el('td', { dataset: { label: t('mi.col.record') }, text: r.label }),
+          el('td', { dataset: { label: t('mi.col.status') } }, [el('span', { class: `badge xl-st xl-st--${r.action}`, text: t(`mi.s.${r.action}`) })]),
+          el('td', { dataset: { label: t('mi.col.note') }, text: r.note }),
+        ]))),
+      ])]);
+      const doable = p.counts.add + p.counts.update;
+      return el('section', { class: 'card xl-card', dataset: { view: 'mi-result' } }, [
+        el('p', { class: 'text-muted', text: ui.file }),
+        sheetSelect ? el('label', { class: 'filter-field' }, [el('span', { text: t('mi.sheet') }), sheetSelect]) : null,
+        el('div', { class: 'xl-counts' }, cards), option, table,
+        p.rows.length > LIMIT ? el('p', { class: 'text-muted', text: t('mi.more', { n: LIMIT }) }) : null,
+        el('div', { class: 'xl-actions' }, [
+          el('button', { class: 'btn btn--primary', type: 'button', dataset: { mi: 'import' }, disabled: doable ? null : true }, [icon('check'), t('mi.do', { n: doable })]),
+          el('button', { class: 'btn btn--ghost', type: 'button', dataset: { mi: 'errors' } }, [icon('file-down'), t('mi.errors')]),
+          el('button', { class: 'btn btn--ghost', type: 'button', dataset: { mi: 'reset' } }, [icon('rotate-ccw'), t('mi.reset')]),
+        ]),
+      ].filter(Boolean));
+    }
+
+    function draw() {
+      const kids = [chooser()];
+      if (ui.done) kids.push(el('section', { class: 'card xl-card', dataset: { view: 'mi-done' } }, [el('p', { class: 'xl-success', role: 'status', text: t('mi.done', ui.done) }),
+        el('button', { class: 'btn btn--ghost', type: 'button', dataset: { mi: 'reset' } }, [icon('rotate-ccw'), t('mi.reset')])]));
+      else { kids.push(uploader()); const r = results(); if (r) kids.push(r); }
+      host.replaceChildren(...kids);
+      Utils.renderIcons();
+    }
+
+    function save(sheets, base) { X().downloadAs(sheets, base, 'xlsx'); }
+
+    function onClick(event) {
+      const btn = event.target.closest('[data-mi]');
+      if (!btn || !host.contains(btn)) return;
+      switch (btn.dataset.mi) {
+        case 'tpl-one': save(templateSheets(ui.master), `template-${ui.master}`); break;
+        case 'tpl-all': save(templateSheets(null), 'master-template'); break;
+        case 'errors': if (ui.planned) save([errorReport(ui.master, ui.planned)], `${ui.master}-import-report`); break;
+        case 'reset': Object.assign(ui, { file: null, book: null, planned: null, analysed: null, done: null, error: '' }); draw(); break;
+        case 'import': {
+          if (!ui.planned) break;
+          try {
+            const done = applyRows(ui.master, ui.planned, ui.file);
+            ui.done = done; ui.planned = null; ui.book = null;
+            Utils.toast(t('mi.done', done), 'success');
+          } catch (e) { ui.error = e.message || String(e); Utils.toast(ui.error, 'error'); }
+          draw();
+          break;
+        }
+        default:
+      }
+    }
+    function onChange(event) {
+      const target = event.target;
+      if (target.id === 'mi-master') { ui.master = target.value; Object.assign(ui, { file: null, book: null, planned: null, analysed: null, done: null, error: '' }); draw(); }
+      else if (target.id === 'mi-sheet') { ui.sheet = Number(target.value); analyseNow(); draw(); }
+      else if (target.name === 'mi-existing') { ui.existing = target.value; if (ui.analysed) ui.planned = plan(ui.master, ui.analysed, { existing: ui.existing }); draw(); }
+    }
+    host.addEventListener('click', onClick);
+    host.addEventListener('change', onChange);
+    draw();
+    return function cleanup() { host.removeEventListener('click', onClick); host.removeEventListener('change', onChange); };
+  }
+
+  SabhaConnect.MasterImport = { MASTERS, ORDER, columnMap, analyse, plan, applyRows, templateSheets, pickSheet, errorReport, timeOf, render, getState: () => ui };
+})(window);
+
+/**
  * SABHA CONNECT — notifications.js
  * In-app notifications and their history, without the page itself (notifications-page.js).
  *
@@ -26149,8 +26819,9 @@ function boot() {
           'Import: download the sample template, fill it in, then follow the steps: choose file → check the preview → match the columns → validate → decide what to do with duplicates → confirm → import.',
           'The app shows errors row by row (for example a wrong mobile number). Download the error report, fix the rows and import again.',
           'Export: choose Bhakts, Attendance, Karyakartas or a Report and download as Excel (.xlsx) or CSV.',
+          'Masters tab (admin): import Karyakartas, Families, Events, Other Seva names, Mithai Items, Mithai Team and Visitors. Choose the master, download its template (or one template with all masters), fill it, upload it, check the preview and press Import.',
         ],
-        tips: ['Excel import is for Bhakts only. Karyakartas, Mithai Items and Mithai Team are added inside the app.', 'Import into Sample data first to practise.', 'If Excel files do not open on your device, use CSV. It works everywhere.'],
+        tips: ['Suggested order: Karyakartas → Bhakts → Families → Events → Other Seva → Mithai Items → Mithai Team → Visitors. Existing records are never duplicated; wrong rows are shown with the reason and are not imported.', 'Import into Sample data first to practise.', 'If Excel files do not open on your device, use CSV. It works everywhere.'],
       },
       gu: {
         title: 'Excel ઇમ્પોર્ટ / એક્સપોર્ટ',
@@ -26159,8 +26830,9 @@ function boot() {
           'ઇમ્પોર્ટ: નમૂનાનું ટેમ્પલેટ ડાઉનલોડ કરી ભરો, પછી પગલાં: ફાઇલ પસંદ → પૂર્વદર્શન તપાસો → કૉલમ જોડો → તપાસ → ડુપ્લિકેટનું શું કરવું તે નક્કી → પુષ્ટિ → ઇમ્પોર્ટ.',
           'એપ ભૂલો હરોળ પ્રમાણે બતાવે છે (દા.ત. ખોટો મોબાઇલ નંબર). ભૂલનો રિપોર્ટ ડાઉનલોડ કરો, હરોળો સુધારો અને ફરી ઇમ્પોર્ટ કરો.',
           'એક્સપોર્ટ: ભક્તો, હાજરી, કાર્યકર્તા કે રિપોર્ટ પસંદ કરી Excel (.xlsx) કે CSV માં ડાઉનલોડ કરો.',
+          'માસ્ટર ડેટા ટૅબ (એડમિન): કાર્યકર્તા, પરિવાર, કાર્યક્રમ, અન્ય સેવાના નામ, મીઠાઈ આઇટમ, મીઠાઈ ટીમ અને મુલાકાતી ઇમ્પોર્ટ કરો. માસ્ટર પસંદ કરો, તેનું ટેમ્પલેટ (કે બધા માસ્ટરનું એક ટેમ્પલેટ) ડાઉનલોડ કરી ભરો, અપલોડ કરો, પૂર્વદર્શન તપાસો અને ઇમ્પોર્ટ દબાવો.',
         ],
-        tips: ['Excel ઇમ્પોર્ટ ફક્ત ભક્તો માટે છે. કાર્યકર્તા, મીઠાઈ આઇટમ અને મીઠાઈ ટીમ એપમાં જ ઉમેરો.', 'પ્રેક્ટિસ માટે પહેલાં નમૂનાના ડેટામાં ઇમ્પોર્ટ કરો.', 'તમારા ડિવાઇસમાં Excel ફાઇલ ન ખુલે તો CSV વાપરો. તે બધે ચાલે.'],
+        tips: ['ભલામણ ક્રમ: કાર્યકર્તા → ભક્તો → પરિવાર → કાર્યક્રમ → અન્ય સેવા → મીઠાઈ આઇટમ → મીઠાઈ ટીમ → મુલાકાતી. પહેલેથી હોય તેવી નોંધ બેવડાતી નથી; ખોટી હરોળ કારણ સાથે બતાવાય છે અને ઇમ્પોર્ટ થતી નથી.', 'પ્રેક્ટિસ માટે પહેલાં નમૂનાના ડેટામાં ઇમ્પોર્ટ કરો.', 'તમારા ડિવાઇસમાં Excel ફાઇલ ન ખુલે તો CSV વાપરો. તે બધે ચાલે.'],
       },
     },
     {
@@ -27527,7 +28199,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.29.1';
+  const APP_VERSION = '0.30.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
