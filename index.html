@@ -2463,6 +2463,31 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 .sh { display: grid; gap: var(--space-3); }
 @media (max-width: 520px) { .pk-detail__row { grid-template-columns: 1fr; gap: 0; } }
 
+/* ---------- Mithai Seva (mt-*) ---------- */
+.mt-field { min-width: 0; }
+.mt-wide { grid-column: 1 / -1; }
+.mt-order { display: grid; gap: var(--space-3); }
+.mt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-3); }
+.mt-bhakt { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-3); border: 1px solid var(--border, rgba(0,0,0,.12)); border-radius: var(--radius-md, 10px); }
+.mt-lines { display: grid; gap: var(--space-2); }
+.mt-line { display: grid; grid-template-columns: minmax(8rem, 2fr) minmax(5rem, 1fr) 4rem 5.5rem 6rem auto; gap: var(--space-2); align-items: center; }
+.mt-line__unit, .mt-line__rate { font-size: .9rem; }
+.mt-lines__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.mt-grand { font-size: 1.1rem; }
+.mt-paybox { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-3); }
+.mt-paybox[hidden], .mt-order [hidden] { display: none; }
+.mt-thumb { max-width: 8rem; max-height: 8rem; border-radius: 8px; display: block; margin-bottom: var(--space-2); }
+.mt-thumb--sm { width: 2.5rem; height: 2.5rem; object-fit: cover; margin: 0; }
+.input--sm { padding: .25rem .4rem; font-size: .85rem; min-width: 8.5rem; }
+.sv-note { padding: var(--space-3); }
+@media (max-width: 640px) {
+  .mt-line { grid-template-columns: 1fr 1fr; }
+  .mt-line > select { grid-column: 1 / -1; }
+}
+.rp-target { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; margin-top: var(--space-3); }
+.rp-target .input { max-width: 16rem; }
+.sv-block h3 { margin-bottom: var(--space-3); }
+
 </style>
   <style>
 /* ==========================================================================
@@ -3658,7 +3683,10 @@ function boot() {
     'sevaTasks',    // (first version of Other Seva; no longer shown, kept so old backups and data stay valid)
     'sevaCustom',   // custom seva names of an event, e.g. Stage Arrangement (see seva-page.js)
     'sevaParticipants', // bhakts added to a job / mithai order (see seva-page.js)
-    'mithaiOrders', // mithai orders of an event (see seva.js)
+    'mithaiOrders', // supplier-side mithai purchase of an event (see seva.js)
+    'mithaiItems',  // MITHAI SEVA master list: name, unit, price (see mithai.js)
+    'mithaiTeam',   // karyakartas assigned to Mithai Seva (see mithai.js)
+    'mithaiSales',  // MITHAI SEVA orders: one per bhakt with several items (see mithai.js)
     'activities',
     'notifications',
   ]);
@@ -5830,6 +5858,11 @@ function boot() {
     { id: 'seva-availability', group: 'seva',      icon: 'hand-heart' },
     { id: 'seva-other',    group: 'seva',          icon: 'handshake' },
     { id: 'seva-mithai',  group: 'seva',          icon: 'cookie' },
+    { id: 'seva-report',  group: 'seva',          icon: 'clipboard-list' },
+    { id: 'mithai-orders', group: 'mithai',       icon: 'cookie' },
+    { id: 'mithai-items',  group: 'mithai',       icon: 'list-checks' },
+    { id: 'mithai-team',   group: 'mithai',       icon: 'users' },
+    { id: 'mithai-dashboard', group: 'mithai',    icon: 'bar-chart-3' },
     { id: 'messages',      group: 'communication', icon: 'message-circle' },
     { id: 'notifications', group: 'communication', icon: 'bell' },
     { id: 'excel',         group: 'data',          icon: 'file-spreadsheet' },
@@ -19436,7 +19469,7 @@ function boot() {
       'svo.perm': 'Can create seva names', 'svo.perm.yes': 'Yes — can create custom seva names', 'svo.perm.no': 'No',
       'nav.seva-availability': 'Seva Availability', 'desc.seva-availability': 'Who can give seva at each special sabha.',
       'nav.seva-other': 'Other Seva', 'desc.seva-other': 'Transport, food and other seva jobs with people assigned.',
-      'nav.seva-mithai': 'Mithai Orders', 'desc.seva-mithai': 'Mithai seva and orders for each special sabha.',
+      'nav.seva-mithai': 'Mithai Purchase', 'desc.seva-mithai': 'Mithai bought from suppliers for each special sabha (sales are in Mithai Seva).',
       'au.mod.sevaAvailability': 'Seva availability', 'au.mod.sevaTasks': 'Other seva', 'au.mod.mithaiOrders': 'Mithai order',
       'sv.av.available': 'Available', 'sv.av.not-available': 'Not available',
       'sv.ms.planned': 'Planned', 'sv.ms.ordered': 'Ordered', 'sv.ms.delivered': 'Delivered', 'sv.ms.cancelled': 'Cancelled',
@@ -19494,7 +19527,7 @@ function boot() {
       'svo.perm': 'સેવાના નામ બનાવી શકે', 'svo.perm.yes': 'હા — કસ્ટમ સેવાના નામ બનાવી શકે', 'svo.perm.no': 'ના',
       'nav.seva-availability': 'સેવા ઉપલબ્ધતા', 'desc.seva-availability': 'દરેક વિશેષ સભામાં કોણ સેવા આપી શકે.',
       'nav.seva-other': 'અન્ય સેવા', 'desc.seva-other': 'વાહન, ભોજન અને બીજી સેવાઓ, વ્યક્તિઓ સાથે.',
-      'nav.seva-mithai': 'મીઠાઈ ઓર્ડર', 'desc.seva-mithai': 'દરેક વિશેષ સભા માટે મીઠાઈ સેવા અને ઓર્ડર.',
+      'nav.seva-mithai': 'મીઠાઈ ખરીદી', 'desc.seva-mithai': 'દરેક વિશેષ સભા માટે મીઠાઈ સેવા અને ઓર્ડર.',
       'au.mod.sevaAvailability': 'સેવા ઉપલબ્ધતા', 'au.mod.sevaTasks': 'અન્ય સેવા', 'au.mod.mithaiOrders': 'મીઠાઈ ઓર્ડર',
       'sv.av.available': 'ઉપલબ્ધ', 'sv.av.not-available': 'ઉપલબ્ધ નથી',
       'sv.ms.planned': 'આયોજન', 'sv.ms.ordered': 'ઓર્ડર આપ્યો', 'sv.ms.delivered': 'પહોંચ્યું', 'sv.ms.cancelled': 'રદ',
@@ -20460,6 +20493,923 @@ function boot() {
   SabhaConnect.SevaPage = {
     KINDS, renderAvailability: makeRender('availability'), renderOther: renderOther, renderMithai: makeRender('mithai'),
   };
+})(window);
+
+/**
+ * SABHA CONNECT — seva-report.js
+ * EVENT-WISE SEVA REPORT (admin): transport, bhojan, other seva and availability of one event, always from saved records.
+ * The bhojan target the admin types is kept on the event itself (event.bhojanTarget).
+ */
+(function (global) {
+  'use strict';
+
+  const SabhaConnect = (global.SabhaConnect = global.SabhaConnect || {});
+  const { Utils, I18n, DataService, Seva, Navigation, ExcelIO } = SabhaConnect;
+  const { el, icon } = Utils;
+  const t = (key, vars) => I18n.t(key, vars);
+
+  I18n.extend({
+    en: {
+      'nav.seva-report': 'Event Seva Report', 'desc.seva-report': 'Transport, food, other seva and availability of one event (admin).',
+      'rp.event': 'Event', 'rp.none': 'Create a special sabha first', 'rp.noneText': 'The report is made per event.', 'rp.export': 'Export to Excel',
+      'rp.transport': 'Transportation report', 'rp.bus': 'Bhaktas travelling by bus', 'rp.car': 'Bhaktas travelling by car', 'rp.cars': 'Total cars', 'rp.seats': 'Total available seats',
+      'rp.bhojan': 'Bhojan seva report', 'rp.serving': 'Bhaktas available for food serving', 'rp.preparing': 'Bhaktas available for food preparation', 'rp.time': 'Availability time', 'rp.target': 'Bhaktas required (target)', 'rp.remaining': 'Remaining volunteers required',
+      'rp.setTarget': 'Set target', 'rp.targetHint': 'Number of bhaktas needed for food serving', 'rp.targetSaved': 'Target saved', 'rp.noTarget': 'No target set', 'rp.noTime': 'No time given',
+      'rp.sevaWise': 'Seva-wise report', 'rp.col.seva': 'Seva', 'rp.col.count': 'Bhaktas', 'rp.col.kk': 'Assigned karyakarta', 'rp.col.available': 'Available', 'rp.col.no': 'Not available', 'rp.col.maybe': 'Confirmation pending', 'rp.none2': 'No seva entries for this event yet.',
+      'rp.avail': 'Bhakta availability report', 'rp.totAvail': 'Total available bhaktas', 'rp.totNo': 'Total not available bhaktas', 'rp.totMaybe': 'Total confirmation pending',
+      'rp.timeWise': 'Time-wise availability', 'rp.col.slot': 'Time slot', 'rp.col.people': 'Available bhaktas', 'rp.noSlots': 'No availability times entered.', 'rp.custom': 'Other seva',
+      'rp.note': 'Updates by itself whenever a karyakarta adds or changes information.',
+    },
+    gu: {
+      'nav.seva-report': 'કાર્યક્રમ સેવા રિપોર્ટ', 'desc.seva-report': 'એક કાર્યક્રમની વાહન, ભોજન, અન્ય સેવા અને ઉપલબ્ધતા (એડમિન).',
+      'rp.event': 'કાર્યક્રમ', 'rp.none': 'પહેલા વિશેષ સભા બનાવો', 'rp.noneText': 'રિપોર્ટ દરેક કાર્યક્રમ મુજબ બને છે.', 'rp.export': 'Excel માં ડાઉનલોડ',
+      'rp.transport': 'વાહન વ્યવસ્થા રિપોર્ટ', 'rp.bus': 'બસથી આવનાર ભક્તો', 'rp.car': 'કારથી આવનાર ભક્તો', 'rp.cars': 'કુલ કાર', 'rp.seats': 'કુલ ખાલી સીટ',
+      'rp.bhojan': 'ભોજન સેવા રિપોર્ટ', 'rp.serving': 'ભોજન પીરસવા ઉપલબ્ધ ભક્તો', 'rp.preparing': 'ભોજન તૈયારી માટે ઉપલબ્ધ ભક્તો', 'rp.time': 'ઉપલબ્ધતાનો સમય', 'rp.target': 'જરૂરી ભક્તો (લક્ષ્ય)', 'rp.remaining': 'હજી જોઈતા સ્વયંસેવકો',
+      'rp.setTarget': 'લક્ષ્ય નક્કી કરો', 'rp.targetHint': 'ભોજન પીરસવા કેટલા ભક્તો જોઈએ', 'rp.targetSaved': 'લક્ષ્ય સેવ થયું', 'rp.noTarget': 'લક્ષ્ય નક્કી નથી', 'rp.noTime': 'સમય આપ્યો નથી',
+      'rp.sevaWise': 'સેવા મુજબ રિપોર્ટ', 'rp.col.seva': 'સેવા', 'rp.col.count': 'ભક્તો', 'rp.col.kk': 'સોંપેલ કાર્યકર્તા', 'rp.col.available': 'ઉપલબ્ધ', 'rp.col.no': 'ઉપલબ્ધ નથી', 'rp.col.maybe': 'કન્ફર્મેશન બાકી', 'rp.none2': 'આ કાર્યક્રમ માટે હજી કોઈ સેવા નોંધ નથી.',
+      'rp.avail': 'ભક્ત ઉપલબ્ધતા રિપોર્ટ', 'rp.totAvail': 'કુલ ઉપલબ્ધ ભક્તો', 'rp.totNo': 'કુલ ઉપલબ્ધ નથી તેવા ભક્તો', 'rp.totMaybe': 'કુલ કન્ફર્મેશન બાકી',
+      'rp.timeWise': 'સમય મુજબ ઉપલબ્ધતા', 'rp.col.slot': 'સમય', 'rp.col.people': 'ઉપલબ્ધ ભક્તો', 'rp.noSlots': 'ઉપલબ્ધતાનો સમય લખાયો નથી.', 'rp.custom': 'અન્ય સેવા',
+      'rp.note': 'કાર્યકર્તા માહિતી ઉમેરે કે બદલે ત્યારે આપમેળે અપડેટ થાય છે.',
+    },
+  });
+
+  const toMin = (hhmm) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+  const hh = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+  const q = (r) => Math.max(0, Seva.num(r.quantity));
+
+  /** All numbers of one event's report, computed from the saved records. */
+  function build(eventId) {
+    const av = DataService.list('sevaAvailability').filter((r) => r.eventId === eventId);
+    const customs = DataService.list('sevaCustom').filter((c) => c.eventId === eventId);
+    const ent = DataService.list('sevaParticipants').filter((p) => p.eventId === eventId && p.sevaKind === 'custom');
+    const status = (r) => r.availability || 'available';
+    const yes = (r) => status(r) === 'available';
+    const of = (type) => av.filter((r) => Seva.typeOf(r) === type);
+    const sum = (list, f) => list.reduce((s, r) => s + f(r), 0);
+
+    const timeRange = (list) => {
+      const from = list.map((r) => toMin(r.timeFrom)).filter((x) => x !== null);
+      const to = list.map((r) => toMin(r.timeTo)).filter((x) => x !== null);
+      return from.length && to.length ? `${hh(Math.min(...from))} – ${hh(Math.max(...to))}` : '';
+    };
+    const serving = of('pirasvani').filter(yes);
+    const event = DataService.get('events', eventId) || {};
+    const target = Number.isFinite(Number(event.bhojanTarget)) && event.bhojanTarget !== '' && event.bhojanTarget !== undefined && event.bhojanTarget !== null ? Number(event.bhojanTarget) : null;
+    const servingCount = sum(serving, q);
+
+    const rows = [];
+    Seva.SEVA_TYPES.forEach((type) => {
+      const list = of(type);
+      if (!list.length) return;
+      const kks = Array.from(new Set(list.map((r) => Seva.karyakartaName(Seva.bhaktOf(r.bhaktId))).filter(Boolean)));
+      rows.push({ key: type, label: Seva.typeLabel(type), kind: 'availability', count: sum(list.filter(yes), q), available: list.filter(yes).length, no: list.filter((r) => status(r) === 'not-available').length, maybe: list.filter((r) => status(r) === 'maybe').length, kks });
+    });
+    customs.forEach((c) => {
+      const list = ent.filter((p) => p.sevaId === c.id);
+      const kks = Array.from(new Set(list.map((p) => Seva.karyakartaName(Seva.bhaktOf(p.bhaktId))).filter(Boolean)));
+      rows.push({ key: c.id, label: c.name, kind: 'custom', count: list.filter(yes).length, available: list.filter(yes).length, no: list.filter((p) => status(p) === 'not-available').length, maybe: list.filter((p) => status(p) === 'maybe').length, kks });
+    });
+
+    // every availability / custom entry counts as one bhakt line (availability entries by their quantity when available)
+    const all = [...av.map((r) => ({ s: status(r), n: q(r) || 1, from: r.timeFrom, to: r.timeTo })), ...ent.map((p) => ({ s: status(p), n: 1, from: p.timeFrom, to: p.timeTo }))];
+    const slots = [];
+    const given = all.filter((x) => x.s === 'available' && toMin(x.from) !== null && toMin(x.to) !== null && toMin(x.to) > toMin(x.from));
+    if (given.length) {
+      const start = Math.floor(Math.min(...given.map((x) => toMin(x.from))) / 60) * 60;
+      const end = Math.ceil(Math.max(...given.map((x) => toMin(x.to))) / 60) * 60;
+      for (let m = start; m < end; m += 60) {
+        const people = given.filter((x) => toMin(x.from) < m + 60 && toMin(x.to) > m).reduce((s, x) => s + x.n, 0);
+        slots.push({ label: `${hh(m)} – ${hh(m + 60)}`, people });
+      }
+    }
+    return {
+      event, bus: sum(of('bus').filter(yes), q), car: sum(of('car').filter(yes), q), cars: sum(of('car').filter(yes), (r) => Math.max(0, Seva.num(r.carCount))), seats: sum(of('car').filter(yes), (r) => Math.max(0, Seva.num(r.seats))),
+      serving: servingCount, preparing: sum(of('preparation').filter(yes), q), servingTime: timeRange(serving), target, remaining: target === null ? null : Math.max(0, target - servingCount),
+      rows, totalAvailable: sum(all.filter((x) => x.s === 'available'), (x) => x.n), totalNo: all.filter((x) => x.s === 'not-available').length, totalMaybe: all.filter((x) => x.s === 'maybe').length, slots,
+    };
+  }
+
+  const ui = { event: '' };
+  const fmt = (n) => Utils.formatNumber(n, I18n.locale());
+  const statCard = (key, value, label) => el('div', { class: 'card stat', dataset: { stat: key } }, [el('div', { class: 'stat__body' }, [el('span', { class: 'stat__value', text: String(value) }), el('span', { class: 'stat__label', text: label })])]);
+
+  function render(container) {
+    const host = el('div', { class: 'sv-host', dataset: { kind: 'seva-report' } });
+    container.append(host);
+    const params = Navigation.params();
+    if (params.event) ui.event = params.event;
+
+    function exportNow(r) {
+      const rows = [[t('rp.event'), r.event.name], [t('rp.bus'), r.bus], [t('rp.car'), r.car], [t('rp.cars'), r.cars], [t('rp.seats'), r.seats], [t('rp.serving'), r.serving], [t('rp.preparing'), r.preparing], [t('rp.time'), r.servingTime],
+        [t('rp.target'), r.target === null ? '' : r.target], [t('rp.remaining'), r.remaining === null ? '' : r.remaining], [t('rp.totAvail'), r.totalAvailable], [t('rp.totNo'), r.totalNo], [t('rp.totMaybe'), r.totalMaybe]];
+      ExcelIO.downloadSheets([
+        { name: t('nav.seva-report').slice(0, 30), rows },
+        { name: t('rp.sevaWise').slice(0, 30), rows: [[t('rp.col.seva'), t('rp.col.count'), t('rp.col.kk'), t('rp.col.available'), t('rp.col.no'), t('rp.col.maybe')], ...r.rows.map((x) => [x.label, x.count, x.kks.join(', '), x.available, x.no, x.maybe])] },
+        { name: t('rp.timeWise').slice(0, 30), rows: [[t('rp.col.slot'), t('rp.col.people')], ...r.slots.map((s) => [s.label, s.people])] },
+      ], `seva-report-${(r.event.code || r.event.name || 'event').toString().replace(/\W+/g, '-')}`);
+    }
+
+    function draw() {
+      const evs = Seva.events();
+      if (!evs.length) { host.replaceChildren(el('section', { class: 'card empty-state', dataset: { empty: 'no-events' } }, [el('span', { class: 'empty-state__icon' }, [icon('calendar-days')]), el('strong', { text: t('rp.none') }), el('p', { text: t('rp.noneText') }), el('a', { class: 'btn btn--primary', href: '#/events', text: t('mt.goEvents') })])); Utils.renderIcons(); return; }
+      if (!evs.some((e) => e.id === ui.event)) ui.event = evs[0].id;
+      const r = build(ui.event);
+      const sel = el('select', { class: 'input', id: 'rp-event', 'aria-label': t('rp.event') }, evs.map((e) => el('option', { value: e.id, text: `${e.name} · ${e.date}` })));
+      sel.value = ui.event;
+      sel.addEventListener('change', () => { ui.event = sel.value; draw(); });
+      const targetIn = el('input', { class: 'input', id: 'rp-target', type: 'number', min: '0', max: '5000', placeholder: t('rp.targetHint'), value: r.target === null ? '' : String(r.target), 'aria-label': t('rp.target') });
+      const saveTarget = () => {
+        const raw = targetIn.value.trim();
+        DataService.update('events', ui.event, { bhojanTarget: raw === '' ? '' : Math.max(0, Math.round(Number(raw))) });
+        Utils.toast(t('rp.targetSaved'), 'success');
+      };
+      const section = (title, children) => el('section', { class: 'card sv-block' }, [el('h3', { text: title }), ...children]);
+      const grid = (cards) => el('div', { class: 'grid vs-stats sv-stats' }, cards.map(([k, v, l]) => statCard(k, v, l)));
+      const th = (x) => el('th', { scope: 'col', text: x });
+      const sevaTable = r.rows.length ? el('div', { class: 'dt-wrap' }, [el('table', { class: 'dt sv-table', dataset: { view: 'seva-wise' } }, [
+        el('thead', {}, [el('tr', {}, ['rp.col.seva', 'rp.col.count', 'rp.col.kk', 'rp.col.available', 'rp.col.no', 'rp.col.maybe'].map((k) => th(t(k))))]),
+        el('tbody', {}, r.rows.map((x) => el('tr', { dataset: { seva: x.key, kind: x.kind } }, [
+          el('td', { dataset: { label: t('rp.col.seva') } }, [el('strong', { text: x.label }), x.kind === 'custom' ? el('small', { class: 'muted', text: ` · ${t('rp.custom')}` }) : null].filter(Boolean)),
+          el('td', { dataset: { label: t('rp.col.count') }, text: fmt(x.count) }), el('td', { dataset: { label: t('rp.col.kk') }, text: x.kks.join(', ') || '—' }),
+          el('td', { dataset: { label: t('rp.col.available') }, text: fmt(x.available) }), el('td', { dataset: { label: t('rp.col.no') }, text: fmt(x.no) }), el('td', { dataset: { label: t('rp.col.maybe') }, text: fmt(x.maybe) }),
+        ]))),
+      ])]) : el('p', { class: 'muted', dataset: { empty: 'none' }, text: t('rp.none2') });
+      const slotTable = r.slots.length ? el('div', { class: 'dt-wrap' }, [el('table', { class: 'dt sv-table', dataset: { view: 'time-wise' } }, [
+        el('thead', {}, [el('tr', {}, [th(t('rp.col.slot')), th(t('rp.col.people'))])]),
+        el('tbody', {}, r.slots.map((s) => el('tr', {}, [el('td', { dataset: { label: t('rp.col.slot') }, text: s.label }), el('td', { dataset: { label: t('rp.col.people') }, text: fmt(s.people) })]))),
+      ])]) : el('p', { class: 'muted', text: t('rp.noSlots') });
+
+      host.replaceChildren(
+        el('section', { class: 'card bd-filters sv-toolbar' }, [
+          el('div', { class: 'sb-filters__grid' }, [el('label', { class: 'filter-field' }, [el('span', { text: t('rp.event') }), sel])]),
+          el('div', { class: 'fmp-toolbar__actions sv-actions' }, [el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'export' }, onclick: () => exportNow(r) }, [icon('download'), t('rp.export')])]),
+        ]),
+        el('p', { class: 'muted', text: t('rp.note') }),
+        section(t('rp.transport'), [grid([['bus', fmt(r.bus), 'rp.bus'], ['car', fmt(r.car), 'rp.car'], ['cars', fmt(r.cars), 'rp.cars'], ['seats', fmt(r.seats), 'rp.seats']].map(([k, v, l]) => [k, v, t(l)]))]),
+        section(t('rp.bhojan'), [
+          grid([['serving', fmt(r.serving), 'rp.serving'], ['preparing', fmt(r.preparing), 'rp.preparing'], ['servingTime', r.servingTime || t('rp.noTime'), 'rp.time'], ['target', r.target === null ? t('rp.noTarget') : fmt(r.target), 'rp.target'], ['remaining', r.remaining === null ? '—' : fmt(r.remaining), 'rp.remaining']].map(([k, v, l]) => [k, v, t(l)])),
+          el('div', { class: 'rp-target' }, [targetIn, el('button', { class: 'btn btn--primary btn--sm', type: 'button', dataset: { action: 'set-target' }, onclick: saveTarget }, [icon('target'), t('rp.setTarget')])]),
+        ]),
+        section(t('rp.sevaWise'), [sevaTable]),
+        section(t('rp.avail'), [grid([['totAvail', fmt(r.totalAvailable), 'rp.totAvail'], ['totNo', fmt(r.totalNo), 'rp.totNo'], ['totMaybe', fmt(r.totalMaybe), 'rp.totMaybe']].map(([k, v, l]) => [k, v, t(l)])), el('h4', { text: t('rp.timeWise') }), slotTable]),
+      );
+      Utils.renderIcons();
+    }
+    draw();
+    const off = DataService.subscribe((change) => { if (!host.isConnected) { off(); return; } if (change && change.type === 'preference') return; if (host.contains(document.activeElement) && document.activeElement.id === 'rp-target') return; draw(); });
+    return () => off();
+  }
+
+  SabhaConnect.SevaReport = { render, build };
+})(window);
+
+/**
+ * SABHA CONNECT — mithai.js
+ * MITHAI SEVA: sales of mithai at special sabhas. Data layer, calculations and translations (pages: mithai-page.js).
+ *
+ *   mithaiItems   master list   { name, unit 'kg'|'gram'|'box'|'piece', price, description, image, active, priceUpdatedAt }
+ *   mithaiTeam    karyakartas who take orders   { karyakartaId }
+ *   mithaiSales   one order per bhakt   { orderNo, eventId, bhaktId, karyakartaId, orderDate,
+ *                   items[{ itemId, name, unit, qty, rate, total }], total, status, paymentStatus, received,
+ *                   paymentDate, paymentRemarks, remarks, addedBy }
+ *
+ * Every line keeps the name, unit and rate it was sold at, so changing a price later never changes an old order.
+ */
+(function (global) {
+  'use strict';
+
+  const SabhaConnect = (global.SabhaConnect = global.SabhaConnect || {});
+  const { Utils, I18n, DataService } = SabhaConnect;
+
+  const UNITS = Object.freeze(['kg', 'gram', 'box', 'piece']);
+  const STATUS = Object.freeze(['new', 'confirmed', 'preparing', 'ready', 'delivered', 'cancelled']);
+  const PAYMENT = Object.freeze(['pending', 'partial', 'paid']);
+
+  I18n.extend({
+    en: {
+      'group.mithai': 'Mithai Seva', 'nav.mithai': 'Mithai Seva',
+      'nav.mithai-orders': 'Mithai Orders', 'desc.mithai-orders': 'Take, track and deliver mithai orders for a special sabha.',
+      'nav.mithai-items': 'Mithai Items', 'desc.mithai-items': 'Mithai names, units and prices (admin).',
+      'nav.mithai-team': 'Mithai Team', 'desc.mithai-team': 'Karyakartas who take mithai orders (admin).',
+      'nav.mithai-dashboard': 'Mithai Sales', 'desc.mithai-dashboard': 'Sales, payments and delivery at a glance (admin).',
+      'mt.unit.kg': 'Kg', 'mt.unit.gram': 'Gram', 'mt.unit.box': 'Box', 'mt.unit.piece': 'Piece',
+      'mt.st.new': 'New order', 'mt.st.confirmed': 'Confirmed', 'mt.st.preparing': 'Preparing', 'mt.st.ready': 'Ready for delivery', 'mt.st.delivered': 'Delivered', 'mt.st.cancelled': 'Cancelled',
+      'mt.pay.pending': 'Pending', 'mt.pay.partial': 'Partially paid', 'mt.pay.paid': 'Paid',
+      'mt.all': 'All', 'mt.event': 'Event', 'mt.search': 'Search order, bhakt, mobile', 'mt.status': 'Delivery status', 'mt.payment': 'Payment', 'mt.karyakarta': 'Karyakarta', 'mt.item': 'Mithai',
+      'mt.from': 'From date', 'mt.to': 'To date', 'mt.allEvents': 'All events', 'mt.export': 'Export to Excel', 'mt.clear': 'Clear filters',
+      'mt.stat.total': 'Total orders', 'mt.stat.pending': 'Pending orders', 'mt.stat.preparing': 'Preparing', 'mt.stat.ready': 'Ready for delivery', 'mt.stat.delivered': 'Delivered orders', 'mt.stat.cancelled': 'Cancelled orders', 'mt.stat.payPending': 'Payment pending orders',
+      'mt.col.order': 'Order ID', 'mt.col.date': 'Date', 'mt.col.event': 'Event', 'mt.col.bhakt': 'Bhakt', 'mt.col.mobile': 'Mobile', 'mt.col.karyakarta': 'Karyakarta', 'mt.col.items': 'Items', 'mt.col.total': 'Total', 'mt.col.received': 'Received', 'mt.col.balance': 'Balance', 'mt.col.status': 'Delivery', 'mt.col.payment': 'Payment', 'mt.col.actions': 'Actions',
+      'mt.new': 'New order', 'mt.edit': 'Edit order', 'mt.delete': 'Delete', 'mt.pay': 'Payment', 'mt.view': 'View',
+      'mt.empty': 'No mithai orders yet.', 'mt.emptyMatch': 'No orders match these filters.', 'mt.noEvents': 'Create a special sabha first', 'mt.noEventsText': 'Every order belongs to one event.', 'mt.goEvents': 'Go to Events',
+      'mt.noTeam': 'You are not assigned to Mithai Seva yet. Ask the admin.', 'mt.noItems': 'No active mithai item. The admin must add items first.',
+      'mt.f.bhakt': 'Bhakt', 'mt.f.chooseBhakt': 'Search existing bhakt', 'mt.f.changeBhakt': 'Change bhakt', 'mt.f.mobile': 'Mobile', 'mt.f.takenBy': 'Order taking karyakarta', 'mt.f.remarks': 'Remarks',
+      'mt.f.lines': 'Mithai items', 'mt.f.addLine': 'Add item', 'mt.f.removeLine': 'Remove item', 'mt.f.itemPick': 'Choose mithai', 'mt.f.qty': 'Quantity', 'mt.f.unit': 'Unit', 'mt.f.rate': 'Price per unit', 'mt.f.lineTotal': 'Total', 'mt.f.grand': 'Grand total',
+      'mt.f.orderDate': 'Order date', 'mt.f.payStatus': 'Payment status', 'mt.f.received': 'Amount received', 'mt.f.payDate': 'Payment date', 'mt.f.payRemarks': 'Payment remarks', 'mt.f.delivery': 'Delivery status', 'mt.f.balance': 'Balance',
+      'mt.err.event': 'Choose the event', 'mt.err.bhakt': 'Choose the bhakt', 'mt.err.kk': 'Choose the order taking karyakarta', 'mt.err.lines': 'Add at least one mithai item with a quantity', 'mt.err.line': 'Every item needs a mithai and a quantity above zero',
+      'mt.err.dupItem': 'The same mithai is added twice. Combine them into one line.', 'mt.err.received': 'Enter the amount received', 'mt.err.receivedMax': 'Amount received cannot be more than the total', 'mt.err.partial': 'For partly paid, enter an amount above zero and below the total',
+      'mt.err.notMine': '{name} is not one of your bhaktas.', 'mt.err.notTeam': 'You are not assigned to Mithai Seva.',
+      'mt.toast.saved': 'Order saved', 'mt.toast.deleted': 'Order deleted', 'mt.toast.status': 'Status updated',
+      'mt.title.new': 'New mithai order', 'mt.title.edit': 'Edit order {no}', 'mt.title.pay': 'Payment of {no}', 'mt.del.title': 'Delete this order?', 'mt.del.msg': 'Order {no} will be removed for good.',
+      'mt.detail.title': 'Order {no}', 'mt.rateNote': 'The price is kept as it was when the order was taken.',
+      'mt.itm.add': 'Add mithai', 'mt.itm.edit': 'Edit mithai', 'mt.itm.name': 'Mithai name', 'mt.itm.image': 'Image (optional)', 'mt.itm.unit': 'Unit', 'mt.itm.price': 'Price per unit', 'mt.itm.desc': 'Description', 'mt.itm.status': 'Status', 'mt.itm.active': 'Active', 'mt.itm.inactive': 'Inactive',
+      'mt.itm.activate': 'Activate', 'mt.itm.deactivate': 'Deactivate', 'mt.itm.empty': 'No mithai item yet. Add the first one.', 'mt.itm.err.name': 'Enter the mithai name', 'mt.itm.err.dupe': 'This mithai already exists', 'mt.itm.err.price': 'Enter a price of zero or more',
+      'mt.itm.delTitle': 'Delete this mithai?', 'mt.itm.delMsg': '"{name}" will be removed.', 'mt.itm.inUse': 'Already used in orders, so it can only be made inactive. Old orders keep their price.', 'mt.itm.priceNote': 'Changing the price affects new orders only.', 'mt.itm.removeImage': 'Remove image', 'mt.itm.usedIn': '{n} orders',
+      'mt.team.title': 'Karyakartas for Mithai Seva', 'mt.team.text': 'Assigned karyakartas can search their bhaktas, take orders, and update payment and delivery of their own orders.', 'mt.team.add': 'Assign karyakartas', 'mt.team.pick': 'Choose karyakartas', 'mt.team.none': 'No karyakarta assigned yet.', 'mt.team.remove': 'Remove', 'mt.team.noMore': 'All active karyakartas are already assigned.', 'mt.team.orders': '{n} orders', 'mt.team.removeMsg': '{name} will no longer be able to take new mithai orders. Existing orders stay.',
+      'md.card.orders': 'Total orders', 'md.card.qty': 'Total mithai quantity', 'md.card.sales': 'Total sales amount', 'md.card.received': 'Total amount received', 'md.card.payPending': 'Total payment pending', 'md.card.delPending': 'Total delivery pending', 'md.card.delivered': 'Total delivered orders',
+      'md.items.title': 'Item-wise sales', 'md.col.name': 'Mithai name', 'md.col.qty': 'Quantity', 'md.col.rate': 'Rate', 'md.col.amount': 'Total amount', 'md.none': 'No sales for these filters.', 'md.note': 'Cancelled orders are not counted in sales.', 'md.sheet.summary': 'Summary', 'md.sheet.items': 'Item-wise', 'md.sheet.orders': 'Orders', 'md.grand': 'Total',
+      'mt.pm.empty': '—', 'mt.menuTeamNote': 'Only assigned karyakartas can take orders.',
+      'au.mod.mithaiItems': 'Mithai item', 'au.mod.mithaiTeam': 'Mithai team', 'au.mod.mithaiSales': 'Mithai order',
+    },
+    gu: {
+      'group.mithai': 'મીઠાઈ સેવા', 'nav.mithai': 'મીઠાઈ સેવા',
+      'nav.mithai-orders': 'મીઠાઈ ઓર્ડર', 'desc.mithai-orders': 'વિશેષ સભા માટે મીઠાઈ ઓર્ડર લો, ટ્રૅક કરો અને પહોંચાડો.',
+      'nav.mithai-items': 'મીઠાઈની યાદી', 'desc.mithai-items': 'મીઠાઈના નામ, એકમ અને ભાવ (એડમિન).',
+      'nav.mithai-team': 'મીઠાઈ ટીમ', 'desc.mithai-team': 'મીઠાઈ ઓર્ડર લેનાર કાર્યકર્તાઓ (એડમિન).',
+      'nav.mithai-dashboard': 'મીઠાઈ વેચાણ', 'desc.mithai-dashboard': 'વેચાણ, ચુકવણી અને ડિલિવરી એક નજરે (એડમિન).',
+      'mt.unit.kg': 'કિલો', 'mt.unit.gram': 'ગ્રામ', 'mt.unit.box': 'બોક્સ', 'mt.unit.piece': 'નંગ',
+      'mt.st.new': 'નવો ઓર્ડર', 'mt.st.confirmed': 'કન્ફર્મ', 'mt.st.preparing': 'તૈયાર થાય છે', 'mt.st.ready': 'ડિલિવરી માટે તૈયાર', 'mt.st.delivered': 'ડિલિવર થયો', 'mt.st.cancelled': 'રદ',
+      'mt.pay.pending': 'બાકી', 'mt.pay.partial': 'અડધી ચુકવણી', 'mt.pay.paid': 'ચૂકવેલ',
+      'mt.all': 'બધા', 'mt.event': 'કાર્યક્રમ', 'mt.search': 'ઓર્ડર, ભક્ત, મોબાઇલ શોધો', 'mt.status': 'ડિલિવરી સ્થિતિ', 'mt.payment': 'ચુકવણી', 'mt.karyakarta': 'કાર્યકર્તા', 'mt.item': 'મીઠાઈ',
+      'mt.from': 'તારીખથી', 'mt.to': 'તારીખ સુધી', 'mt.allEvents': 'બધા કાર્યક્રમ', 'mt.export': 'Excel માં ડાઉનલોડ', 'mt.clear': 'ફિલ્ટર સાફ કરો',
+      'mt.stat.total': 'કુલ ઓર્ડર', 'mt.stat.pending': 'બાકી ઓર્ડર', 'mt.stat.preparing': 'તૈયાર થાય છે', 'mt.stat.ready': 'ડિલિવરી માટે તૈયાર', 'mt.stat.delivered': 'ડિલિવર થયેલા', 'mt.stat.cancelled': 'રદ થયેલા', 'mt.stat.payPending': 'ચુકવણી બાકી ઓર્ડર',
+      'mt.col.order': 'ઓર્ડર ID', 'mt.col.date': 'તારીખ', 'mt.col.event': 'કાર્યક્રમ', 'mt.col.bhakt': 'ભક્ત', 'mt.col.mobile': 'મોબાઇલ', 'mt.col.karyakarta': 'કાર્યકર્તા', 'mt.col.items': 'મીઠાઈ', 'mt.col.total': 'કુલ', 'mt.col.received': 'મળેલા', 'mt.col.balance': 'બાકી રકમ', 'mt.col.status': 'ડિલિવરી', 'mt.col.payment': 'ચુકવણી', 'mt.col.actions': 'ક્રિયા',
+      'mt.new': 'નવો ઓર્ડર', 'mt.edit': 'ઓર્ડર બદલો', 'mt.delete': 'કાઢી નાખો', 'mt.pay': 'ચુકવણી', 'mt.view': 'જુઓ',
+      'mt.empty': 'હજી કોઈ મીઠાઈ ઓર્ડર નથી.', 'mt.emptyMatch': 'આ ફિલ્ટર સાથે કોઈ ઓર્ડર નથી.', 'mt.noEvents': 'પહેલા વિશેષ સભા બનાવો', 'mt.noEventsText': 'દરેક ઓર્ડર એક કાર્યક્રમ સાથે જોડાય છે.', 'mt.goEvents': 'કાર્યક્રમો પર જાઓ',
+      'mt.noTeam': 'તમે હજી મીઠાઈ સેવામાં નિમાયા નથી. એડમિનને કહો.', 'mt.noItems': 'કોઈ સક્રિય મીઠાઈ નથી. પહેલા એડમિને મીઠાઈ ઉમેરવી પડશે.',
+      'mt.f.bhakt': 'ભક્ત', 'mt.f.chooseBhakt': 'હાલના ભક્તને શોધો', 'mt.f.changeBhakt': 'ભક્ત બદલો', 'mt.f.mobile': 'મોબાઇલ', 'mt.f.takenBy': 'ઓર્ડર લેનાર કાર્યકર્તા', 'mt.f.remarks': 'રિમાર્ક',
+      'mt.f.lines': 'મીઠાઈ', 'mt.f.addLine': 'મીઠાઈ ઉમેરો', 'mt.f.removeLine': 'કાઢો', 'mt.f.itemPick': 'મીઠાઈ પસંદ કરો', 'mt.f.qty': 'જથ્થો', 'mt.f.unit': 'એકમ', 'mt.f.rate': 'એકમ દીઠ ભાવ', 'mt.f.lineTotal': 'કુલ', 'mt.f.grand': 'કુલ રકમ',
+      'mt.f.orderDate': 'ઓર્ડર તારીખ', 'mt.f.payStatus': 'ચુકવણી સ્થિતિ', 'mt.f.received': 'મળેલી રકમ', 'mt.f.payDate': 'ચુકવણી તારીખ', 'mt.f.payRemarks': 'ચુકવણી રિમાર્ક', 'mt.f.delivery': 'ડિલિવરી સ્થિતિ', 'mt.f.balance': 'બાકી',
+      'mt.err.event': 'કાર્યક્રમ પસંદ કરો', 'mt.err.bhakt': 'ભક્ત પસંદ કરો', 'mt.err.kk': 'ઓર્ડર લેનાર કાર્યકર્તા પસંદ કરો', 'mt.err.lines': 'ઓછામાં ઓછી એક મીઠાઈ જથ્થા સાથે ઉમેરો', 'mt.err.line': 'દરેક લાઇનમાં મીઠાઈ અને શૂન્યથી વધુ જથ્થો જોઈએ',
+      'mt.err.dupItem': 'એક જ મીઠાઈ બે વાર ઉમેરાઈ છે. એક લાઇનમાં ભેગી કરો.', 'mt.err.received': 'મળેલી રકમ લખો', 'mt.err.receivedMax': 'મળેલી રકમ કુલ કરતાં વધુ ન હોઈ શકે', 'mt.err.partial': 'અડધી ચુકવણી માટે શૂન્યથી વધુ અને કુલ કરતાં ઓછી રકમ લખો',
+      'mt.err.notMine': '{name} તમારા ભક્તોમાં નથી.', 'mt.err.notTeam': 'તમે મીઠાઈ સેવામાં નિમાયા નથી.',
+      'mt.toast.saved': 'ઓર્ડર સેવ થયો', 'mt.toast.deleted': 'ઓર્ડર કાઢી નાખ્યો', 'mt.toast.status': 'સ્થિતિ બદલાઈ',
+      'mt.title.new': 'નવો મીઠાઈ ઓર્ડર', 'mt.title.edit': 'ઓર્ડર {no} બદલો', 'mt.title.pay': '{no} ની ચુકવણી', 'mt.del.title': 'આ ઓર્ડર કાઢી નાખવો?', 'mt.del.msg': 'ઓર્ડર {no} કાયમ માટે કાઢી નંખાશે.',
+      'mt.detail.title': 'ઓર્ડર {no}', 'mt.rateNote': 'ભાવ ઓર્ડર લીધા સમયનો જ રહે છે.',
+      'mt.itm.add': 'મીઠાઈ ઉમેરો', 'mt.itm.edit': 'મીઠાઈ બદલો', 'mt.itm.name': 'મીઠાઈનું નામ', 'mt.itm.image': 'ફોટો (વૈકલ્પિક)', 'mt.itm.unit': 'એકમ', 'mt.itm.price': 'એકમ દીઠ ભાવ', 'mt.itm.desc': 'વર્ણન', 'mt.itm.status': 'સ્થિતિ', 'mt.itm.active': 'સક્રિય', 'mt.itm.inactive': 'નિષ્ક્રિય',
+      'mt.itm.activate': 'સક્રિય કરો', 'mt.itm.deactivate': 'નિષ્ક્રિય કરો', 'mt.itm.empty': 'હજી કોઈ મીઠાઈ નથી. પહેલી ઉમેરો.', 'mt.itm.err.name': 'મીઠાઈનું નામ લખો', 'mt.itm.err.dupe': 'આ મીઠાઈ પહેલેથી છે', 'mt.itm.err.price': 'શૂન્ય કે વધુ ભાવ લખો',
+      'mt.itm.delTitle': 'આ મીઠાઈ કાઢી નાખવી?', 'mt.itm.delMsg': '"{name}" કાઢી નંખાશે.', 'mt.itm.inUse': 'ઓર્ડરમાં વપરાઈ ચૂકી છે, તેથી ફક્ત નિષ્ક્રિય કરી શકાય. જૂના ઓર્ડર પોતાનો ભાવ જાળવે છે.', 'mt.itm.priceNote': 'ભાવ બદલવાથી ફક્ત નવા ઓર્ડરને અસર થાય.', 'mt.itm.removeImage': 'ફોટો કાઢો', 'mt.itm.usedIn': '{n} ઓર્ડર',
+      'mt.team.title': 'મીઠાઈ સેવાના કાર્યકર્તાઓ', 'mt.team.text': 'નિમાયેલા કાર્યકર્તા પોતાના ભક્તો શોધી, ઓર્ડર લઈ શકે અને પોતાના ઓર્ડરની ચુકવણી તથા ડિલિવરી અપડેટ કરી શકે.', 'mt.team.add': 'કાર્યકર્તા નીમો', 'mt.team.pick': 'કાર્યકર્તા પસંદ કરો', 'mt.team.none': 'હજી કોઈ કાર્યકર્તા નીમાયા નથી.', 'mt.team.remove': 'કાઢો', 'mt.team.noMore': 'બધા સક્રિય કાર્યકર્તા નીમાયેલા છે.', 'mt.team.orders': '{n} ઓર્ડર', 'mt.team.removeMsg': '{name} હવે નવા મીઠાઈ ઓર્ડર લઈ શકશે નહીં. જૂના ઓર્ડર રહેશે.',
+      'md.card.orders': 'કુલ ઓર્ડર', 'md.card.qty': 'કુલ મીઠાઈ જથ્થો', 'md.card.sales': 'કુલ વેચાણ રકમ', 'md.card.received': 'કુલ મળેલી રકમ', 'md.card.payPending': 'કુલ ચુકવણી બાકી', 'md.card.delPending': 'કુલ ડિલિવરી બાકી', 'md.card.delivered': 'કુલ ડિલિવર ઓર્ડર',
+      'md.items.title': 'મીઠાઈ મુજબ વેચાણ', 'md.col.name': 'મીઠાઈ', 'md.col.qty': 'જથ્થો', 'md.col.rate': 'ભાવ', 'md.col.amount': 'કુલ રકમ', 'md.none': 'આ ફિલ્ટર માટે વેચાણ નથી.', 'md.note': 'રદ થયેલા ઓર્ડર વેચાણમાં ગણાતા નથી.', 'md.sheet.summary': 'સારાંશ', 'md.sheet.items': 'મીઠાઈ મુજબ', 'md.sheet.orders': 'ઓર્ડર', 'md.grand': 'કુલ',
+      'mt.pm.empty': '—', 'mt.menuTeamNote': 'ફક્ત નિમાયેલા કાર્યકર્તા ઓર્ડર લઈ શકે.',
+      'au.mod.mithaiItems': 'મીઠાઈ', 'au.mod.mithaiTeam': 'મીઠાઈ ટીમ', 'au.mod.mithaiSales': 'મીઠાઈ ઓર્ડર',
+    },
+  });
+
+  const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+
+  const items = () => DataService.list('mithaiItems').sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const activeItems = () => items().filter((i) => i.active !== false);
+  const item = (id) => DataService.get('mithaiItems', id);
+  const team = () => DataService.list('mithaiTeam');
+  const isMember = (kkId) => Boolean(kkId) && team().some((m) => m.karyakartaId === kkId);
+  const orders = () => DataService.list('mithaiSales');
+
+  /** Next order id: MO-0001, MO-0002 ... (one more than the biggest number in use). */
+  function nextOrderNo() {
+    let max = 0;
+    orders().forEach((o) => { const m = /(\d+)$/.exec(String(o.orderNo || '')); if (m) max = Math.max(max, Number(m[1])); });
+    return `MO-${String(max + 1).padStart(4, '0')}`;
+  }
+
+  const lineTotal = (qty, rate) => round2(num(qty) * num(rate));
+  const grandTotal = (lines) => round2((lines || []).reduce((sum, l) => sum + lineTotal(l.qty, l.rate), 0));
+  const totalOf = (o) => (o && Number.isFinite(Number(o.total)) ? Number(o.total) : grandTotal(o && o.items));
+  const receivedOf = (o) => round2(num(o && o.received));
+  const balanceOf = (o) => (o && o.status === 'cancelled' ? 0 : round2(Math.max(0, totalOf(o) - receivedOf(o))));
+
+  /**
+   * Check payment fields against the total. Returns { error } or { paymentStatus, received, paymentDate, paymentRemarks }.
+   * Paid → everything received; Pending → nothing received.
+   */
+  function paymentOf(values, total) {
+    const status = PAYMENT.includes(values.paymentStatus) ? values.paymentStatus : 'pending';
+    const remarks = String(values.paymentRemarks || '').trim();
+    if (status === 'pending') return { paymentStatus: 'pending', received: 0, paymentDate: '', paymentRemarks: remarks };
+    let received = status === 'paid' && (values.received === '' || values.received === undefined) ? total : num(values.received);
+    if (status === 'paid') received = total;
+    else {
+      if (values.received === '' || values.received === undefined) return { error: 'mt.err.received' };
+      if (received <= 0 || received >= total) return { error: 'mt.err.partial' };
+    }
+    if (received > total) return { error: 'mt.err.receivedMax' };
+    return { paymentStatus: status, received: round2(received), paymentDate: values.paymentDate || Utils.todayISO(), paymentRemarks: remarks };
+  }
+
+  /** Orders after filters: { eventId, from, to, itemId, kkId, payment, status, q }. */
+  function filter(list, f = {}) {
+    const q = String(f.q || '').trim().toLowerCase();
+    return list.filter((o) => {
+      if (f.eventId && o.eventId !== f.eventId) return false;
+      if (f.from && String(o.orderDate || '') < f.from) return false;
+      if (f.to && String(o.orderDate || '') > f.to) return false;
+      if (f.itemId && !(o.items || []).some((l) => l.itemId === f.itemId)) return false;
+      if (f.kkId && o.karyakartaId !== f.kkId) return false;
+      if (f.payment && (o.paymentStatus || 'pending') !== f.payment) return false;
+      if (f.status && o.status !== f.status) return false;
+      if (q) {
+        const b = bhaktOf(o.bhaktId) || {};
+        const hay = [o.orderNo, b.name, b.mobile, b.code].map((x) => String(x || '').toLowerCase());
+        if (!hay.some((x) => x.includes(q))) return false;
+      }
+      return true;
+    });
+  }
+
+  function counts(list) {
+    const c = { total: list.length, pending: 0, preparing: 0, ready: 0, delivered: 0, cancelled: 0, payPending: 0 };
+    list.forEach((o) => {
+      if (o.status === 'new' || o.status === 'confirmed') c.pending += 1;
+      if (o.status === 'preparing') c.preparing += 1;
+      if (o.status === 'ready') c.ready += 1;
+      if (o.status === 'delivered') c.delivered += 1;
+      if (o.status === 'cancelled') c.cancelled += 1;
+      else if ((o.paymentStatus || 'pending') !== 'paid') c.payPending += 1;
+    });
+    return c;
+  }
+
+  /** Money and delivery totals; cancelled orders are not sales. */
+  function summary(list) {
+    const live = list.filter((o) => o.status !== 'cancelled');
+    const qty = {};
+    live.forEach((o) => (o.items || []).forEach((l) => { qty[l.unit] = round2((qty[l.unit] || 0) + num(l.qty)); }));
+    return {
+      orders: list.length,
+      sales: round2(live.reduce((s, o) => s + totalOf(o), 0)),
+      received: round2(live.reduce((s, o) => s + receivedOf(o), 0)),
+      payPending: round2(live.reduce((s, o) => s + balanceOf(o), 0)),
+      deliveryPending: live.filter((o) => o.status !== 'delivered').length,
+      delivered: live.filter((o) => o.status === 'delivered').length,
+      qtyByUnit: qty,
+    };
+  }
+
+  /** Item-wise sales: one row per mithai, unit and rate (a price change gives a new row). */
+  function itemSales(list) {
+    const map = new Map();
+    list.filter((o) => o.status !== 'cancelled').forEach((o) => (o.items || []).forEach((l) => {
+      const key = `${l.itemId}|${l.unit}|${num(l.rate)}`;
+      const row = map.get(key) || { itemId: l.itemId, name: l.name, unit: l.unit, rate: num(l.rate), qty: 0, amount: 0 };
+      row.qty = round2(row.qty + num(l.qty));
+      row.amount = round2(row.amount + lineTotal(l.qty, l.rate));
+      map.set(key, row);
+    }));
+    return Array.from(map.values()).sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name));
+  }
+
+  const events = () => (SabhaConnect.Seva ? SabhaConnect.Seva.events() : []);
+  const eventName = (id) => (SabhaConnect.Seva ? SabhaConnect.Seva.eventName(id) : '');
+  const bhaktOf = (id) => DataService.get('bhakts', id);
+  const karyakartaName = (id) => (DataService.get('karyakartas', id) || {}).name || '';
+  const unitLabel = (u) => I18n.t(`mt.unit.${u}`);
+
+  /** The signed-in person: admin sees and does everything, a karyakarta only what is theirs. */
+  function me() {
+    const a = SabhaConnect.Access;
+    const level = a ? a.level() : 'admin';
+    const id = a && a.myKaryakartaId ? a.myKaryakartaId() : '';
+    return { level, id, admin: level === 'admin', viewer: level === 'viewer', karyakarta: level === 'karyakarta' };
+  }
+  const isMine = (o) => { const m = me(); return !m.karyakarta || (Boolean(m.id) && (o.karyakartaId === m.id || o.addedBy === m.id)); };
+
+  SabhaConnect.Mithai = {
+    UNITS, STATUS, PAYMENT, items, activeItems, item, team, isMember, orders, nextOrderNo, lineTotal, grandTotal, totalOf, receivedOf, balanceOf,
+    paymentOf, filter, counts, summary, itemSales, events, eventName, bhaktOf, karyakartaName, unitLabel, me, isMine, round2, num,
+  };
+})(window);
+
+/**
+ * SABHA CONNECT — mithai-page.js
+ * MITHAI SEVA pages: Orders (everyone), Items, Team and Sales dashboard (admin). Data and rules: mithai.js.
+ */
+(function (global) {
+  'use strict';
+
+  const SabhaConnect = (global.SabhaConnect = global.SabhaConnect || {});
+  const { Utils, I18n, DataService, Modal, Navigation, Mithai: M, ExcelIO } = SabhaConnect;
+  const { el, icon } = Utils;
+
+  const t = (key, vars) => I18n.t(key, vars);
+  const fmt = (n) => Utils.formatNumber(n, I18n.locale());
+  const money = (n) => `₹${fmt(M.round2(n))}`;
+  const qtyText = (qty, unit) => `${fmt(qty)} ${M.unitLabel(unit)}`;
+  const fmtDate = (iso) => (Utils.isISODate(iso) ? Utils.formatDate(iso, { day: 'numeric', month: 'short', year: 'numeric' }, I18n.locale()) : '—');
+  const dash = (v) => (v === undefined || v === null || v === '' ? '—' : v);
+  const badge = (text, tone) => el('span', { class: `badge badge--${tone}`, text });
+  const statTone = { new: 'info', confirmed: 'info', preparing: 'warning', ready: 'gold', delivered: 'success', cancelled: 'neutral' };
+  const payTone = { pending: 'danger', partial: 'warning', paid: 'success' };
+  const statCard = (key, value, label) => el('div', { class: 'card stat', dataset: { stat: key } }, [
+    el('div', { class: 'stat__body' }, [el('span', { class: 'stat__value', text: String(value) }), el('span', { class: 'stat__label', text: label })]),
+  ]);
+  const field = (label, control, extra = '') => el('label', { class: `filter-field mt-field ${extra}`.trim() }, [el('span', { text: label }), control]);
+  const select = (id, options, value, label) => {
+    const s = el('select', { class: 'input', id, 'aria-label': label || '' }, options.map((o) => el('option', { value: o.value, text: o.label })));
+    s.value = value || '';
+    return s;
+  };
+  const eventOptions = () => M.events().map((e) => ({ value: e.id, label: `${e.name} · ${fmtDate(e.date)}` }));
+  const linesText = (o) => (o.items || []).map((l) => `${l.name} ${qtyText(l.qty, l.unit)}`).join(', ');
+
+  const ui = {
+    orders: { eventId: '', q: '', status: '', payment: '', kkId: '', itemId: '', from: '', to: '' },
+    dash: { eventId: '', q: '', status: '', payment: '', kkId: '', itemId: '', from: '', to: '' },
+  };
+
+  /** Filter controls shared by the Orders page and the dashboard. */
+  function filterBar(state, redraw, opts = {}) {
+    const m = M.me();
+    const allOpt = { value: '', label: t('mt.all') };
+    const kkOptions = [allOpt, ...DataService.list('karyakartas').sort((a, b) => a.name.localeCompare(b.name)).map((k) => ({ value: k.id, label: k.name }))];
+    const controls = [
+      field(t('mt.event'), (() => { const s = select('mt-event', [{ value: '', label: t('mt.allEvents') }, ...eventOptions()], state.eventId, t('mt.event')); s.addEventListener('change', () => { state.eventId = s.value; redraw(); }); return s; })()),
+    ];
+    if (opts.search) {
+      const i = el('input', { class: 'input', id: 'mt-search', type: 'search', placeholder: t('mt.search'), value: state.q, 'aria-label': t('mt.search') });
+      i.addEventListener('input', Utils.debounce(() => { state.q = i.value; redraw(true); }, 250));
+      controls.push(field(t('mt.search'), i));
+    }
+    const bind = (id, label, options, key) => { const s = select(id, options, state[key], label); s.addEventListener('change', () => { state[key] = s.value; redraw(); }); controls.push(field(label, s)); };
+    bind('mt-status', t('mt.status'), [allOpt, ...M.STATUS.map((s) => ({ value: s, label: t(`mt.st.${s}`) }))], 'status');
+    bind('mt-payment', t('mt.payment'), [allOpt, ...M.PAYMENT.map((s) => ({ value: s, label: t(`mt.pay.${s}`) }))], 'payment');
+    if (!m.karyakarta) {
+      bind('mt-item', t('mt.item'), [allOpt, ...M.items().map((i) => ({ value: i.id, label: i.name }))], 'itemId');
+      bind('mt-kk', t('mt.karyakarta'), kkOptions, 'kkId');
+    }
+    [['mt-from', 'mt.from', 'from'], ['mt-to', 'mt.to', 'to']].forEach(([id, key, prop]) => {
+      const d = el('input', { class: 'input', id, type: 'date', value: state[prop], 'aria-label': t(key) });
+      d.addEventListener('change', () => { state[prop] = d.value; redraw(); });
+      controls.push(field(t(key), d));
+    });
+    return el('div', { class: 'sb-filters__grid' }, controls);
+  }
+
+  /* ---------- order rows for display and Excel ---------- */
+
+  function ordersRows(list) {
+    const head = [t('mt.col.order'), t('mt.col.date'), t('mt.col.event'), t('mt.col.bhakt'), t('mt.col.mobile'), t('mt.col.karyakarta'), t('mt.col.items'), t('mt.col.total'), t('mt.col.received'), t('mt.col.balance'), t('mt.col.status'), t('mt.col.payment'), t('mt.f.payDate'), t('mt.f.payRemarks'), t('mt.f.remarks')];
+    return [head].concat(list.map((o) => {
+      const b = M.bhaktOf(o.bhaktId) || {};
+      return [o.orderNo, o.orderDate || '', M.eventName(o.eventId), b.name || '', b.mobile || '', M.karyakartaName(o.karyakartaId), linesText(o), M.totalOf(o), M.receivedOf(o), M.balanceOf(o), t(`mt.st.${o.status}`), t(`mt.pay.${o.paymentStatus || 'pending'}`), o.paymentDate || '', o.paymentRemarks || '', o.remarks || ''];
+    }));
+  }
+  function lineRows(list) {
+    return [[t('mt.col.order'), t('mt.col.bhakt'), t('mt.f.itemPick'), t('mt.f.qty'), t('mt.f.unit'), t('mt.f.rate'), t('mt.f.lineTotal')]]
+      .concat(list.flatMap((o) => (o.items || []).map((l) => [o.orderNo, (M.bhaktOf(o.bhaktId) || {}).name || '', l.name, l.qty, M.unitLabel(l.unit), l.rate, M.lineTotal(l.qty, l.rate)])));
+  }
+
+  /* ---------- order entry ---------- */
+
+  function bhaktInfo(bhakt) {
+    if (!bhakt) return '';
+    return [bhakt.code, bhakt.mobile, [bhakt.village, bhakt.zone, bhakt.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+  }
+
+  function openOrder(existing) {
+    const m = M.me();
+    if (!M.events().length) { Utils.toast(t('mt.noEvents'), 'error'); return; }
+    if (!existing && !M.activeItems().length) { Utils.toast(t('mt.noItems'), 'error'); return; }
+    const state = {
+      bhakt: existing ? M.bhaktOf(existing.bhaktId) || null : null,
+      lines: existing ? existing.items.map((l) => ({ ...l })) : [{ itemId: '', qty: '', name: '', unit: '', rate: 0 }],
+    };
+    const original = existing ? new Map(existing.items.map((l) => [l.itemId, l])) : new Map();
+    const error = el('p', { class: 'form-error', role: 'alert', hidden: '' });
+    const showError = (key, vars) => { error.textContent = key ? t(key, vars) : ''; error.hidden = !key; };
+
+    const eventSel = select('mo-event', eventOptions(), existing ? existing.eventId : ui.orders.eventId || (eventOptions()[0] || {}).value, t('mt.event'));
+    const dateIn = el('input', { class: 'input', id: 'mo-date', type: 'date', value: existing ? existing.orderDate || '' : Utils.todayISO() });
+    const bhaktName = el('strong', { dataset: { role: 'bhakt-name' } });
+    const bhaktSub = el('small', { class: 'muted', dataset: { role: 'bhakt-sub' } });
+    const bhaktBtn = el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'mo-bhakt' } });
+    const kkPool = (M.team().length ? M.team().map((x) => x.karyakartaId) : DataService.list('karyakartas').filter((k) => k.status !== 'inactive').map((k) => k.id));
+    if (existing && existing.karyakartaId && !kkPool.includes(existing.karyakartaId)) kkPool.push(existing.karyakartaId);
+    const takenSel = select('mo-kk', m.karyakarta ? [{ value: m.id, label: M.karyakartaName(m.id) }] : [{ value: '', label: '—' }, ...kkPool.map((id) => ({ value: id, label: M.karyakartaName(id) })).filter((o) => o.label)], existing ? existing.karyakartaId : m.karyakarta ? m.id : '', t('mt.f.takenBy'));
+    if (m.karyakarta) takenSel.disabled = true;
+    const linesHost = el('div', { class: 'mt-lines', dataset: { role: 'lines' } });
+    const grandEl = el('strong', { class: 'mt-grand', dataset: { role: 'grand' } });
+    const statusSel = select('mo-status', M.STATUS.map((s) => ({ value: s, label: t(`mt.st.${s}`) })), existing ? existing.status : 'new', t('mt.f.delivery'));
+    const paySel = select('mo-pay', M.PAYMENT.map((s) => ({ value: s, label: t(`mt.pay.${s}`) })), existing ? existing.paymentStatus || 'pending' : 'pending', t('mt.f.payStatus'));
+    const receivedIn = el('input', { class: 'input', id: 'mo-received', type: 'number', min: '0', step: '0.5', value: existing && existing.received ? String(existing.received) : '' });
+    const payDateIn = el('input', { class: 'input', id: 'mo-paydate', type: 'date', value: existing ? existing.paymentDate || '' : '' });
+    const payRemIn = el('input', { class: 'input', id: 'mo-payrem', value: existing ? existing.paymentRemarks || '' : '' });
+    const remarksIn = el('textarea', { class: 'input', id: 'mo-remarks', rows: '2' });
+    remarksIn.value = existing ? existing.remarks || '' : '';
+    const balanceEl = el('strong', { dataset: { role: 'balance' } });
+    const payBox = el('div', { class: 'mt-paybox' }, [field(t('mt.f.received'), receivedIn), field(t('mt.f.payDate'), payDateIn), field(t('mt.f.payRemarks'), payRemIn, 'mt-wide')]);
+
+    const total = () => M.grandTotal(state.lines);
+    function syncPay(autofill) {
+      payBox.hidden = paySel.value === 'pending';
+      if (paySel.value === 'paid' && autofill) receivedIn.value = String(total());
+      const got = paySel.value === 'paid' ? total() : paySel.value === 'pending' ? 0 : M.num(receivedIn.value);
+      balanceEl.textContent = `${t('mt.f.balance')}: ${money(Math.max(0, total() - got))}`;
+    }
+    function updateTotals() {
+      grandEl.textContent = `${t('mt.f.grand')}: ${money(total())}`;
+      linesHost.querySelectorAll('[data-line]').forEach((row, i) => { const l = state.lines[i]; row.querySelector('[data-role=line-total]').textContent = money(M.lineTotal(l.qty, l.rate)); });
+      syncPay(paySel.value === 'paid');
+    }
+    function pickItem(l, id) {
+      const it = M.item(id);
+      const old = original.get(id);
+      if (!it) { Object.assign(l, { itemId: '', name: '', unit: '', rate: 0 }); return; }
+      if (old) Object.assign(l, { itemId: id, name: old.name, unit: old.unit, rate: old.rate }); // an old line keeps the price it was sold at
+      else Object.assign(l, { itemId: id, name: it.name, unit: it.unit, rate: it.price });
+    }
+    function drawLines() {
+      linesHost.replaceChildren(...state.lines.map((l, i) => {
+        const usable = M.items().filter((it) => it.active !== false || it.id === l.itemId);
+        const itemSel = el('select', { class: 'input', 'aria-label': t('mt.f.itemPick'), dataset: { role: 'line-item' } }, [el('option', { value: '', text: t('mt.f.itemPick') }), ...usable.map((it) => el('option', { value: it.id, text: it.name }))]);
+        itemSel.value = l.itemId || '';
+        const qty = el('input', { class: 'input', type: 'number', min: '0', step: '0.5', placeholder: t('mt.f.qty'), 'aria-label': t('mt.f.qty'), value: l.qty === '' || l.qty === undefined ? '' : String(l.qty), dataset: { role: 'line-qty' } });
+        const unitEl = el('span', { class: 'mt-line__unit', dataset: { role: 'line-unit' }, text: l.unit ? M.unitLabel(l.unit) : '—' });
+        const rateEl = el('span', { class: 'mt-line__rate', dataset: { role: 'line-rate' }, text: l.itemId ? money(l.rate) : '—' });
+        itemSel.addEventListener('change', () => { pickItem(l, itemSel.value); unitEl.textContent = l.unit ? M.unitLabel(l.unit) : '—'; rateEl.textContent = l.itemId ? money(l.rate) : '—'; updateTotals(); });
+        qty.addEventListener('input', () => { l.qty = qty.value; updateTotals(); });
+        return el('div', { class: 'mt-line', dataset: { line: String(i) } }, [
+          itemSel, qty, unitEl, rateEl, el('strong', { class: 'mt-line__total', dataset: { role: 'line-total' }, text: money(0) }),
+          el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t('mt.f.removeLine'), 'aria-label': t('mt.f.removeLine'), dataset: { action: 'mo-remove-line' }, onclick: () => { if (state.lines.length > 1) state.lines.splice(i, 1); else state.lines[0] = { itemId: '', qty: '', name: '', unit: '', rate: 0 }; drawLines(); } }, [icon('x')]),
+        ]);
+      }));
+      Utils.renderIcons();
+      updateTotals();
+    }
+    function drawBhakt() {
+      bhaktName.textContent = state.bhakt ? state.bhakt.name : '—';
+      bhaktSub.textContent = state.bhakt ? `${bhaktInfo(state.bhakt)}${state.bhakt.karyakartaId ? ` · ${M.karyakartaName(state.bhakt.karyakartaId)}` : ''}` : '';
+      bhaktBtn.replaceChildren(icon('search'), document.createTextNode(` ${state.bhakt ? t('mt.f.changeBhakt') : t('mt.f.chooseBhakt')}`));
+      Utils.renderIcons();
+    }
+    bhaktBtn.addEventListener('click', () => SabhaConnect.BhaktPicker.pick({
+      exclude: (kind, id) => {
+        if (kind !== 'bhakt') return '';
+        const b = M.bhaktOf(id);
+        if (m.karyakarta && b && b.karyakartaId !== m.id && b.followupKaryakartaId !== m.id) return t('mt.err.notMine', { name: b.name });
+        return '';
+      },
+      onPick: (row) => { state.bhakt = row.record; drawBhakt(); },
+    }));
+    paySel.addEventListener('change', () => syncPay(true));
+    receivedIn.addEventListener('input', () => syncPay(false));
+
+    const body = el('div', { class: 'mt-order', dataset: { view: 'order-form' } }, [
+      el('div', { class: 'mt-grid' }, [field(t('mt.event'), eventSel), field(t('mt.f.orderDate'), dateIn)]),
+      el('div', { class: 'mt-bhakt' }, [el('div', {}, [el('span', { class: 'muted', text: `${t('mt.f.bhakt')}: ` }), bhaktName, el('div', {}, [bhaktSub])]), bhaktBtn]),
+      field(t('mt.f.takenBy'), takenSel),
+      el('h4', { text: t('mt.f.lines') }),
+      linesHost,
+      el('div', { class: 'mt-lines__foot' }, [
+        el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'mo-add-line' }, onclick: () => { state.lines.push({ itemId: '', qty: '', name: '', unit: '', rate: 0 }); drawLines(); } }, [icon('plus'), t('mt.f.addLine')]),
+        grandEl,
+      ]),
+      el('p', { class: 'muted', text: t('mt.rateNote') }),
+      el('div', { class: 'mt-grid' }, [field(t('mt.f.delivery'), statusSel), field(t('mt.f.payStatus'), paySel)]),
+      payBox, el('div', {}, [balanceEl]),
+      field(t('mt.f.remarks'), remarksIn), error,
+    ]);
+    drawBhakt(); drawLines(); syncPay(false);
+
+    Modal.open({
+      title: existing ? t('mt.title.edit', { no: existing.orderNo }) : t('mt.title.new'), body, wide: true,
+      actions: [{
+        label: t('sv.save'), kind: 'primary',
+        onClick() {
+          showError('');
+          if (!eventSel.value) { showError('mt.err.event'); return false; }
+          if (!state.bhakt) { showError('mt.err.bhakt'); return false; }
+          const kkId = m.karyakarta ? m.id : takenSel.value;
+          if (!kkId) { showError('mt.err.kk'); return false; }
+          if (m.karyakarta && !existing && !M.isMember(m.id)) { showError('mt.err.notTeam'); return false; }
+          const filled = state.lines.filter((l) => l.itemId || String(l.qty).trim() !== '');
+          if (!filled.length) { showError('mt.err.lines'); return false; }
+          if (filled.some((l) => !l.itemId || !(M.num(l.qty) > 0))) { showError('mt.err.line'); return false; }
+          if (new Set(filled.map((l) => l.itemId)).size !== filled.length) { showError('mt.err.dupItem'); return false; }
+          const lines = filled.map((l) => ({ itemId: l.itemId, name: l.name, unit: l.unit, qty: M.num(l.qty), rate: M.num(l.rate), total: M.lineTotal(l.qty, l.rate) }));
+          const sum = M.grandTotal(lines);
+          const pay = M.paymentOf({ paymentStatus: paySel.value, received: receivedIn.value, paymentDate: payDateIn.value, paymentRemarks: payRemIn.value }, sum);
+          if (pay.error) { showError(pay.error); return false; }
+          const record = {
+            eventId: eventSel.value, bhaktId: state.bhakt.id, karyakartaId: kkId, orderDate: dateIn.value || Utils.todayISO(), items: lines, total: sum,
+            status: statusSel.value, paymentStatus: pay.paymentStatus, received: pay.received, paymentDate: pay.paymentDate, paymentRemarks: pay.paymentRemarks, remarks: remarksIn.value.trim(),
+          };
+          if (existing) DataService.update('mithaiSales', existing.id, record);
+          else DataService.create('mithaiSales', { ...record, orderNo: M.nextOrderNo(), addedBy: m.karyakarta ? m.id : '' });
+          Utils.toast(t('mt.toast.saved'), 'success');
+          return true;
+        },
+      }],
+    });
+  }
+
+  function openPayment(order) {
+    const total = M.totalOf(order);
+    Modal.form({
+      title: t('mt.title.pay', { no: order.orderNo }), submitLabel: t('sv.save'),
+      fields: [
+        { name: 'paymentStatus', type: 'select', label: t('mt.f.payStatus'), value: order.paymentStatus || 'pending', options: M.PAYMENT.map((s) => ({ value: s, label: t(`mt.pay.${s}`) })),
+          onChange: (v, api) => { api.fields.received.el.classList.toggle('hidden', v === 'pending'); api.fields.paymentDate.el.classList.toggle('hidden', v === 'pending'); if (v === 'paid') api.set('received', String(total)); } },
+        { name: 'received', type: 'number', label: `${t('mt.f.received')} (${t('mt.f.grand')}: ${money(total)})`, value: order.received ? String(order.received) : '', attrs: { min: '0', step: '0.5' } },
+        { name: 'paymentDate', type: 'date', label: t('mt.f.payDate'), value: order.paymentDate || '' },
+        { name: 'paymentRemarks', label: t('mt.f.payRemarks'), value: order.paymentRemarks || '' },
+      ],
+      onSubmit(values, form) {
+        const pay = M.paymentOf(values, total);
+        if (pay.error) { form.showError(t(pay.error)); return false; }
+        DataService.update('mithaiSales', order.id, { paymentStatus: pay.paymentStatus, received: pay.received, paymentDate: pay.paymentDate, paymentRemarks: pay.paymentRemarks });
+        Utils.toast(t('mt.toast.saved'), 'success');
+        return true;
+      },
+    });
+  }
+
+  function openDetail(o) {
+    const b = M.bhaktOf(o.bhaktId) || {};
+    const th = (x) => el('th', { scope: 'col', text: x });
+    const rows = (o.items || []).map((l) => el('tr', {}, [el('td', { text: l.name }), el('td', { text: qtyText(l.qty, l.unit) }), el('td', { text: money(l.rate) }), el('td', { text: money(M.lineTotal(l.qty, l.rate)) })]));
+    const fact = (k, v) => el('div', { class: 'sr-item' }, [el('span', { class: 'muted', text: k }), el('strong', { text: String(v) })]);
+    Modal.open({
+      title: t('mt.detail.title', { no: o.orderNo }), wide: true,
+      body: el('div', { class: 'mt-detail', dataset: { view: 'order-detail' } }, [
+        el('div', { class: 'sr-grid' }, [fact(t('mt.col.event'), M.eventName(o.eventId)), fact(t('mt.col.date'), fmtDate(o.orderDate)), fact(t('mt.col.bhakt'), b.name || '—'), fact(t('mt.col.mobile'), dash(b.mobile)), fact(t('mt.col.karyakarta'), dash(M.karyakartaName(o.karyakartaId))),
+          fact(t('mt.col.status'), t(`mt.st.${o.status}`)), fact(t('mt.col.payment'), t(`mt.pay.${o.paymentStatus || 'pending'}`)), fact(t('mt.col.received'), money(M.receivedOf(o))), fact(t('mt.col.balance'), money(M.balanceOf(o))), fact(t('mt.f.payDate'), fmtDate(o.paymentDate))]),
+        el('div', { class: 'dt-wrap' }, [el('table', { class: 'dt' }, [el('thead', {}, [el('tr', {}, [th(t('mt.f.itemPick')), th(t('mt.f.qty')), th(t('mt.f.rate')), th(t('mt.f.lineTotal'))])]), el('tbody', {}, rows),
+          el('tfoot', {}, [el('tr', {}, [el('th', { colspan: '3', text: t('mt.f.grand') }), el('th', { text: money(M.totalOf(o)) })])])])]),
+        o.paymentRemarks ? el('p', { class: 'muted', text: `${t('mt.f.payRemarks')}: ${o.paymentRemarks}` }) : null,
+        o.remarks ? el('p', { class: 'muted', text: `${t('mt.f.remarks')}: ${o.remarks}` }) : null,
+      ].filter(Boolean)),
+    });
+  }
+
+  function deleteOrder(o) {
+    Modal.confirm({
+      title: t('mt.del.title'), message: t('mt.del.msg', { no: o.orderNo }), confirmLabel: t('mt.delete'), danger: true,
+      onConfirm() { DataService.remove('mithaiSales', o.id); Utils.toast(t('mt.toast.deleted'), 'success'); },
+    });
+  }
+
+  /** Subscribe a page to data changes; the cleanup is handed back to the router. */
+  function live(host, draw) {
+    const off = DataService.subscribe((change) => { if (!host.isConnected) { off(); return; } if (change && change.type === 'preference') return; draw(); });
+    return () => off();
+  }
+
+  function noEvents() {
+    return el('section', { class: 'card empty-state', dataset: { empty: 'no-events' } }, [el('span', { class: 'empty-state__icon' }, [icon('calendar-days')]), el('strong', { text: t('mt.noEvents') }), el('p', { text: t('mt.noEventsText') }), el('a', { class: 'btn btn--primary', href: '#/events', text: t('mt.goEvents') })]);
+  }
+
+  /* ---------- Orders ---------- */
+
+  function renderOrders(container) {
+    const params = Navigation.params();
+    const state = ui.orders;
+    if (params.event) state.eventId = params.event;
+    const host = el('div', { class: 'sv-host', dataset: { kind: 'mithai-orders' } });
+    container.append(host);
+
+    function draw(keepSearch) {
+      const m = M.me();
+      const mine = M.orders().filter(M.isMine).sort((a, b) => String(b.orderNo).localeCompare(String(a.orderNo)));
+      const rows = M.filter(mine, state);
+      const c = M.counts(rows);
+      const canAdd = m.admin || (m.karyakarta && M.isMember(m.id));
+      const canEdit = (o) => m.admin || (m.karyakarta && M.isMine(o));
+      const bar = filterBar(state, (typing) => { draw(typing); }, { search: true });
+      const toolbar = el('section', { class: 'card bd-filters sv-toolbar' }, [
+        bar,
+        el('div', { class: 'fmp-toolbar__actions sv-actions' }, [
+          canAdd ? el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'add' }, onclick: () => openOrder(null) }, [icon('plus'), t('mt.new')]) : null,
+          el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'clear' }, onclick: () => { Object.keys(state).forEach((k) => { state[k] = ''; }); draw(); } }, [icon('filter-x'), t('mt.clear')]),
+          el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'export' }, onclick: () => ExcelIO.downloadSheets([{ name: t('nav.mithai-orders').slice(0, 30), rows: ordersRows(rows) }, { name: t('mt.col.items').slice(0, 30), rows: lineRows(rows) }], 'mithai-orders') }, [icon('download'), t('mt.export')]),
+        ].filter(Boolean)),
+      ]);
+      const stats = el('div', { class: 'grid vs-stats sv-stats' }, [['total', c.total, 'mt.stat.total'], ['pending', c.pending, 'mt.stat.pending'], ['preparing', c.preparing, 'mt.stat.preparing'], ['ready', c.ready, 'mt.stat.ready'], ['delivered', c.delivered, 'mt.stat.delivered'], ['cancelled', c.cancelled, 'mt.stat.cancelled'], ['payPending', c.payPending, 'mt.stat.payPending']]
+        .map(([k, v, l]) => statCard(k, fmt(v), t(l))));
+
+      let body;
+      if (!M.events().length) body = noEvents();
+      else if (!rows.length) body = el('section', { class: 'card empty-state', dataset: { empty: mine.length ? 'match' : 'none' } }, [el('span', { class: 'empty-state__icon' }, [icon('cookie')]), el('strong', { text: mine.length ? t('mt.emptyMatch') : t('mt.empty') })]);
+      else {
+        const cols = ['order', 'date', 'event', 'bhakt', 'mobile', 'karyakarta', 'items', 'total', 'received', 'balance', 'status', 'payment'];
+        const th = (x) => el('th', { scope: 'col', text: t(`mt.col.${x}`) });
+        body = el('div', { class: 'dt-wrap' }, [el('table', { class: 'dt sv-table' }, [
+          el('thead', {}, [el('tr', {}, [...cols.map(th), th('actions')])]),
+          el('tbody', {}, rows.map((o) => {
+            const b = M.bhaktOf(o.bhaktId) || {};
+            const ps = o.paymentStatus || 'pending';
+            const statusCell = canEdit(o)
+              ? (() => { const s = el('select', { class: 'input input--sm', 'aria-label': t('mt.status'), dataset: { role: 'status-select', id: o.id } }, M.STATUS.map((x) => el('option', { value: x, text: t(`mt.st.${x}`) }))); s.value = o.status; s.addEventListener('change', () => { DataService.update('mithaiSales', o.id, { status: s.value }); Utils.toast(t('mt.toast.status'), 'success'); }); return [s]; })()
+              : [badge(t(`mt.st.${o.status}`), statTone[o.status] || 'neutral')];
+            const cells = {
+              order: [el('strong', { text: o.orderNo })], date: fmtDate(o.orderDate), event: dash(M.eventName(o.eventId)), bhakt: [el('strong', { text: b.name || '—' })], mobile: dash(b.mobile), karyakarta: dash(M.karyakartaName(o.karyakartaId)),
+              items: linesText(o), total: money(M.totalOf(o)), received: money(M.receivedOf(o)), balance: money(M.balanceOf(o)), status: statusCell, payment: [badge(t(`mt.pay.${ps}`), payTone[ps])],
+            };
+            return el('tr', { dataset: { id: o.id, status: o.status, payment: ps } }, [
+              ...cols.map((col) => el('td', { dataset: { col, label: t(`mt.col.${col}`) } }, [].concat(cells[col]))),
+              el('td', { dataset: { col: 'actions', label: t('mt.col.actions') } }, [el('span', { class: 'fx-actions' }, [
+                el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t('mt.view'), 'aria-label': t('mt.view'), dataset: { action: 'view', id: o.id }, onclick: () => openDetail(o) }, [icon('eye')]),
+                canEdit(o) ? el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t('mt.pay'), 'aria-label': t('mt.pay'), dataset: { action: 'pay', id: o.id }, onclick: () => openPayment(o) }, [icon('indian-rupee')]) : null,
+                canEdit(o) ? el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t('mt.edit'), 'aria-label': t('mt.edit'), dataset: { action: 'edit', id: o.id }, onclick: () => openOrder(o) }, [icon('pencil')]) : null,
+                m.admin ? el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t('mt.delete'), 'aria-label': t('mt.delete'), dataset: { action: 'delete', id: o.id }, onclick: () => deleteOrder(o) }, [icon('trash-2')]) : null,
+              ].filter(Boolean))]),
+            ]);
+          })),
+        ])]);
+      }
+      host.replaceChildren(toolbar, m.karyakarta && !M.isMember(m.id) ? el('p', { class: 'card muted sv-note', dataset: { notice: 'not-assigned' }, text: t('mt.noTeam') }) : '', stats, body);
+      Utils.renderIcons();
+      if (keepSearch === true) { const s = host.querySelector('#mt-search'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }
+    }
+    draw();
+    return live(host, draw);
+  }
+
+  /* ---------- Items (admin) ---------- */
+
+  /** Shrink a chosen picture to a small JPEG so it stays light in storage. */
+  function readImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('image'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('image'));
+        img.onload = () => {
+          const scale = Math.min(1, 240 / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale)); canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.8));
+        };
+        img.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function openItem(existing) {
+    let image = existing ? existing.image || '' : '';
+    const error = el('p', { class: 'form-error', role: 'alert', hidden: '' });
+    const showError = (key) => { error.textContent = key ? t(key) : ''; error.hidden = !key; };
+    const name = el('input', { class: 'input', id: 'mi-name', value: existing ? existing.name : '' });
+    const unit = select('mi-unit', M.UNITS.map((u) => ({ value: u, label: M.unitLabel(u) })), existing ? existing.unit : 'kg', t('mt.itm.unit'));
+    const price = el('input', { class: 'input', id: 'mi-price', type: 'number', min: '0', step: '0.5', value: existing ? String(existing.price) : '' });
+    const desc = el('textarea', { class: 'input', id: 'mi-desc', rows: '2' }); desc.value = existing ? existing.description || '' : '';
+    const active = select('mi-active', [{ value: 'yes', label: t('mt.itm.active') }, { value: 'no', label: t('mt.itm.inactive') }], existing && existing.active === false ? 'no' : 'yes', t('mt.itm.status'));
+    const preview = el('img', { class: 'mt-thumb', alt: '', hidden: '' });
+    const file = el('input', { class: 'input', id: 'mi-image', type: 'file', accept: 'image/*' });
+    const removeImg = el('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: t('mt.itm.removeImage'), onclick: () => { image = ''; file.value = ''; drawImg(); } });
+    function drawImg() { preview.hidden = !image; if (image) preview.src = image; removeImg.hidden = !image; }
+    file.addEventListener('change', async () => { if (file.files[0]) { try { image = await readImage(file.files[0]); drawImg(); } catch (e) { /* not a picture: ignore */ } } });
+    drawImg();
+    Modal.open({
+      title: existing ? t('mt.itm.edit') : t('mt.itm.add'),
+      body: el('div', { class: 'mt-order', dataset: { view: 'item-form' } }, [
+        el('div', { class: 'mt-grid' }, [field(t('mt.itm.name'), name), field(t('mt.itm.unit'), unit), field(t('mt.itm.price'), price), field(t('mt.itm.status'), active)]),
+        el('p', { class: 'muted', text: t('mt.itm.priceNote') }),
+        field(t('mt.itm.desc'), desc), field(t('mt.itm.image'), file), el('div', {}, [preview, removeImg]), error,
+      ]),
+      actions: [{
+        label: t('sv.save'), kind: 'primary',
+        onClick() {
+          showError('');
+          const n = name.value.trim();
+          if (!n) { showError('mt.itm.err.name'); return false; }
+          if (M.items().some((i) => i.name.toLowerCase() === n.toLowerCase() && (!existing || i.id !== existing.id))) { showError('mt.itm.err.dupe'); return false; }
+          if (price.value === '' || !(Number(price.value) >= 0)) { showError('mt.itm.err.price'); return false; }
+          const record = { name: n, unit: unit.value, price: M.round2(price.value), description: desc.value.trim(), image, active: active.value === 'yes' };
+          if (existing) { if (existing.price !== record.price) record.priceUpdatedAt = Utils.todayISO(); DataService.update('mithaiItems', existing.id, record); } else DataService.create('mithaiItems', { ...record, priceUpdatedAt: Utils.todayISO() });
+          Utils.toast(t('mt.toast.saved'), 'success');
+          return true;
+        },
+      }],
+    });
+  }
+
+  const usedIn = (id) => M.orders().filter((o) => (o.items || []).some((l) => l.itemId === id)).length;
+
+  function renderItems(container) {
+    const host = el('div', { class: 'sv-host', dataset: { kind: 'mithai-items' } });
+    container.append(host);
+    function draw() {
+      const list = M.items();
+      const th = (x) => el('th', { scope: 'col', text: x });
+      const heads = ['', t('mt.itm.name'), t('mt.itm.unit'), t('mt.itm.price'), t('mt.itm.desc'), t('mt.itm.status'), t('mt.col.actions')];
+      const body = list.length ? el('div', { class: 'dt-wrap' }, [el('table', { class: 'dt sv-table' }, [
+        el('thead', {}, [el('tr', {}, heads.map(th))]),
+        el('tbody', {}, list.map((it) => {
+          const used = usedIn(it.id);
+          const on = it.active !== false;
+          return el('tr', { dataset: { id: it.id, active: String(on) } }, [
+            el('td', { dataset: { label: '' } }, [it.image ? el('img', { class: 'mt-thumb mt-thumb--sm', src: it.image, alt: '' }) : el('span', { class: 'muted', text: '—' })]),
+            el('td', { dataset: { label: heads[1] } }, [el('strong', { text: it.name }), used ? el('small', { class: 'muted', text: ` ${t('mt.itm.usedIn', { n: fmt(used) })}` }) : null].filter(Boolean)),
+            el('td', { dataset: { label: heads[2] }, text: M.unitLabel(it.unit) }),
+            el('td', { dataset: { label: heads[3] }, text: money(it.price) }),
+            el('td', { dataset: { label: heads[4] }, text: dash(it.description) }),
+            el('td', { dataset: { label: heads[5] } }, [badge(t(on ? 'mt.itm.active' : 'mt.itm.inactive'), on ? 'success' : 'neutral')]),
+            el('td', { dataset: { label: heads[6] } }, [el('span', { class: 'fx-actions' }, [
+              el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t('mt.itm.edit'), 'aria-label': t('mt.itm.edit'), dataset: { action: 'edit', id: it.id }, onclick: () => openItem(it) }, [icon('pencil')]),
+              el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t(on ? 'mt.itm.deactivate' : 'mt.itm.activate'), 'aria-label': t(on ? 'mt.itm.deactivate' : 'mt.itm.activate'), dataset: { action: 'toggle', id: it.id }, onclick: () => DataService.update('mithaiItems', it.id, { active: !on }) }, [icon(on ? 'eye-off' : 'eye')]),
+              el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t('mt.delete'), 'aria-label': t('mt.delete'), dataset: { action: 'delete', id: it.id }, onclick: () => {
+                if (usedIn(it.id)) { Utils.toast(t('mt.itm.inUse'), 'error'); return; }
+                Modal.confirm({ title: t('mt.itm.delTitle'), message: t('mt.itm.delMsg', { name: it.name }), confirmLabel: t('mt.delete'), danger: true, onConfirm() { DataService.remove('mithaiItems', it.id); Utils.toast(t('mt.toast.deleted'), 'success'); } });
+              } }, [icon('trash-2')]),
+            ])]),
+          ]);
+        })),
+      ])]) : el('section', { class: 'card empty-state', dataset: { empty: 'none' } }, [el('span', { class: 'empty-state__icon' }, [icon('cookie')]), el('strong', { text: t('mt.itm.empty') })]);
+      host.replaceChildren(
+        el('section', { class: 'card bd-filters sv-toolbar' }, [el('div', { class: 'fmp-toolbar__actions sv-actions' }, [el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'add' }, onclick: () => openItem(null) }, [icon('plus'), t('mt.itm.add')])])]),
+        body,
+      );
+      Utils.renderIcons();
+    }
+    draw();
+    return live(host, draw);
+  }
+
+  /* ---------- Team (admin) ---------- */
+
+  function renderTeam(container) {
+    const host = el('div', { class: 'sv-host', dataset: { kind: 'mithai-team' } });
+    container.append(host);
+    function assign() {
+      const have = new Set(M.team().map((x) => x.karyakartaId));
+      const options = DataService.list('karyakartas').filter((k) => k.status !== 'inactive' && !have.has(k.id)).sort((a, b) => a.name.localeCompare(b.name)).map((k) => ({ value: k.id, label: k.name }));
+      if (!options.length) { Utils.toast(t('mt.team.noMore'), 'info'); return; }
+      Modal.form({
+        title: t('mt.team.add'), submitLabel: t('sv.save'),
+        fields: [{ name: 'ids', type: 'checklist', label: t('mt.team.pick'), options, value: [] }],
+        onSubmit(values) {
+          (values.ids || []).forEach((id) => DataService.create('mithaiTeam', { karyakartaId: id }));
+          Utils.toast(t('mt.toast.saved'), 'success');
+          return true;
+        },
+      });
+    }
+    function draw() {
+      const members = M.team().map((x) => ({ ...x, kk: DataService.get('karyakartas', x.karyakartaId) })).sort((a, b) => String((a.kk || {}).name).localeCompare(String((b.kk || {}).name)));
+      const body = members.length ? el('ul', { class: 'sp-list mt-team' }, members.map((x) => el('li', { class: 'sp-item', dataset: { id: x.id, kk: x.karyakartaId } }, [
+        el('div', {}, [el('strong', { text: x.kk ? x.kk.name : '—' }), el('small', { class: 'muted', text: ` ${x.kk ? x.kk.mobile || '' : ''} · ${t('mt.team.orders', { n: fmt(M.orders().filter((o) => o.karyakartaId === x.karyakartaId).length) })}` })]),
+        el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'remove', id: x.id }, onclick: () => Modal.confirm({ title: t('mt.team.remove'), message: t('mt.team.removeMsg', { name: x.kk ? x.kk.name : '' }), confirmLabel: t('mt.team.remove'), danger: true, onConfirm() { DataService.remove('mithaiTeam', x.id); } }) }, [icon('user-minus'), t('mt.team.remove')]),
+      ]))) : el('p', { class: 'muted', dataset: { empty: 'none' }, text: t('mt.team.none') });
+      host.replaceChildren(el('section', { class: 'card' }, [
+        el('h3', { text: t('mt.team.title') }), el('p', { class: 'muted', text: t('mt.team.text') }),
+        el('div', { class: 'sv-actions' }, [el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'add' }, onclick: assign }, [icon('user-plus'), t('mt.team.add')])]),
+        body,
+      ]));
+      Utils.renderIcons();
+    }
+    draw();
+    return live(host, draw);
+  }
+
+  /* ---------- Sales dashboard (admin) ---------- */
+
+  function renderDashboard(container) {
+    const state = ui.dash;
+    const host = el('div', { class: 'sv-host', dataset: { kind: 'mithai-dashboard' } });
+    container.append(host);
+    function draw() {
+      const rows = M.filter(M.orders(), state);
+      const s = M.summary(rows);
+      const sales = M.itemSales(rows).filter((r) => !state.itemId || r.itemId === state.itemId);
+      const qtyLabel = Object.keys(s.qtyByUnit).map((u) => qtyText(s.qtyByUnit[u], u)).join(' · ') || '0';
+      const cards = [['orders', fmt(s.orders), 'md.card.orders'], ['qty', qtyLabel, 'md.card.qty'], ['sales', money(s.sales), 'md.card.sales'], ['received', money(s.received), 'md.card.received'],
+        ['payPending', money(s.payPending), 'md.card.payPending'], ['delPending', fmt(s.deliveryPending), 'md.card.delPending'], ['delivered', fmt(s.delivered), 'md.card.delivered']];
+      const exportNow = () => ExcelIO.downloadSheets([
+        { name: t('md.sheet.summary'), rows: [[t('md.items.title'), ''], ...cards.map(([, v, l]) => [t(l), v])] },
+        { name: t('md.sheet.items'), rows: [[t('md.col.name'), t('md.col.qty'), t('mt.f.unit'), t('md.col.rate'), t('md.col.amount')], ...sales.map((r) => [r.name, r.qty, M.unitLabel(r.unit), r.rate, r.amount]), [t('md.grand'), '', '', '', M.round2(sales.reduce((a, r) => a + r.amount, 0))]] },
+        { name: t('md.sheet.orders'), rows: ordersRows(rows) },
+      ], 'mithai-sales');
+      const th = (x) => el('th', { scope: 'col', text: x });
+      const table = sales.length ? el('div', { class: 'dt-wrap' }, [el('table', { class: 'dt sv-table', dataset: { view: 'item-sales' } }, [
+        el('thead', {}, [el('tr', {}, [th(t('md.col.name')), th(t('md.col.qty')), th(t('md.col.rate')), th(t('md.col.amount'))])]),
+        el('tbody', {}, sales.map((r) => el('tr', { dataset: { item: r.itemId } }, [
+          el('td', { dataset: { label: t('md.col.name') } }, [el('strong', { text: r.name })]), el('td', { dataset: { label: t('md.col.qty') }, text: qtyText(r.qty, r.unit) }),
+          el('td', { dataset: { label: t('md.col.rate') }, text: money(r.rate) }), el('td', { dataset: { label: t('md.col.amount') }, text: money(r.amount) }),
+        ]))),
+        el('tfoot', {}, [el('tr', {}, [el('th', { colspan: '3', text: t('md.grand') }), el('th', { dataset: { role: 'grand' }, text: money(sales.reduce((a, r) => a + r.amount, 0)) })])]),
+      ])]) : el('section', { class: 'card empty-state', dataset: { empty: 'none' } }, [el('span', { class: 'empty-state__icon' }, [icon('bar-chart-3')]), el('strong', { text: t('md.none') })]);
+      host.replaceChildren(
+        el('section', { class: 'card bd-filters sv-toolbar' }, [
+          filterBar(state, () => draw(), {}),
+          el('div', { class: 'fmp-toolbar__actions sv-actions' }, [
+            el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'clear' }, onclick: () => { Object.keys(state).forEach((k) => { state[k] = ''; }); draw(); } }, [icon('filter-x'), t('mt.clear')]),
+            el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'export' }, onclick: exportNow }, [icon('download'), t('mt.export')]),
+          ]),
+        ]),
+        el('div', { class: 'grid vs-stats sv-stats' }, cards.map(([k, v, l]) => statCard(k, v, t(l)))),
+        el('section', { class: 'card' }, [el('h3', { text: t('md.items.title') }), table, el('p', { class: 'muted', text: t('md.note') })]),
+      );
+      Utils.renderIcons();
+    }
+    draw();
+    return live(host, draw);
+  }
+
+  SabhaConnect.MithaiPage = { renderOrders, renderItems, renderTeam, renderDashboard, openOrder };
 })(window);
 
 /**
@@ -23124,7 +24074,7 @@ function boot() {
   const SabhaConnect = (global.SabhaConnect = global.SabhaConnect || {});
   const { Utils, I18n, DataService } = SabhaConnect;
 
-  const TRACKED = Object.freeze(['bhakts', 'karyakartas', 'sabhas', 'attendance', 'followups', 'visitors', 'families', 'events', 'users', 'templates', 'sevaAvailability', 'sevaCustom', 'mithaiOrders', 'sevaParticipants']);
+  const TRACKED = Object.freeze(['bhakts', 'karyakartas', 'sabhas', 'attendance', 'followups', 'visitors', 'families', 'events', 'users', 'templates', 'sevaAvailability', 'sevaCustom', 'mithaiOrders', 'mithaiItems', 'mithaiTeam', 'mithaiSales', 'sevaParticipants']);
   const ACTIONS = Object.freeze(['create', 'update', 'delete', 'system']);
   const MAX = 2000;
   const BULK = 6; // more changes than this in one collection → a single entry with a count
@@ -23338,7 +24288,7 @@ function boot() {
   const { Utils, I18n, DataService, Domain } = SabhaConnect;
 
   const ROLES = Object.freeze(['main-admin', 'sabha-admin', 'area-karyakarta', 'group-karyakarta', 'assistant-karyakarta', 'viewer']);
-  const MODULES = Object.freeze(['dashboard', 'sabha', 'attendance', 'bhakt', 'visitors', 'karyakarta', 'family', 'followups', 'events', 'seva', 'messages', 'notifications', 'excel', 'reports', 'users', 'audit', 'settings']);
+  const MODULES = Object.freeze(['dashboard', 'sabha', 'attendance', 'bhakt', 'visitors', 'karyakarta', 'family', 'followups', 'events', 'seva', 'mithai', 'messages', 'notifications', 'excel', 'reports', 'users', 'audit', 'settings']);
   const ACTIONS = Object.freeze(['view', 'create', 'edit', 'delete', 'export']);
   const STATUSES = Object.freeze(['active', 'inactive']);
   const PERM_PREF = 'rolePermissions';
@@ -23391,22 +24341,22 @@ function boot() {
       case 'area-karyakarta':
         grant(['dashboard', 'notifications', 'reports'], ['view']);
         grant(COMMUNITY, ['view']);
-        grant(['seva'], ['view', 'create', 'edit']);
+        grant(['seva', 'mithai'], ['view', 'create', 'edit']);
         grant(['bhakt', 'visitors', 'attendance', 'followups', 'family'], ['create', 'edit']);
         grant(['messages'], ['view', 'create']);
         grant(['reports', 'bhakt'], ['export']);
         break;
       case 'group-karyakarta':
-        grant(['dashboard', 'notifications', 'sabha', 'attendance', 'bhakt', 'visitors', 'family', 'followups', 'seva'], ['view']);
+        grant(['dashboard', 'notifications', 'sabha', 'attendance', 'bhakt', 'visitors', 'family', 'followups', 'seva', 'mithai'], ['view']);
         grant(['attendance', 'followups', 'visitors'], ['create', 'edit']);
         grant(['messages'], ['view']);
         break;
       case 'assistant-karyakarta':
-        grant(['dashboard', 'notifications', 'sabha', 'attendance', 'bhakt', 'followups', 'seva'], ['view']);
+        grant(['dashboard', 'notifications', 'sabha', 'attendance', 'bhakt', 'followups', 'seva', 'mithai'], ['view']);
         grant(['attendance', 'followups'], ['create', 'edit']);
         break;
       default: // viewer
-        grant(['dashboard', 'notifications', 'reports', 'seva', ...COMMUNITY], ['view']);
+        grant(['dashboard', 'notifications', 'reports', 'seva', 'mithai', ...COMMUNITY], ['view']);
     }
     return m;
   }
@@ -24893,6 +25843,7 @@ function boot() {
           'Seva Availability: search an existing bhakt (name, mobile or ID), choose the seva type (bus, car, bhojan pirasvani, cleaning, parking, welcome and more) and set Available / Maybe / Not available. Not available saves without time; Available asks from-until time. Bus needs the pickup place; car takes number of cars and free seats.',
           'Other Seva: the admin (or a karyakarta given permission in Users) creates custom seva names such as Stage Arrangement or Sound System for an event, then adds many bhaktas under each seva with availability, time and remarks.',
           'Mithai Orders: add each sweet with quantity, unit, rate, supplier, delivery date and payment. Amount, paid and balance are calculated.',
+          'Event Seva Report (admin): pick an event to see bus / car / seats, bhojan serving with the target you enter and remaining volunteers, seva-wise counts with karyakarta, availability totals and time-wise availability. It updates by itself and exports to Excel.',
           'Use the event filter at the top to see one event; "Export to Excel" downloads what is on screen.',
         ],
         tips: ['A karyakarta login can add bhaktas to sevas and change only the entries they added. Mithai orders, renaming and deleting are for the admin; view-only logins can only look.', 'Seva data syncs through the cloud like the rest.'],
@@ -24905,9 +25856,37 @@ function boot() {
           'સેવા ઉપલબ્ધતા: હાલના ભક્તને (નામ, મોબાઇલ કે ID થી) શોધો, સેવા પ્રકાર (બસ, કાર, ભોજન પીરસવાની, સફાઈ, પાર્કિંગ, વેલકમ વગેરે) પસંદ કરો અને ઉપલબ્ધ / કદાચ / ઉપલબ્ધ નથી નક્કી કરો. ઉપલબ્ધ નથી હોય તો સમય વગર સેવ થાય; ઉપલબ્ધ હોય તો ક્યારથી-ક્યાં સુધી પૂછાય. બસમાં પિકઅપ જગ્યા, કારમાં કાર સંખ્યા અને ખાલી સીટ.',
           'અન્ય સેવા: એડમિન (અથવા Users માં પરવાનગી મળેલ કાર્યકર્તા) કાર્યક્રમ માટે Stage Arrangement, Sound System જેવા પોતાના સેવાના નામ બનાવે, પછી દરેક સેવા હેઠળ ઘણા ભક્તો ઉપલબ્ધતા, સમય અને રિમાર્ક સાથે ઉમેરાય.',
           'મીઠાઈ ઓર્ડર: દરેક મીઠાઈ જથ્થો, એકમ, ભાવ, સપ્લાયર, ડિલિવરી તારીખ અને ચુકવણી સાથે ઉમેરો. રકમ, ચૂકવેલું અને બાકી આપમેળે ગણાય.',
+          'કાર્યક્રમ સેવા રિપોર્ટ (એડમિન): કાર્યક્રમ પસંદ કરો અને બસ / કાર / સીટ, ભોજન પીરસવા (તમે લખેલા લક્ષ્ય અને બાકી સ્વયંસેવકો સાથે), સેવા મુજબ સંખ્યા અને કાર્યકર્તા, ઉપલબ્ધતાના કુલ અને સમય મુજબ ઉપલબ્ધતા જુઓ. આપમેળે અપડેટ થાય અને Excel માં ઉતરે.',
           'ઉપર કાર્યક્રમ ફિલ્ટરથી એક કાર્યક્રમ જુઓ; "Excel માં ડાઉનલોડ" સ્ક્રીન પરની યાદી ઉતારે.',
         ],
         tips: ['કાર્યકર્તા લૉગિન સેવામાં ભક્તો ઉમેરી શકે અને ફક્ત પોતે ઉમેરેલી નોંધ બદલી શકે. મીઠાઈ ઓર્ડર, નામ બદલવું/કાઢવું એડમિન માટે; ફક્ત-જોવા લૉગિન ફક્ત જોઈ શકે.', 'સેવાનો ડેટા પણ બાકીની જેમ ક્લાઉડ દ્વારા સિંક થાય છે.'],
+      },
+    },
+    {
+      id: 'mithai', icon: 'cookie', route: 'mithai-orders', group: 'pages',
+      en: {
+        title: 'Mithai Seva',
+        about: 'A separate menu to sell mithai at a special sabha: Mithai Orders, Mithai Items, Mithai Team and Mithai Sales.',
+        steps: [
+          'Admin: in Mithai Items add each mithai with unit (Kg / Gram / Box / Piece) and price. Change a price any time; old orders keep the price they were taken at. Deactivate an item to hide it from new orders.',
+          'Admin: in Mithai Team assign the karyakartas who may take orders (more than one is fine).',
+          'Mithai Orders: choose the event, search the bhakt (a karyakarta can pick only their own bhaktas), add one or more mithai lines with quantity — rate and total are filled in automatically — then set payment and delivery status. Every order gets its own Order ID.',
+          'Update the delivery status (New order → Confirmed → Preparing → Ready for delivery → Delivered, or Cancelled) from the table; use the rupee button to record payment received, date and remarks. Balance is calculated.',
+          'Admin: Mithai Sales shows totals, item-wise sales and filters by event, date, mithai, karyakarta, payment and delivery; "Export to Excel" downloads it.',
+        ],
+        tips: ['A karyakarta sees and changes only their own orders. Cancelled orders are not counted in sales.', 'Mithai Purchase under Seva Management is the older supplier-side list; it is unchanged.'],
+      },
+      gu: {
+        title: 'મીઠાઈ સેવા',
+        about: 'વિશેષ સભામાં મીઠાઈ વેચાણ માટે અલગ મેનુ: મીઠાઈ ઓર્ડર, મીઠાઈની યાદી, મીઠાઈ ટીમ અને મીઠાઈ વેચાણ.',
+        steps: [
+          'એડમિન: મીઠાઈની યાદીમાં દરેક મીઠાઈ એકમ (કિલો / ગ્રામ / બોક્સ / નંગ) અને ભાવ સાથે ઉમેરો. ભાવ ગમે ત્યારે બદલી શકાય; જૂના ઓર્ડર લીધા સમયનો ભાવ જ રાખે. નવા ઓર્ડરમાંથી છુપાવવા મીઠાઈ નિષ્ક્રિય કરો.',
+          'એડમિન: મીઠાઈ ટીમમાં ઓર્ડર લઈ શકે તેવા કાર્યકર્તા નીમો (એક કરતાં વધુ ચાલે).',
+          'મીઠાઈ ઓર્ડર: કાર્યક્રમ પસંદ કરો, ભક્ત શોધો (કાર્યકર્તા ફક્ત પોતાના ભક્તો પસંદ કરી શકે), જથ્થા સાથે એક કે વધુ મીઠાઈ ઉમેરો — ભાવ અને કુલ આપમેળે ભરાય — પછી ચુકવણી અને ડિલિવરી સ્થિતિ નક્કી કરો. દરેક ઓર્ડરને પોતાનો Order ID મળે.',
+          'ટેબલમાંથી ડિલિવરી સ્થિતિ બદલો (નવો ઓર્ડર → કન્ફર્મ → તૈયાર થાય છે → ડિલિવરી માટે તૈયાર → ડિલિવર થયો, અથવા રદ); રૂપિયાના બટનથી મળેલી રકમ, તારીખ અને રિમાર્ક નોંધો. બાકી રકમ ગણાય છે.',
+          'એડમિન: મીઠાઈ વેચાણમાં કુલ આંકડા, મીઠાઈ મુજબ વેચાણ અને કાર્યક્રમ, તારીખ, મીઠાઈ, કાર્યકર્તા, ચુકવણી, ડિલિવરી ફિલ્ટર મળે; "Excel માં ડાઉનલોડ" થી ઉતારો.',
+        ],
+        tips: ['કાર્યકર્તા ફક્ત પોતાના ઓર્ડર જુએ અને બદલે. રદ થયેલા ઓર્ડર વેચાણમાં ગણાતા નથી.', 'સેવા વ્યવસ્થાપન હેઠળનું મીઠાઈ ખરીદી સપ્લાયરની જૂની યાદી છે; તે બદલાયું નથી.'],
       },
     },
     {
@@ -25280,8 +26259,9 @@ function boot() {
 
   const LEVELS = Object.freeze(['admin', 'karyakarta', 'viewer']);
   const ALWAYS = ['audit', 'notifications']; // by-products of other actions; everyone may write them
-  const KK_HIDDEN_ROUTES = ['users', 'audit', 'excel'];
-  const VIEWER_HIDDEN_ROUTES = ['users', 'audit', 'excel'];
+  const ADMIN_ONLY_MITHAI = ['mithai-items', 'mithai-team', 'mithai-dashboard', 'seva-report'];
+  const KK_HIDDEN_ROUTES = ['users', 'audit', 'excel', ...ADMIN_ONLY_MITHAI];
+  const VIEWER_HIDDEN_ROUTES = ['users', 'audit', 'excel', ...ADMIN_ONLY_MITHAI];
   const VIEWER_HIDE = ['add', 'edit', 'delete', 'create', 'followup-done', 'followup', 'visitor', 'mark', 'mark-all', 'mark-selected',
     'mark-attendance', 'mark-absent', 'register', 'register-selected', 'transfer', 'transfer-selected', 'save', 'restore', 'reset',
     'reuse', 'save-template', 'perm-save', 'perm-reset'];
@@ -25385,6 +26365,16 @@ function boot() {
         if (!previous || previous.addedBy !== myId()) throw new ForbiddenError('ac.denied.own');
         return { ...record, addedBy: myId() };
       }
+      case 'mithaiSales': {
+        // An assigned karyakarta takes orders in their own name and changes only their own orders.
+        const Mithai = SabhaConnect.Mithai;
+        if (op === 'create') {
+          if (!Mithai || !Mithai.isMember(myId())) throw new ForbiddenError('ac.denied');
+          return { ...record, karyakartaId: myId(), addedBy: myId() };
+        }
+        if (!previous || (previous.addedBy !== myId() && previous.karyakartaId !== myId())) throw new ForbiddenError('ac.denied.own');
+        return { ...record, karyakartaId: previous.karyakartaId, addedBy: previous.addedBy };
+      }
       case 'sevaCustom': {
         // Seva names: only an authorised karyakarta may create them; changing or deleting stays with the admin.
         if (op === 'create' && member && member.sevaAdmin) return { ...record, addedBy: myId() };
@@ -25451,7 +26441,7 @@ function boot() {
     if (level() === 'viewer') return action === 'view';
     if (action === 'view') return true;
     if (action === 'delete') return false;
-    return ['bhakts', 'visitors', 'followups', 'attendance', 'sevaAvailability', 'sevaParticipants'].includes(collection);
+    return ['bhakts', 'visitors', 'followups', 'attendance', 'sevaAvailability', 'sevaParticipants', 'mithaiSales'].includes(collection);
   }
 
   function start() {
@@ -25718,6 +26708,7 @@ function boot() {
     if (name === 'visitors') return record.followupKaryakartaId || '';
     if (name === 'followups') return record.assignedTo || '';
     if (name === 'sevaParticipants' || name === 'sevaAvailability' || name === 'sevaCustom') return record.addedBy || '';
+    if (name === 'mithaiSales') return record.addedBy || record.karyakartaId || '';
     return '';
   }
 
@@ -26136,7 +27127,7 @@ service cloud.firestore {
       allow delete: if isKk() && (col == 'sevaParticipants' || col == 'sevaAvailability') && resource.data.kk == myKk();
       allow create: if isKk() && col == 'sevaCustom' && get(memberPath()).data.sevaAdmin == true && request.resource.data.kk == myKk();
       allow create, update: if isKk() && (col == 'attendance' || col == 'audit');
-      allow create, update: if isKk() && (col == 'bhakts' || col == 'visitors' || col == 'followups' || col == 'sevaAvailability' || col == 'sevaParticipants')
+      allow create, update: if isKk() && (col == 'bhakts' || col == 'visitors' || col == 'followups' || col == 'sevaAvailability' || col == 'sevaParticipants' || col == 'mithaiSales')
         && request.resource.data.kk == myKk()
         && (request.method == 'create' || resource.data.kk == myKk());
     }
@@ -26171,7 +27162,7 @@ service cloud.firestore {
   /** Write every bhakt, visitor and follow-up again with its owner mark (kk) so the rules can check it. */
   async function restampAll() {
     if (!backend) return 0;
-    const ops = ['bhakts', 'visitors', 'followups', 'sevaAvailability', 'sevaParticipants', 'sevaCustom'].flatMap((name) => DataService.list(name).map((r) => ({ collection: name, id: r.id, json: jsonOf(r), kk: kkOf(name, r) })));
+    const ops = ['bhakts', 'visitors', 'followups', 'sevaAvailability', 'sevaParticipants', 'sevaCustom', 'mithaiSales'].flatMap((name) => DataService.list(name).map((r) => ({ collection: name, id: r.id, json: jsonOf(r), kk: kkOf(name, r) })));
     if (ops.length) await backend.commit(ops, state.user && state.user.uid);
     return ops.length;
   }
@@ -26319,10 +27310,10 @@ service cloud.firestore {
 (function (global) {
   'use strict';
 
-  const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, PWA, Splash } = global.SabhaConnect;
+  const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.24.0';
+  const APP_VERSION = '0.26.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
@@ -26366,7 +27357,7 @@ service cloud.firestore {
     I18n.init();
     Settings.apply(); // custom list items and renamed labels, before any page is drawn
 
-    Routes.registerAll({ dashboard: Dashboard.render, bhakt: BhaktDirectory.render, karyakarta: Karyakarta.render, sabha: Sabha.render, attendance: AttendancePage.render, excel: ExcelIO.render, visitors: VisitorsPage.render, followups: FollowupsPage.render, family: FamiliesPage.render, events: EventsPage.render, 'seva-availability': SevaPage.renderAvailability, 'seva-other': SevaPage.renderOther, 'seva-mithai': SevaPage.renderMithai, messages: MessagesPage.render, notifications: NotificationsPage.render, reports: ReportsPage.render, settings: SettingsPage.render, users: UsersPage.render, audit: AuditPage.render, help: HelpPage.render });
+    Routes.registerAll({ dashboard: Dashboard.render, bhakt: BhaktDirectory.render, karyakarta: Karyakarta.render, sabha: Sabha.render, attendance: AttendancePage.render, excel: ExcelIO.render, visitors: VisitorsPage.render, followups: FollowupsPage.render, family: FamiliesPage.render, events: EventsPage.render, 'seva-availability': SevaPage.renderAvailability, 'seva-other': SevaPage.renderOther, 'seva-mithai': SevaPage.renderMithai, 'seva-report': SabhaConnect.SevaReport.render, 'mithai-orders': MithaiPage.renderOrders, 'mithai-items': MithaiPage.renderItems, 'mithai-team': MithaiPage.renderTeam, 'mithai-dashboard': MithaiPage.renderDashboard, messages: MessagesPage.render, notifications: NotificationsPage.render, reports: ReportsPage.render, settings: SettingsPage.render, users: UsersPage.render, audit: AuditPage.render, help: HelpPage.render });
     // Registration is reached from the Directory and the dashboard, so it has no sidebar entry.
     Navigation.register({
       id: 'bhakt-register', nav: false, parent: 'bhakt', group: 'community', icon: 'user-plus',
