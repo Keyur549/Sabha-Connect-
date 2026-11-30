@@ -20761,6 +20761,7 @@ function boot() {
       'md.card.orders': 'Total orders', 'md.card.qty': 'Total mithai quantity', 'md.card.sales': 'Total sales amount', 'md.card.received': 'Total amount received', 'md.card.payPending': 'Total payment pending', 'md.card.delPending': 'Total delivery pending', 'md.card.delivered': 'Total delivered orders',
       'md.items.title': 'Item-wise sales', 'md.col.name': 'Mithai name', 'md.col.qty': 'Quantity', 'md.col.rate': 'Rate', 'md.col.amount': 'Total amount', 'md.none': 'No sales for these filters.', 'md.note': 'Cancelled orders are not counted in sales.', 'md.sheet.summary': 'Summary', 'md.sheet.items': 'Item-wise', 'md.sheet.orders': 'Orders', 'md.grand': 'Total',
       'mt.pm.empty': '—', 'mt.menuTeamNote': 'Only assigned karyakartas can take orders.',
+      'mt.activity': 'Activity', 'mt.activity.none': 'No activity recorded yet.', 'mt.activity.by': 'by {name}',
       'au.mod.mithaiItems': 'Mithai item', 'au.mod.mithaiTeam': 'Mithai team', 'au.mod.mithaiSales': 'Mithai order',
     },
     gu: {
@@ -20795,6 +20796,7 @@ function boot() {
       'md.card.orders': 'કુલ ઓર્ડર', 'md.card.qty': 'કુલ મીઠાઈ જથ્થો', 'md.card.sales': 'કુલ વેચાણ રકમ', 'md.card.received': 'કુલ મળેલી રકમ', 'md.card.payPending': 'કુલ ચુકવણી બાકી', 'md.card.delPending': 'કુલ ડિલિવરી બાકી', 'md.card.delivered': 'કુલ ડિલિવર ઓર્ડર',
       'md.items.title': 'મીઠાઈ મુજબ વેચાણ', 'md.col.name': 'મીઠાઈ', 'md.col.qty': 'જથ્થો', 'md.col.rate': 'ભાવ', 'md.col.amount': 'કુલ રકમ', 'md.none': 'આ ફિલ્ટર માટે વેચાણ નથી.', 'md.note': 'રદ થયેલા ઓર્ડર વેચાણમાં ગણાતા નથી.', 'md.sheet.summary': 'સારાંશ', 'md.sheet.items': 'મીઠાઈ મુજબ', 'md.sheet.orders': 'ઓર્ડર', 'md.grand': 'કુલ',
       'mt.pm.empty': '—', 'mt.menuTeamNote': 'ફક્ત નિમાયેલા કાર્યકર્તા ઓર્ડર લઈ શકે.',
+      'mt.activity': 'પ્રવૃત્તિ', 'mt.activity.none': 'હજી કોઈ પ્રવૃત્તિ નોંધાઈ નથી.', 'mt.activity.by': '{name} દ્વારા',
       'au.mod.mithaiItems': 'મીઠાઈ', 'au.mod.mithaiTeam': 'મીઠાઈ ટીમ', 'au.mod.mithaiSales': 'મીઠાઈ ઓર્ડર',
     },
   });
@@ -21181,6 +21183,19 @@ function boot() {
     });
   }
 
+  /** Who added and changed this order, when, and what the status was before and after (from the activity log). */
+  function activityList(o) {
+    const Audit = SabhaConnect.Audit;
+    const log = (DataService.list('audit') || []).filter((e) => e.collection === 'mithaiSales' && e.recordId === o.id).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const when = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(I18n.locale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+    return el('div', { class: 'mt-activity', dataset: { role: 'activity' } }, [
+      el('h4', { text: t('mt.activity') }),
+      log.length && Audit ? el('ul', { class: 'sp-list' }, log.map((e) => el('li', { class: 'sp-item' }, [el('div', {}, [
+        el('strong', { text: Audit.describe(e) }), el('div', { class: 'muted' }, [el('small', { text: `${when(e.at)} · ${t('mt.activity.by', { name: e.user || '—' })}` })]),
+      ])]))) : el('p', { class: 'muted', text: t('mt.activity.none') }),
+    ]);
+  }
+
   function openDetail(o) {
     const b = M.bhaktOf(o.bhaktId) || {};
     const th = (x) => el('th', { scope: 'col', text: x });
@@ -21193,6 +21208,7 @@ function boot() {
           fact(t('mt.col.status'), t(`mt.st.${o.status}`)), fact(t('mt.col.payment'), t(`mt.pay.${o.paymentStatus || 'pending'}`)), fact(t('mt.col.received'), money(M.receivedOf(o))), fact(t('mt.col.balance'), money(M.balanceOf(o))), fact(t('mt.f.payDate'), fmtDate(o.paymentDate))]),
         el('div', { class: 'dt-wrap' }, [el('table', { class: 'dt' }, [el('thead', {}, [el('tr', {}, [th(t('mt.f.itemPick')), th(t('mt.f.qty')), th(t('mt.f.rate')), th(t('mt.f.lineTotal'))])]), el('tbody', {}, rows),
           el('tfoot', {}, [el('tr', {}, [el('th', { colspan: '3', text: t('mt.f.grand') }), el('th', { text: money(M.totalOf(o)) })])])])]),
+        activityList(o),
         o.paymentRemarks ? el('p', { class: 'muted', text: `${t('mt.f.payRemarks')}: ${o.paymentRemarks}` }) : null,
         o.remarks ? el('p', { class: 'muted', text: `${t('mt.f.remarks')}: ${o.remarks}` }) : null,
       ].filter(Boolean)),
@@ -21493,10 +21509,10 @@ function boot() {
   const SabhaConnect = (global.SabhaConnect = global.SabhaConnect || {});
   const { Utils, I18n, DataService } = SabhaConnect;
 
-  const CATEGORIES = Object.freeze(['attendance-pending', 'sabha-reminder', 'followup-due', 'followup-overdue', 'new-bhakt', 'event-announcement']);
+  const CATEGORIES = Object.freeze(['attendance-pending', 'sabha-reminder', 'followup-due', 'followup-overdue', 'new-bhakt', 'event-announcement', 'seva-bhakt', 'mithai-new', 'mithai-update', 'mithai-ready', 'mithai-pending']);
   const ICONS = Object.freeze({
     'attendance-pending': 'clipboard-list', 'sabha-reminder': 'calendar-clock', 'followup-due': 'phone-call', 'followup-overdue': 'phone-missed',
-    'new-bhakt': 'user-plus', 'event-announcement': 'megaphone', other: 'bell',
+    'new-bhakt': 'user-plus', 'event-announcement': 'megaphone', 'seva-bhakt': 'hand-heart', 'mithai-new': 'cookie', 'mithai-update': 'refresh-cw', 'mithai-ready': 'package-check', 'mithai-pending': 'truck', other: 'bell',
   });
   const KIND_CATEGORY = Object.freeze({ 'followups-overdue': 'followup-overdue' });
 
@@ -21508,6 +21524,14 @@ function boot() {
       'nt.cat.followup-overdue': 'Follow-up Overdue',
       'nt.cat.new-bhakt': 'New Bhakt',
       'nt.cat.event-announcement': 'Event Announcement',
+      'nt.cat.seva-bhakt': 'Seva: bhakt added', 'nt.cat.mithai-new': 'New Mithai Order', 'nt.cat.mithai-update': 'Mithai Order Updated', 'nt.cat.mithai-ready': 'Ready for Delivery', 'nt.cat.mithai-pending': 'Delivery Pending',
+      'nt.t.seva-bhakt': '{who} added {name} to a seva',
+      'nt.t.mithai-new': '{who} entered a new mithai order: {name}',
+      'nt.t.mithai-update': '{who} updated mithai order {name}',
+      'nt.t.mithai-cancelled': '{who} cancelled mithai order {name}',
+      'nt.t.mithai-ready': 'Mithai order {name} is ready for delivery',
+      'nt.t.mithai-pending.one': '1 mithai delivery is pending',
+      'nt.t.mithai-pending.many': '{n} mithai deliveries are pending',
       'nt.cat.other': 'Other',
       'nt.t.attendance-pending.one': 'Attendance is pending for “{name}”',
       'nt.t.attendance-pending.many': 'Attendance is pending for {n} sabhas',
@@ -21552,6 +21576,14 @@ function boot() {
       'nt.cat.followup-overdue': 'ફોલો-અપ મુદત વીતી',
       'nt.cat.new-bhakt': 'નવા ભક્ત',
       'nt.cat.event-announcement': 'કાર્યક્રમ જાહેરાત',
+      'nt.cat.seva-bhakt': 'સેવા: ભક્ત ઉમેર્યા', 'nt.cat.mithai-new': 'નવો મીઠાઈ ઓર્ડર', 'nt.cat.mithai-update': 'મીઠાઈ ઓર્ડર બદલાયો', 'nt.cat.mithai-ready': 'ડિલિવરી માટે તૈયાર', 'nt.cat.mithai-pending': 'ડિલિવરી બાકી',
+      'nt.t.seva-bhakt': '{who} એ {name} ને સેવામાં ઉમેર્યા',
+      'nt.t.mithai-new': '{who} એ નવો મીઠાઈ ઓર્ડર નોંધ્યો: {name}',
+      'nt.t.mithai-update': '{who} એ મીઠાઈ ઓર્ડર {name} બદલ્યો',
+      'nt.t.mithai-cancelled': '{who} એ મીઠાઈ ઓર્ડર {name} રદ કર્યો',
+      'nt.t.mithai-ready': 'મીઠાઈ ઓર્ડર {name} ડિલિવરી માટે તૈયાર છે',
+      'nt.t.mithai-pending.one': '1 મીઠાઈ ડિલિવરી બાકી છે',
+      'nt.t.mithai-pending.many': '{n} મીઠાઈ ડિલિવરી બાકી છે',
       'nt.cat.other': 'અન્ય',
       'nt.t.attendance-pending.one': '“{name}” ની હાજરી બાકી છે',
       'nt.t.attendance-pending.many': '{n} સભાઓની હાજરી બાકી છે',
@@ -21676,7 +21708,43 @@ function boot() {
         },
       });
     });
+    mithaiWanted(data, today, out);
     return out;
+  }
+
+  /**
+   * Mithai Seva and seva notifications for the signed-in person.
+   *   - a count of mithai deliveries still pending (own orders for a karyakarta, all for the admin), updated in place each day;
+   *   - one notification for each change that SOMEONE ELSE made to a record this karyakarta is responsible for (read from the activity log).
+   */
+  function mithaiWanted(data, today, out) {
+    const access = SabhaConnect.Access;
+    const level = access ? access.level() : 'admin';
+    if (level === 'viewer') return;
+    const myId = access && access.myKaryakartaId ? access.myKaryakartaId() : '';
+    const orders = (data.mithaiSales || []).filter((o) => level === 'admin' || (myId && (o.karyakartaId === myId || o.addedBy === myId)));
+    const eventDate = (o) => ((data.events || []).find((e) => e.id === o.eventId) || {}).date || '';
+    const pending = orders.filter((o) => ['new', 'confirmed', 'preparing', 'ready'].includes(o.status) && eventDate(o) && eventDate(o) <= Utils.addDays(today, 1));
+    if (pending.length) {
+      out.push({ kind: `mithai-pending:${today}`, category: 'mithai-pending', type: 'warning', route: 'mithai-orders', count: pending.length, supersede: true,
+        title: titleFor(pending.length === 1 ? 'nt.t.mithai-pending.one' : 'nt.t.mithai-pending.many', { n: pending.length }) });
+    }
+    if (level !== 'karyakarta' || !myId) return;
+    const since = Utils.addDays(today, -7);
+    (data.audit || []).filter((e) => e.forKk === myId && e.userId !== myId && String(e.at || '').slice(0, 10) >= since
+      && ['mithaiSales', 'sevaAvailability', 'sevaParticipants'].includes(e.collection) && (e.action === 'create' || e.action === 'update')).forEach((e) => {
+      const who = e.user || '';
+      const name = e.record || '';
+      const statusTo = ((e.changes || []).find((c) => c.f === 'status') || {}).to;
+      let category; let key; let route = 'mithai-orders';
+      if (e.collection === 'mithaiSales') {
+        if (e.action === 'create') { category = 'mithai-new'; key = 'nt.t.mithai-new'; }
+        else if (statusTo === 'ready') { category = 'mithai-ready'; key = 'nt.t.mithai-ready'; }
+        else if (statusTo === 'cancelled') { category = 'mithai-update'; key = 'nt.t.mithai-cancelled'; }
+        else { category = 'mithai-update'; key = 'nt.t.mithai-update'; }
+      } else if (e.action === 'create') { category = 'seva-bhakt'; key = 'nt.t.seva-bhakt'; route = e.collection === 'sevaAvailability' ? 'seva-availability' : 'seva-other'; } else return;
+      out.push({ kind: `act:${e.id}`, category, type: category === 'mithai-ready' ? 'success' : 'info', route, at: e.at, title: titleFor(key, { who, name }) });
+    });
   }
 
   /* ======================================================================
@@ -21713,7 +21781,7 @@ function boot() {
         existing.forEach((n, kind) => {
           if (wantKinds.has(kind)) return;
           const entityBound = /^(sabha-reminder|event-announcement):/.test(kind);
-          const today_ = kind.endsWith(`:${today}`) && /^(attendance-pending|followup-due|new-bhakt):/.test(kind);
+          const today_ = kind.endsWith(`:${today}`) && /^(attendance-pending|followup-due|new-bhakt|mithai-pending):/.test(kind);
           const switchedOff = !n.archived && reminderOff(kind);
           if (today_ || switchedOff || (entityBound && stillRelevant(kind, data, today) === false)) DataService.remove('notifications', n.id);
         });
@@ -24132,6 +24200,11 @@ function boot() {
   const { Utils, I18n, DataService } = SabhaConnect;
 
   const TRACKED = Object.freeze(['bhakts', 'karyakartas', 'sabhas', 'attendance', 'followups', 'visitors', 'families', 'events', 'users', 'templates', 'sevaAvailability', 'sevaCustom', 'mithaiOrders', 'mithaiItems', 'mithaiTeam', 'mithaiSales', 'sevaParticipants']);
+  // Fields whose old and new value the log keeps (the "previous and new status")
+  const WATCHED = Object.freeze({
+    mithaiSales: ['status', 'paymentStatus', 'received'], mithaiOrders: ['status'], sevaAvailability: ['availability'], sevaParticipants: ['availability'],
+    events: ['status'], followups: ['status'], visitors: ['status'],
+  });
   const ACTIONS = Object.freeze(['create', 'update', 'delete', 'system']);
   const MAX = 2000;
   const BULK = 6; // more changes than this in one collection → a single entry with a count
@@ -24151,6 +24224,9 @@ function boot() {
       'au.d.updateMany': '{n} {module} records updated',
       'au.d.deleteMany': '{n} {module} records deleted',
       'au.admin': 'Administrator',
+      'au.mod.sevaCustom': 'Other seva', 'au.mod.sevaParticipants': 'Seva entry',
+      'au.f.status': 'Delivery status', 'au.f.paymentStatus': 'Payment', 'au.f.received': 'Received', 'au.f.availability': 'Availability', 'au.f.status.other': 'Status',
+      'au.d.changes': '{text} [{changes}]', 'au.d.by': 'by {name}', 'au.none': '—',
       'au.note.settings': 'Settings changed: {section}',
       'au.note.export': 'All data exported to a backup file',
       'au.note.import': 'Backup imported ({mode}): {n} records',
@@ -24172,6 +24248,9 @@ function boot() {
       'au.d.updateMany': '{n} {module} નોંધ બદલાઈ',
       'au.d.deleteMany': '{n} {module} નોંધ કાઢી નખાઈ',
       'au.admin': 'એડમિનિસ્ટ્રેટર',
+      'au.mod.sevaCustom': 'અન્ય સેવા', 'au.mod.sevaParticipants': 'સેવા નોંધ',
+      'au.f.status': 'ડિલિવરી સ્થિતિ', 'au.f.paymentStatus': 'ચુકવણી', 'au.f.received': 'મળેલી રકમ', 'au.f.availability': 'ઉપલબ્ધતા', 'au.f.status.other': 'સ્થિતિ',
+      'au.d.changes': '{text} [{changes}]', 'au.d.by': '{name} દ્વારા', 'au.none': '—',
       'au.note.settings': 'સેટિંગ્સ બદલાઈ: {section}',
       'au.note.export': 'બધો ડેટા બેકઅપ ફાઇલમાં એક્સપોર્ટ થયો',
       'au.note.import': 'બેકઅપ ઇમ્પોર્ટ થયું ({mode}): {n} નોંધ',
@@ -24193,6 +24272,26 @@ function boot() {
     return { id: '', name: I18n.tIn('en', 'au.admin') };
   }
 
+  /** Who is acting. With a login: that person (name or e-mail) and their karyakarta id; otherwise as before. */
+  function actor() {
+    const access = SabhaConnect.Access;
+    const m = access && access.member ? access.member() : null;
+    if (m && m.level) return { id: m.karyakartaId || m.uid || '', name: m.name || m.email || m.level, kk: m.karyakartaId || '' };
+    const u = currentUser();
+    return { id: u.id, name: u.name, kk: '' };
+  }
+
+  /** The karyakarta responsible for a seva entry or mithai order (they are told about changes by others). */
+  function responsibleKk(collection, record) {
+    if (!record) return '';
+    if (collection === 'mithaiSales') return record.karyakartaId || '';
+    if (collection === 'sevaAvailability' || collection === 'sevaParticipants') return ((DataService.get('bhakts', record.bhaktId || record.personId) || {}).karyakartaId) || '';
+    return '';
+  }
+
+  const changesOf = (collection, was, now) => (WATCHED[collection] || []).filter((f) => JSON.stringify((was || {})[f]) !== JSON.stringify(now[f]))
+    .map((f) => ({ f, from: was && was[f] !== undefined ? was[f] : '', to: now[f] === undefined ? '' : now[f] }));
+
   function recordLabel(collection, record) {
     if (!record) return '';
     const person = (id, list) => { const p = id && DataService.get(list, id); return p ? p.name : ''; };
@@ -24201,6 +24300,8 @@ function boot() {
       case 'attendance': { const s = DataService.get('sabhas', record.sabhaId); return s ? s.title : (record.sabhaId || ''); }
       case 'followups': return person(record.bhaktId, 'bhakts') || person(record.visitorId, 'visitors') || '';
       case 'templates': return record.title || record.name || '';
+      case 'mithaiSales': return `${record.orderNo || ''} · ${person(record.bhaktId, 'bhakts')}`.replace(/^ · | · $/g, '');
+      case 'sevaAvailability': case 'sevaParticipants': return person(record.bhaktId || record.personId, 'bhakts');
       default: return record.name || record.title || record.code || '';
     }
   }
@@ -24226,9 +24327,10 @@ function boot() {
 
   /** Write one entry. { action, collection, recordId, record, fields, count, note } — everything optional but action. */
   function log(entry) {
-    const user = currentUser();
+    const user = actor();
     const record = DataService.create('audit', {
-      at: Utils.nowISO(), user: user.name, userId: user.id,
+      at: Utils.nowISO(), user: user.name, userId: user.id, actorKk: user.kk,
+      ...(entry.forKk ? { forKk: entry.forKk } : {}), ...(entry.changes && entry.changes.length ? { changes: entry.changes.slice(0, 6) } : {}),
       action: ACTIONS.includes(entry.action) ? entry.action : 'system',
       collection: entry.collection || '', recordId: entry.recordId || '', record: entry.record || '',
       fields: entry.fields || [], count: entry.count || 1, ...(entry.note ? { note: entry.note } : {}),
@@ -24262,11 +24364,11 @@ function boot() {
       const entry = { json: fingerprint(r), label: recordLabel(collection, r), record: r };
       after.set(r.id, entry);
       const old = before.get(r.id);
-      if (!old) created.push(entry);
+      if (!old) created.push({ ...entry, changes: changesOf(collection, null, r), forKk: responsibleKk(collection, r) });
       else if (old.json !== entry.json) {
         const was = old.record || {};
         const changed = Array.from(new Set([...Object.keys(was), ...Object.keys(r)])).filter((k) => !IGNORED_FIELDS.has(k) && JSON.stringify(was[k]) !== JSON.stringify(r[k]));
-        updated.push({ ...entry, fields: changed });
+        updated.push({ ...entry, fields: changed, changes: changesOf(collection, was, r), forKk: responsibleKk(collection, r) });
       }
     });
     before.forEach((old, id) => { if (!after.has(id)) deleted.push({ id, label: old.label }); });
@@ -24282,7 +24384,7 @@ function boot() {
     }
     items.forEach((item) => {
       const id = item.id || (item.record && item.record.id) || '';
-      log({ action, collection, recordId: id, record: item.label, fields: (item.fields || []).slice(0, 8) });
+      log({ action, collection, recordId: id, record: item.label, fields: (item.fields || []).slice(0, 8), changes: item.changes, forKk: item.forKk });
     });
   }
 
@@ -24321,11 +24423,26 @@ function boot() {
     const module = moduleName(entry.collection);
     const n = Utils.formatNumber(entry.count || 1, I18n.locale());
     if ((entry.count || 1) > 1 && !entry.record) return I18n.t(`au.d.${entry.action}Many`, { module, n });
-    if (entry.action === 'update' && entry.fields && entry.fields.length) return I18n.t('au.d.updateFields', { module, record: entry.record, fields: entry.fields.join(', ') });
-    return I18n.t(`au.d.${entry.action}`, { module, record: entry.record });
+    let text;
+    if (entry.action === 'update' && entry.fields && entry.fields.length) text = I18n.t('au.d.updateFields', { module, record: entry.record, fields: entry.fields.join(', ') });
+    else text = I18n.t(`au.d.${entry.action}`, { module, record: entry.record });
+    if (entry.changes && entry.changes.length) text = I18n.t('au.d.changes', { text, changes: entry.changes.map((c) => changeText(entry.collection, c)).join('; ') });
+    return text;
   }
 
-  SabhaConnect.Audit = { TRACKED, ACTIONS, MAX, init, log, logNote, note, describe, moduleName, rebuild, currentUser };
+  /** "Delivery status: New order → Ready for delivery" in the current language. */
+  function valueText(collection, field, value) {
+    if (value === '' || value === undefined || value === null) return I18n.t('au.none');
+    const key = collection === 'mithaiSales' && field === 'status' ? `mt.st.${value}` : collection === 'mithaiSales' && field === 'paymentStatus' ? `mt.pay.${value}` : field === 'availability' ? `sv.av.${value}` : '';
+    if (key) { const text = I18n.t(key); if (text !== key) return text; }
+    return String(value);
+  }
+  function changeText(collection, c) {
+    const label = I18n.t(c.f === 'status' && collection !== 'mithaiSales' ? 'au.f.status.other' : `au.f.${c.f}`);
+    return `${label}: ${valueText(collection, c.f, c.from)} → ${valueText(collection, c.f, c.to)}`;
+  }
+
+  SabhaConnect.Audit = { TRACKED, ACTIONS, MAX, init, log, logNote, note, describe, changeText, moduleName, rebuild, currentUser, actor };
 })(window);
 
 /**
@@ -25931,7 +26048,7 @@ function boot() {
           'Update the delivery status (New order → Confirmed → Preparing → Ready for delivery → Delivered, or Cancelled) from the table; use the rupee button to record payment received, date and remarks. Balance is calculated.',
           'Admin: Mithai Sales shows totals, item-wise sales and filters by event, date, mithai, karyakarta, payment and delivery; "Export to Excel" downloads it.',
         ],
-        tips: ['A karyakarta sees and changes only their own orders — Firestore rules also block reading other karyakartas\' orders and seva entries (publish the latest rules from Settings → Data). Cancelled orders are not counted in sales.', 'Mithai Purchase under Seva Management is the older supplier-side list; it is unchanged.'],
+        tips: ['A karyakarta sees and changes only their own orders — Firestore rules also block reading other karyakartas\' orders and seva entries (publish the latest rules from Settings → Data). Cancelled orders are not counted in sales.', 'Notifications: the responsible karyakarta is told when someone else adds a bhakt to their seva, enters, updates, cancels or readies a mithai order, and about pending deliveries. Open an order (eye button) to see its Activity: who changed what, when, and the status before and after. The admin sees everything in the Audit Log.', 'Mithai Purchase under Seva Management is the older supplier-side list; it is unchanged.'],
       },
       gu: {
         title: 'મીઠાઈ સેવા',
@@ -25943,7 +26060,7 @@ function boot() {
           'ટેબલમાંથી ડિલિવરી સ્થિતિ બદલો (નવો ઓર્ડર → કન્ફર્મ → તૈયાર થાય છે → ડિલિવરી માટે તૈયાર → ડિલિવર થયો, અથવા રદ); રૂપિયાના બટનથી મળેલી રકમ, તારીખ અને રિમાર્ક નોંધો. બાકી રકમ ગણાય છે.',
           'એડમિન: મીઠાઈ વેચાણમાં કુલ આંકડા, મીઠાઈ મુજબ વેચાણ અને કાર્યક્રમ, તારીખ, મીઠાઈ, કાર્યકર્તા, ચુકવણી, ડિલિવરી ફિલ્ટર મળે; "Excel માં ડાઉનલોડ" થી ઉતારો.',
         ],
-        tips: ['કાર્યકર્તા ફક્ત પોતાના ઓર્ડર જુએ અને બદલે — Firestore rules પણ બીજા કાર્યકર્તાના ઓર્ડર અને સેવા નોંધ વાંચવા દેતા નથી (Settings → Data માંથી નવા rules publish કરો). રદ થયેલા ઓર્ડર વેચાણમાં ગણાતા નથી.', 'સેવા વ્યવસ્થાપન હેઠળનું મીઠાઈ ખરીદી સપ્લાયરની જૂની યાદી છે; તે બદલાયું નથી.'],
+        tips: ['કાર્યકર્તા ફક્ત પોતાના ઓર્ડર જુએ અને બદલે — Firestore rules પણ બીજા કાર્યકર્તાના ઓર્ડર અને સેવા નોંધ વાંચવા દેતા નથી (Settings → Data માંથી નવા rules publish કરો). રદ થયેલા ઓર્ડર વેચાણમાં ગણાતા નથી.', 'સૂચનાઓ: બીજું કોઈ તમારી સેવામાં ભક્ત ઉમેરે, મીઠાઈ ઓર્ડર નોંધે, બદલે, રદ કરે કે તૈયાર કરે, અને ડિલિવરી બાકી હોય ત્યારે જવાબદાર કાર્યકર્તાને સૂચના મળે. ઓર્ડર ખોલો (આંખનું બટન) તો પ્રવૃત્તિ દેખાય: કોણે શું બદલ્યું, ક્યારે, અને પહેલાં-પછીની સ્થિતિ. એડમિન બધું ઓડિટ લૉગમાં જુએ.', 'સેવા વ્યવસ્થાપન હેઠળનું મીઠાઈ ખરીદી સપ્લાયરની જૂની યાદી છે; તે બદલાયું નથી.'],
       },
     },
     {
@@ -26009,7 +26126,7 @@ function boot() {
           'Mark as read or unread, archive (moves to History) or delete a notification. Tap the title to go to the related page.',
           '"Mark all read" and "Archive read" clear the inbox quickly.',
         ],
-        tips: ['Choose which notifications are created in Settings → Reminders.'],
+        tips: ['Choose which notifications are created in Settings → Reminders.', 'Seva and Mithai: a karyakarta is told when someone else adds one of their bhaktas to a seva, or creates, changes, cancels or readies a mithai order for them, and about orders still pending delivery. These notifications are made on each device and are not pushed to the phone.'],
       },
       gu: {
         title: 'સૂચનાઓ',
@@ -26020,7 +26137,7 @@ function boot() {
           'વાંચેલું/ન વાંચેલું કરો, આર્કાઇવ (ઇતિહાસમાં જાય) કરો કે કાઢો. સંબંધિત પાના પર જવા શીર્ષક દબાવો.',
           '"બધા વાંચેલા" અને "વાંચેલા આર્કાઇવ" થી ઇનબૉક્સ ઝડપથી ખાલી થાય.',
         ],
-        tips: ['કઈ સૂચના બને તે સેટિંગ્સ → રિમાઇન્ડરમાં નક્કી કરો.'],
+        tips: ['કઈ સૂચના બને તે સેટિંગ્સ → રિમાઇન્ડરમાં નક્કી કરો.', 'સેવા અને મીઠાઈ: તમારા ભક્તને બીજું કોઈ સેવામાં ઉમેરે, અથવા તમારા માટે મીઠાઈ ઓર્ડર બનાવે, બદલે, રદ કરે કે તૈયાર કરે, તેમજ ડિલિવરી બાકી ઓર્ડર હોય તો કાર્યકર્તાને સૂચના મળે છે. સૂચના દરેક ડિવાઇસ પર બને છે, ફોનમાં પુશ થતી નથી.'],
       },
     },
     {
@@ -26033,7 +26150,7 @@ function boot() {
           'The app shows errors row by row (for example a wrong mobile number). Download the error report, fix the rows and import again.',
           'Export: choose Bhakts, Attendance, Karyakartas or a Report and download as Excel (.xlsx) or CSV.',
         ],
-        tips: ['Import into Sample data first to practise.', 'If Excel files do not open on your device, use CSV. It works everywhere.'],
+        tips: ['Excel import is for Bhakts only. Karyakartas, Mithai Items and Mithai Team are added inside the app.', 'Import into Sample data first to practise.', 'If Excel files do not open on your device, use CSV. It works everywhere.'],
       },
       gu: {
         title: 'Excel ઇમ્પોર્ટ / એક્સપોર્ટ',
@@ -26043,7 +26160,7 @@ function boot() {
           'એપ ભૂલો હરોળ પ્રમાણે બતાવે છે (દા.ત. ખોટો મોબાઇલ નંબર). ભૂલનો રિપોર્ટ ડાઉનલોડ કરો, હરોળો સુધારો અને ફરી ઇમ્પોર્ટ કરો.',
           'એક્સપોર્ટ: ભક્તો, હાજરી, કાર્યકર્તા કે રિપોર્ટ પસંદ કરી Excel (.xlsx) કે CSV માં ડાઉનલોડ કરો.',
         ],
-        tips: ['પ્રેક્ટિસ માટે પહેલાં નમૂનાના ડેટામાં ઇમ્પોર્ટ કરો.', 'તમારા ડિવાઇસમાં Excel ફાઇલ ન ખુલે તો CSV વાપરો. તે બધે ચાલે.'],
+        tips: ['Excel ઇમ્પોર્ટ ફક્ત ભક્તો માટે છે. કાર્યકર્તા, મીઠાઈ આઇટમ અને મીઠાઈ ટીમ એપમાં જ ઉમેરો.', 'પ્રેક્ટિસ માટે પહેલાં નમૂનાના ડેટામાં ઇમ્પોર્ટ કરો.', 'તમારા ડિવાઇસમાં Excel ફાઇલ ન ખુલે તો CSV વાપરો. તે બધે ચાલે.'],
       },
     },
     {
@@ -26104,7 +26221,7 @@ function boot() {
           'Filter by user, action, module and date range, or search the text.',
           'Export the log to Excel or CSV. "Clear log" empties it after confirmation.',
         ],
-        tips: ['Big changes, such as an Excel import, are shown as one line with a count.', 'The newest 2000 entries are kept.'],
+        tips: ['Big changes, such as an Excel import, are shown as one line with a count.', 'The newest 2000 entries are kept.', 'For seva and mithai changes the log shows who changed it, when, and the old → new value (for example status Preparing → Ready). A karyakarta sees only the entries of their own records.'],
       },
       gu: {
         title: 'ઓડિટ લૉગ',
@@ -26114,7 +26231,7 @@ function boot() {
           'વપરાશકર્તા, ક્રિયા, વિભાગ અને તારીખ શ્રેણીથી ફિલ્ટર કરો કે લખાણ શોધો.',
           'લૉગ Excel કે CSV માં એક્સપોર્ટ કરો. "લૉગ સાફ કરો" પુષ્ટિ પછી તેને ખાલી કરે છે.',
         ],
-        tips: ['Excel ઇમ્પોર્ટ જેવા મોટા ફેરફાર ગણતરી સાથે એક જ લીટીમાં દેખાય છે.', 'સૌથી નવી 2000 એન્ટ્રી રખાય છે.'],
+        tips: ['Excel ઇમ્પોર્ટ જેવા મોટા ફેરફાર ગણતરી સાથે એક જ લીટીમાં દેખાય છે.', 'સૌથી નવી 2000 એન્ટ્રી રખાય છે.', 'સેવા અને મીઠાઈના ફેરફારમાં કોણે, ક્યારે અને જૂનું → નવું (દા.ત. સ્થિતિ તૈયારી → તૈયાર) દેખાય છે. કાર્યકર્તા ફક્ત પોતાના રેકોર્ડની એન્ટ્રી જુએ છે.'],
       },
     },
     {
@@ -26770,6 +26887,7 @@ function boot() {
     if (name === 'visitors') return record.followupKaryakartaId || '';
     if (name === 'followups') return record.assignedTo || '';
     if (name === 'sevaCustom' || name === 'sevaClaims') return record.addedBy || '';
+    if (name === 'audit') return record.forKk || record.actorKk || '';
     // seva entries belong to whoever added them; an admin's entry is marked for the bhakt's own karyakarta, so they can see it
     if (name === 'sevaParticipants' || name === 'sevaAvailability') return record.addedBy || ((DataService.get('bhakts', record.bhaktId || record.personId) || {}).karyakartaId) || '';
     if (name === 'mithaiSales') return record.addedBy || record.karyakartaId || '';
@@ -26850,7 +26968,7 @@ function boot() {
    * Collections a karyakarta reads only in part: their own seva entries and mithai orders (rules: resource.data.kk == myKk()).
    * Firestore needs the query itself to say so, so a karyakarta's reads are limited to their own mark.
    */
-  const PRIVATE_FOR_KK = Object.freeze(['sevaAvailability', 'sevaParticipants', 'mithaiSales']);
+  const PRIVATE_FOR_KK = Object.freeze(['sevaAvailability', 'sevaParticipants', 'mithaiSales', 'audit']);
   function scopeOf(name) {
     if (!PRIVATE_FOR_KK.includes(name) || !Access() || Access().level() !== 'karyakarta') return '';
     return Access().myKaryakartaId() || '-';
@@ -27213,7 +27331,7 @@ service cloud.firestore {
     match /workspaces/main/{col}/{id} {
       // A karyakarta reads everything except other karyakartas' seva entries and mithai orders; admin and view-only see all.
       allow read: if isOwner() || (isMember() && col != 'members'
-        && !(isKk() && (col == 'sevaAvailability' || col == 'sevaParticipants' || col == 'mithaiSales') && resource.data.kk != myKk()));
+        && !(isKk() && (col == 'sevaAvailability' || col == 'sevaParticipants' || col == 'mithaiSales' || col == 'audit') && resource.data.kk != myKk()));
       allow write: if isOwner();
       allow delete: if isKk() && (col == 'sevaParticipants' || col == 'sevaAvailability' || col == 'sevaClaims') && resource.data.kk == myKk();
       // a claim ("this bhakt is on this seva") can be made once; nobody but the owner can change it, so a duplicate is refused here
@@ -27409,7 +27527,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.28.0';
+  const APP_VERSION = '0.29.1';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
