@@ -3685,6 +3685,7 @@ function boot() {
     'sevaParticipants', // bhakts added to a job / mithai order (see seva-page.js)
     'mithaiOrders', // supplier-side mithai purchase of an event (see seva.js)
     'mithaiItems',  // MITHAI SEVA master list: name, unit, price (see mithai.js)
+    'sevaClaims',   // public index "this bhakt is on this seva at this event" (no details); lets karyakartas avoid duplicates (see seva.js)
     'mithaiTeam',   // karyakartas assigned to Mithai Seva (see mithai.js)
     'mithaiSales',  // MITHAI SEVA orders: one per bhakt with several items (see mithai.js)
     'activities',
@@ -3822,7 +3823,8 @@ function boot() {
   }
 
   function buildRecord(data, now) {
-    return { ...Utils.deepClone(data), id: Utils.generateId('rec'), createdAt: now, updatedAt: now };
+    const { _id: presetId, ...rest } = Utils.deepClone(data); // _id: a fixed id, used where one record must exist once (seva claims, mithai team)
+    return { ...rest, id: typeof presetId === 'string' && presetId ? presetId : Utils.generateId('rec'), createdAt: now, updatedAt: now };
   }
 
   /**
@@ -4057,7 +4059,9 @@ function boot() {
       assertCollection(collection);
       const now = Utils.nowISO();
       if (collection === 'attendance') return createAttendance(items, now);
+      const taken = new Set(readRaw(meta.mode, collection).map((r) => r.id));
       const created = items.map((item) => buildRecord(checked('create', collection, item, null), now));
+      if (created.some((r) => { const dupe = taken.has(r.id); taken.add(r.id); return dupe; })) throw new Error('This record already exists.');
       writeRaw(meta.mode, collection, readRaw(meta.mode, collection).concat(created));
       notify('create', collection);
       return Utils.deepClone(created);
@@ -19598,6 +19602,45 @@ function boot() {
     return DataService.list('sevaParticipants').find((p) => p.id !== exceptId && p.eventId === eventId && p.sevaType === sevaType && p.bhaktId === bhaktId) || null;
   }
 
+  /* ---- claims: a public "taken" mark per bhakt + event + seva, so a karyakarta cannot add a duplicate of an entry they cannot see ---- */
+  const claimKey = (eventId, type, bhaktId) => `${eventId}__${type}__${bhaktId}`;
+  const keyOfEntry = (r) => claimKey(r.eventId, r.sevaType || typeOf(r), r.bhaktId || r.personId);
+  const claimable = (r) => Boolean(r.eventId && (r.bhaktId || r.personId));
+
+  /** Is this bhakt already on this seva at this event, by anyone? An admin sees every entry; a karyakarta also checks the claims. */
+  function taken(eventId, sevaType, bhaktId, exceptId) {
+    const mine = DataService.list('sevaAvailability').some((r) => r.id !== exceptId && r.eventId === eventId && (r.bhaktId || r.personId) === bhaktId && typeOf(r) === sevaType)
+      || DataService.list('sevaParticipants').some((p) => p.id !== exceptId && p.eventId === eventId && p.sevaType === sevaType && p.bhaktId === bhaktId);
+    if (mine) return true;
+    const level = SabhaConnect.Access ? SabhaConnect.Access.level() : 'admin';
+    if (level === 'admin') return false;
+    const key = claimKey(eventId, sevaType, bhaktId);
+    if (!DataService.get('sevaClaims', key)) return false;
+    if (exceptId) { const cur = DataService.get('sevaAvailability', exceptId) || DataService.get('sevaParticipants', exceptId); if (cur && keyOfEntry(cur) === key) return false; }
+    return true;
+  }
+
+  let knownKeys = null; let claimTimer = 0;
+  /** Keeps the claims in step with the entries this person can see: add a claim for each entry, drop it when the entry is gone. */
+  function reconcileClaims() {
+    const level = SabhaConnect.Access ? SabhaConnect.Access.level() : 'admin';
+    if (level === 'viewer') return;
+    const now = new Map();
+    DataService.list('sevaAvailability').filter(claimable).forEach((r) => now.set(r.id, { key: keyOfEntry({ ...r, sevaType: typeOf(r) }), eventId: r.eventId, sevaType: typeOf(r), bhaktId: r.bhaktId || r.personId }));
+    DataService.list('sevaParticipants').filter(claimable).forEach((p) => now.set(p.id, { key: keyOfEntry(p), eventId: p.eventId, sevaType: p.sevaType, bhaktId: p.bhaktId }));
+    const wanted = new Set(Array.from(now.values()).map((x) => x.key));
+    try {
+      now.forEach((info) => { if (!DataService.get('sevaClaims', info.key)) DataService.create('sevaClaims', { _id: info.key, eventId: info.eventId, sevaType: info.sevaType, bhaktId: info.bhaktId }); });
+      if (knownKeys) knownKeys.forEach((key, id) => { const cur = now.get(id); if ((!cur || cur.key !== key) && !wanted.has(key) && DataService.get('sevaClaims', key)) DataService.remove('sevaClaims', key); });
+    } catch (error) { /* not allowed to touch this claim: someone else's */ }
+    knownKeys = new Map(Array.from(now).map(([id, info]) => [id, info.key]));
+  }
+  DataService.subscribe((change) => {
+    if (change && change.type === 'preference') return;
+    global.clearTimeout(claimTimer);
+    claimTimer = global.setTimeout(reconcileClaims, 250);
+  });
+
   function mithaiAmount(order) { return Math.round(num(order.quantity) * num(order.rate) * 100) / 100; }
   function paymentState(order) {
     const total = mithaiAmount(order);
@@ -19642,7 +19685,7 @@ function boot() {
   SabhaConnect.Seva = {
     SEVA_TYPES, AVAILABILITY, MITHAI_STATUS, UNITS,
     events, eventName, bhaktOf, karyakartaName, personOf, typeOf, typeLabel, sevaTypeOf, parentOf, participantsOf, jobNameOf, existingEntry,
-    mithaiAmount, paymentState, eventSummary, historyOf, eventState, num,
+    taken, claimKey, reconcileClaims, mithaiAmount, paymentState, eventSummary, historyOf, eventState, num,
   };
 })(window);
 
@@ -20007,7 +20050,7 @@ function boot() {
         const timeError = checkTimes(values, !['bus', 'car'].includes(values.sevaType));
         if (timeError) return fail(timeError);
         if (available && values.sevaType === 'bus' && !String(values.pickupLocation || '').trim()) return fail('sva.err.pickup');
-        const dupe = DataService.list('sevaAvailability').find((r) => r.eventId === values.eventId && (r.bhaktId || r.personId) === bhakt.id && Seva.typeOf(r) === values.sevaType && (!existing || r.id !== existing.id));
+        const dupe = Seva.taken(values.eventId, values.sevaType, bhakt.id, existing && existing.id);
         if (dupe) return fail('sva.err.dupe', { name: bhakt.name, seva: t(`sv.type.${values.sevaType}`), event: Seva.eventName(values.eventId) });
         const record = {
           eventId: values.eventId, bhaktId: bhakt.id, sevaType: values.sevaType, quantity: live ? qty : 0, availability: values.availability, ...cleanTimes(values),
@@ -20108,7 +20151,7 @@ function boot() {
 
   /** The message shown when this bhakt is already on this seva at this event ('' when free). */
   function alreadyMessage(kind, parent, bhaktId, exceptId) {
-    const hit = Seva.existingEntry(parent.eventId, Seva.sevaTypeOf(kind, parent), bhaktId, exceptId);
+    const hit = Seva.taken(parent.eventId, Seva.sevaTypeOf(kind, parent), bhaktId, exceptId);
     if (!hit) return '';
     const name = (Seva.bhaktOf(bhaktId) || {}).name || '';
     return kind === 'custom' ? t('svo.already', { name, seva: parent.name }) : t('sp.already', { name, seva: t('sv.type.mithai'), job: Seva.jobNameOf(kind, parent) });
@@ -20874,6 +20917,20 @@ function boot() {
   }
   const isMine = (o) => { const m = me(); return !m.karyakarta || (Boolean(m.id) && (o.karyakartaId === m.id || o.addedBy === m.id)); };
 
+  /** Team records are named after the karyakarta (the Firestore rules look them up by that id). Older ones are renamed by the admin's app. */
+  function fixTeamIds() {
+    const a = SabhaConnect.Access;
+    if (a && a.level() !== 'admin') return;
+    try {
+      DataService.list('mithaiTeam').filter((x) => x.karyakartaId && x.id !== x.karyakartaId).forEach((x) => {
+        DataService.remove('mithaiTeam', x.id);
+        if (!DataService.get('mithaiTeam', x.karyakartaId)) DataService.create('mithaiTeam', { _id: x.karyakartaId, karyakartaId: x.karyakartaId });
+      });
+    } catch (e) { /* leave it for the next change */ }
+  }
+  DataService.subscribe((change) => { if (change && (change.collection === 'mithaiTeam' || change.type === 'mode')) fixTeamIds(); });
+  global.setTimeout(fixTeamIds, 1500);
+
   SabhaConnect.Mithai = {
     UNITS, STATUS, PAYMENT, items, activeItems, item, team, isMember, orders, nextOrderNo, lineTotal, grandTotal, totalOf, receivedOf, balanceOf,
     paymentOf, filter, counts, summary, itemSales, events, eventName, bhaktOf, karyakartaName, unitLabel, me, isMine, round2, num,
@@ -21342,7 +21399,7 @@ function boot() {
         title: t('mt.team.add'), submitLabel: t('sv.save'),
         fields: [{ name: 'ids', type: 'checklist', label: t('mt.team.pick'), options, value: [] }],
         onSubmit(values) {
-          (values.ids || []).forEach((id) => DataService.create('mithaiTeam', { karyakartaId: id }));
+          (values.ids || []).forEach((id) => DataService.create('mithaiTeam', { _id: id, karyakartaId: id }));
           Utils.toast(t('mt.toast.saved'), 'success');
           return true;
         },
@@ -25874,7 +25931,7 @@ function boot() {
           'Update the delivery status (New order → Confirmed → Preparing → Ready for delivery → Delivered, or Cancelled) from the table; use the rupee button to record payment received, date and remarks. Balance is calculated.',
           'Admin: Mithai Sales shows totals, item-wise sales and filters by event, date, mithai, karyakarta, payment and delivery; "Export to Excel" downloads it.',
         ],
-        tips: ['A karyakarta sees and changes only their own orders. Cancelled orders are not counted in sales.', 'Mithai Purchase under Seva Management is the older supplier-side list; it is unchanged.'],
+        tips: ['A karyakarta sees and changes only their own orders — Firestore rules also block reading other karyakartas\' orders and seva entries (publish the latest rules from Settings → Data). Cancelled orders are not counted in sales.', 'Mithai Purchase under Seva Management is the older supplier-side list; it is unchanged.'],
       },
       gu: {
         title: 'મીઠાઈ સેવા',
@@ -25886,7 +25943,7 @@ function boot() {
           'ટેબલમાંથી ડિલિવરી સ્થિતિ બદલો (નવો ઓર્ડર → કન્ફર્મ → તૈયાર થાય છે → ડિલિવરી માટે તૈયાર → ડિલિવર થયો, અથવા રદ); રૂપિયાના બટનથી મળેલી રકમ, તારીખ અને રિમાર્ક નોંધો. બાકી રકમ ગણાય છે.',
           'એડમિન: મીઠાઈ વેચાણમાં કુલ આંકડા, મીઠાઈ મુજબ વેચાણ અને કાર્યક્રમ, તારીખ, મીઠાઈ, કાર્યકર્તા, ચુકવણી, ડિલિવરી ફિલ્ટર મળે; "Excel માં ડાઉનલોડ" થી ઉતારો.',
         ],
-        tips: ['કાર્યકર્તા ફક્ત પોતાના ઓર્ડર જુએ અને બદલે. રદ થયેલા ઓર્ડર વેચાણમાં ગણાતા નથી.', 'સેવા વ્યવસ્થાપન હેઠળનું મીઠાઈ ખરીદી સપ્લાયરની જૂની યાદી છે; તે બદલાયું નથી.'],
+        tips: ['કાર્યકર્તા ફક્ત પોતાના ઓર્ડર જુએ અને બદલે — Firestore rules પણ બીજા કાર્યકર્તાના ઓર્ડર અને સેવા નોંધ વાંચવા દેતા નથી (Settings → Data માંથી નવા rules publish કરો). રદ થયેલા ઓર્ડર વેચાણમાં ગણાતા નથી.', 'સેવા વ્યવસ્થાપન હેઠળનું મીઠાઈ ખરીદી સપ્લાયરની જૂની યાદી છે; તે બદલાયું નથી.'],
       },
     },
     {
@@ -26327,7 +26384,7 @@ function boot() {
     if (!isLimited() || ALWAYS.includes(collection)) return record;
     if (level() === 'viewer') throw new ForbiddenError('ac.denied.view');
     // a karyakarta may take back a bhakt they added to a seva
-    if ((collection === 'sevaParticipants' || collection === 'sevaAvailability') && op === 'remove' && previous && previous.addedBy === myId()) return record;
+    if ((collection === 'sevaParticipants' || collection === 'sevaAvailability' || collection === 'sevaClaims') && op === 'remove' && previous && previous.addedBy === myId()) return record;
     if (op === 'remove' || op === 'clear') throw new ForbiddenError('ac.denied');
 
     switch (collection) {
@@ -26374,6 +26431,10 @@ function boot() {
         }
         if (!previous || (previous.addedBy !== myId() && previous.karyakartaId !== myId())) throw new ForbiddenError('ac.denied.own');
         return { ...record, karyakartaId: previous.karyakartaId, addedBy: previous.addedBy };
+      }
+      case 'sevaClaims': {
+        if (op === 'create') return { ...record, addedBy: myId() };
+        throw new ForbiddenError('ac.denied');
       }
       case 'sevaCustom': {
         // Seva names: only an authorised karyakarta may create them; changing or deleting stays with the admin.
@@ -26656,11 +26717,12 @@ function boot() {
       signIn: (email, password) => auth.signInWithEmailAndPassword(email, password),
       signOut: () => auth.signOut(),
       resetPassword: (email) => auth.sendPasswordResetEmail(email),
-      async fetchAll(names) {
+      async fetchAll(names, scopeOf) {
         const out = {};
         await Promise.all(names.map(async (name) => {
-          const snap = await root().collection(name).get();
-          out[name] = snap.docs.map((d) => ({ id: d.id, json: (d.data() || {}).json }));
+          const kk = scopeOf ? scopeOf(name) : '';
+          const snap = await (kk ? root().collection(name).where('kk', '==', kk) : root().collection(name)).get();
+          out[name] = snap.docs.map((d) => ({ id: d.id, json: (d.data() || {}).json, kk: (d.data() || {}).kk || '' }));
         }));
         return out;
       },
@@ -26694,8 +26756,8 @@ function boot() {
           return cred.user.uid;
         } finally { second.delete().catch(() => {}); }
       },
-      listen(name, onChanges, onError) {
-        return root().collection(name).onSnapshot((snap) => {
+      listen(name, onChanges, onError, kk) {
+        return (kk ? root().collection(name).where('kk', '==', kk) : root().collection(name)).onSnapshot((snap) => {
           onChanges(snap.docChanges().map((c) => ({ type: c.type, id: c.doc.id, json: (c.doc.data() || {}).json, local: Boolean(c.doc.metadata && c.doc.metadata.hasPendingWrites) })));
         }, onError);
       },
@@ -26707,7 +26769,9 @@ function boot() {
     if (name === 'bhakts') return record.karyakartaId || record.followupKaryakartaId || '';
     if (name === 'visitors') return record.followupKaryakartaId || '';
     if (name === 'followups') return record.assignedTo || '';
-    if (name === 'sevaParticipants' || name === 'sevaAvailability' || name === 'sevaCustom') return record.addedBy || '';
+    if (name === 'sevaCustom' || name === 'sevaClaims') return record.addedBy || '';
+    // seva entries belong to whoever added them; an admin's entry is marked for the bhakt's own karyakarta, so they can see it
+    if (name === 'sevaParticipants' || name === 'sevaAvailability') return record.addedBy || ((DataService.get('bhakts', record.bhaktId || record.personId) || {}).karyakartaId) || '';
     if (name === 'mithaiSales') return record.addedBy || record.karyakartaId || '';
     return '';
   }
@@ -26782,9 +26846,19 @@ function boot() {
     try { DataService.applyRemote({ [name]: { upsert, remove } }); } finally { applying = false; }
   }
 
+  /**
+   * Collections a karyakarta reads only in part: their own seva entries and mithai orders (rules: resource.data.kk == myKk()).
+   * Firestore needs the query itself to say so, so a karyakarta's reads are limited to their own mark.
+   */
+  const PRIVATE_FOR_KK = Object.freeze(['sevaAvailability', 'sevaParticipants', 'mithaiSales']);
+  function scopeOf(name) {
+    if (!PRIVATE_FOR_KK.includes(name) || !Access() || Access().level() !== 'karyakarta') return '';
+    return Access().myKaryakartaId() || '-';
+  }
+
   function startListening() {
     SYNCED.forEach((name) => {
-      unsubscribers.push(backend.listen(name, (changes) => onRemoteChanges(name, changes), (error) => setState({ status: 'error', error: error && error.code ? error.code : 'listen' })));
+      unsubscribers.push(backend.listen(name, (changes) => onRemoteChanges(name, changes), (error) => setState({ status: 'error', error: error && error.code ? error.code : 'listen' }), scopeOf(name)));
     });
   }
 
@@ -26826,16 +26900,31 @@ function boot() {
     });
   }
 
+  /** Owner only: records stored before a mark existed (or whose karyakarta changed) are stamped again, without touching their content. */
+  async function fixMarks(remote) {
+    const names = ['bhakts', 'visitors', 'followups', 'sevaAvailability', 'sevaParticipants', 'sevaCustom', 'sevaClaims', 'mithaiSales'];
+    const ops = [];
+    names.forEach((name) => (remote[name] || []).forEach((doc) => {
+      if (typeof doc.json !== 'string') return;
+      let record; try { record = JSON.parse(doc.json); } catch (e) { return; }
+      const want = kkOf(name, record);
+      if (want && want !== doc.kk) ops.push({ collection: name, id: doc.id, json: doc.json, kk: want });
+    }));
+    if (ops.length) { try { await backend.commit(ops, state.user && state.user.uid); } catch (e) { /* retried on the next start */ } }
+  }
+
   async function initialSync() {
     setState({ status: 'syncing', error: '' });
     ready = false;
     emptyShadow();
-    const remote = await backend.fetchAll(SYNCED);
+    const remote = await backend.fetchAll(SYNCED, scopeOf);
     const local = DataService.snapshotOf('real');
     const localCount = SYNCED.reduce((n, name) => n + (local[name] || []).length, 0);
     const remoteCount = countOf(remote);
     // What the cloud holds, as the starting point for the comparisons below.
     SYNCED.forEach((name) => (remote[name] || []).forEach((doc) => { if (typeof doc.json === 'string') shadow.get(name).set(doc.id, doc.json); }));
+
+    if (!(Access() && Access().isLimited())) await fixMarks(remote); // older records get the owner mark the rules need
 
     const identical = remoteCount === localCount && SYNCED.every((name) => {
       const known = shadow.get(name);
@@ -27122,12 +27211,19 @@ service cloud.firestore {
       allow write: if isOwner();
     }
     match /workspaces/main/{col}/{id} {
-      allow read: if isOwner() || (isMember() && col != 'members');
+      // A karyakarta reads everything except other karyakartas' seva entries and mithai orders; admin and view-only see all.
+      allow read: if isOwner() || (isMember() && col != 'members'
+        && !(isKk() && (col == 'sevaAvailability' || col == 'sevaParticipants' || col == 'mithaiSales') && resource.data.kk != myKk()));
       allow write: if isOwner();
-      allow delete: if isKk() && (col == 'sevaParticipants' || col == 'sevaAvailability') && resource.data.kk == myKk();
+      allow delete: if isKk() && (col == 'sevaParticipants' || col == 'sevaAvailability' || col == 'sevaClaims') && resource.data.kk == myKk();
+      // a claim ("this bhakt is on this seva") can be made once; nobody but the owner can change it, so a duplicate is refused here
+      allow create: if isKk() && col == 'sevaClaims' && request.resource.data.kk == myKk();
+      // only karyakartas assigned to Mithai Seva (a team record named after their id) may take orders
+      allow create: if isKk() && col == 'mithaiSales' && exists(/databases/$(database)/documents/workspaces/main/mithaiTeam/$(myKk())) && request.resource.data.kk == myKk();
+      allow update: if isKk() && col == 'mithaiSales' && resource.data.kk == myKk() && request.resource.data.kk == myKk();
       allow create: if isKk() && col == 'sevaCustom' && get(memberPath()).data.sevaAdmin == true && request.resource.data.kk == myKk();
       allow create, update: if isKk() && (col == 'attendance' || col == 'audit');
-      allow create, update: if isKk() && (col == 'bhakts' || col == 'visitors' || col == 'followups' || col == 'sevaAvailability' || col == 'sevaParticipants' || col == 'mithaiSales')
+      allow create, update: if isKk() && (col == 'bhakts' || col == 'visitors' || col == 'followups' || col == 'sevaAvailability' || col == 'sevaParticipants')
         && request.resource.data.kk == myKk()
         && (request.method == 'create' || resource.data.kk == myKk());
     }
@@ -27162,7 +27258,7 @@ service cloud.firestore {
   /** Write every bhakt, visitor and follow-up again with its owner mark (kk) so the rules can check it. */
   async function restampAll() {
     if (!backend) return 0;
-    const ops = ['bhakts', 'visitors', 'followups', 'sevaAvailability', 'sevaParticipants', 'sevaCustom', 'mithaiSales'].flatMap((name) => DataService.list(name).map((r) => ({ collection: name, id: r.id, json: jsonOf(r), kk: kkOf(name, r) })));
+    const ops = ['bhakts', 'visitors', 'followups', 'sevaAvailability', 'sevaParticipants', 'sevaCustom', 'sevaClaims', 'mithaiSales'].flatMap((name) => DataService.list(name).map((r) => ({ collection: name, id: r.id, json: jsonOf(r), kk: kkOf(name, r) })));
     if (ops.length) await backend.commit(ops, state.user && state.user.uid);
     return ops.length;
   }
@@ -27313,7 +27409,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.26.0';
+  const APP_VERSION = '0.28.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
