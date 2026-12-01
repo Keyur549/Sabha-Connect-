@@ -7491,6 +7491,7 @@ function boot() {
   I18n.extend({
     en: {
       'bd.add': 'Add Bhakt',
+      'bd.import': 'Import from Excel',
       'bd.search': 'Search by name, mobile or Bhakt ID',
       'bd.searchLabel': 'Search bhakts',
       'bd.filters': 'Filters',
@@ -7575,6 +7576,7 @@ function boot() {
     },
     gu: {
       'bd.add': 'ભક્ત ઉમેરો',
+      'bd.import': 'Excel થી ઇમ્પોર્ટ',
       'bd.search': 'નામ, મોબાઇલ કે ભક્ત ID થી શોધો',
       'bd.searchLabel': 'ભક્તો શોધો',
       'bd.filters': 'ફિલ્ટર',
@@ -7880,6 +7882,8 @@ function boot() {
       'aria-label': t('bd.searchLabel'), autocomplete: 'off', value: ui.filters.query,
     });
     const addButton = el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'add' } }, [icon('user-plus'), t('bd.add')]);
+    const isAdmin = !(SabhaConnect.Access && SabhaConnect.Access.isLimited());
+    const importButton = isAdmin ? el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'import' } }, [icon('file-up'), t('bd.import')]) : null;
     const searchBox = el('div', { class: 'search-field' }, [icon('search'), searchInput]);
 
     /* --- Filters --- */
@@ -7910,7 +7914,7 @@ function boot() {
       el('div', { class: 'bd-filters__foot' }, [clearButton]),
     ]);
 
-    const toolbar = el('section', { class: 'bd-toolbar' }, [searchBox, addButton]);
+    const toolbar = el('section', { class: 'bd-toolbar' }, [searchBox, addButton, importButton]);
 
     /* --- Table --- */
     const headCells = COLUMNS.map((column) => {
@@ -8122,6 +8126,7 @@ function boot() {
       const bhakt = id ? DataService.get('bhakts', id) : null;
       switch (action) {
         case 'add': Navigation.go('bhakt-register'); break;
+        case 'import': Navigation.go('excel', { tab: 'import' }); break;
         case 'view': Navigation.go('bhakt-profile', { id }); break;
         case 'edit': if (bhakt) Navigation.go('bhakt-register', { id: bhakt.id }); break;
         case 'history': Navigation.go('bhakt-profile', { id, tab: 'attendance' }); break;
@@ -11303,6 +11308,115 @@ function boot() {
 })(window);
 
 /**
+ * SABHA CONNECT — whatsapp.js
+ * "Share on WhatsApp": builds a ready message (sabha reminder, attendance summary, event invite) and opens
+ * WhatsApp with the text filled in. The person chooses the group or contact and presses send, so nothing is sent by itself.
+ *
+ *   WhatsApp.url(text, phone?)            https://wa.me/<phone>?text=…
+ *   WhatsApp.open(text, phone?)           open it (new tab / WhatsApp app)
+ *   WhatsApp.sabhaReminder(sabha)         text
+ *   WhatsApp.attendanceSummary(sabha, s)  text   (s = Sabha.summarizeSabha result)
+ *   WhatsApp.eventInvite(event)           text
+ *   WhatsApp.button(label, getText)       a ghost button that opens WhatsApp
+ */
+(function (global) {
+  'use strict';
+
+  const SabhaConnect = (global.SabhaConnect = global.SabhaConnect || {});
+  const { Utils, I18n } = SabhaConnect;
+  const { el, icon } = Utils;
+  const t = (key, vars) => I18n.t(key, vars);
+
+  I18n.extend({
+    en: {
+      'wa.btn': 'Share on WhatsApp',
+      'wa.btn.summary': 'WhatsApp summary',
+      'wa.hello': '🙏 Namaste',
+      'wa.sabha': 'Sabha reminder',
+      'wa.date': 'Date', 'wa.time': 'Time', 'wa.venue': 'Venue',
+      'wa.please': 'Please come on time.',
+      'wa.sum.title': 'Attendance summary',
+      'wa.sum.attended': 'Attended {n} of {total} ({p}%)',
+      'wa.sum.counts': 'Present {present} · Late {late} · Absent {absent} · Excused {excused}',
+      'wa.sum.none': 'Attendance is not marked yet.',
+      'wa.ev.title': 'Invitation',
+      'wa.ev.come': 'You are warmly invited.',
+      'wa.from': 'SABHA CONNECT',
+    },
+    gu: {
+      'wa.btn': 'WhatsApp પર મોકલો',
+      'wa.btn.summary': 'WhatsApp સારાંશ',
+      'wa.hello': '🙏 નમસ્કાર',
+      'wa.sabha': 'સભાની યાદ',
+      'wa.date': 'તારીખ', 'wa.time': 'સમય', 'wa.venue': 'સ્થળ',
+      'wa.please': 'કૃપા કરીને સમયસર પધારશો.',
+      'wa.sum.title': 'હાજરીનો સારાંશ',
+      'wa.sum.attended': '{total} માંથી {n} હાજર ({p}%)',
+      'wa.sum.counts': 'હાજર {present} · મોડા {late} · ગેરહાજર {absent} · રજા {excused}',
+      'wa.sum.none': 'હાજરી હજી નોંધાઈ નથી.',
+      'wa.ev.title': 'આમંત્રણ',
+      'wa.ev.come': 'આપ સૌને પ્રેમભર્યું આમંત્રણ છે.',
+      'wa.from': 'SABHA CONNECT',
+    },
+  });
+
+  const fmtDate = (iso) => (Utils.isISODate(iso) ? Utils.formatDate(iso, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }, I18n.locale()) : '');
+  const range = (o) => [o.time, o.endTime].filter(Boolean).join(' – ');
+  const lines = (list) => list.filter((x) => x !== null && x !== undefined && x !== '').join('\n');
+
+  function url(text, phone) {
+    const digits = String(phone || '').replace(/\D/g, '');
+    const full = digits.length === 10 ? `91${digits}` : digits;
+    return `https://wa.me/${full}?text=${encodeURIComponent(text)}`;
+  }
+
+  function open(text, phone) {
+    const w = global.open(url(text, phone), '_blank', 'noopener');
+    if (!w) global.location.href = url(text, phone); // pop-up blocked: open in this tab
+  }
+
+  function sabhaReminder(s) {
+    return lines([
+      t('wa.hello'), '',
+      `*${t('wa.sabha')}: ${s.title}*`,
+      `📅 ${t('wa.date')}: ${fmtDate(s.date)}`,
+      range(s) ? `🕒 ${t('wa.time')}: ${range(s)}` : '',
+      s.venue ? `📍 ${t('wa.venue')}: ${s.venue}` : '',
+      '', t('wa.please'),
+    ]);
+  }
+
+  function attendanceSummary(s, sm) {
+    if (!sm || !sm.marked) return lines([`*${t('wa.sum.title')}: ${s.title}*`, `📅 ${fmtDate(s.date)}`, '', t('wa.sum.none')]);
+    return lines([
+      `*${t('wa.sum.title')}: ${s.title}*`,
+      `📅 ${fmtDate(s.date)}`, '',
+      `✅ ${t('wa.sum.attended', { n: sm.attended, total: sm.eligible, p: sm.percent === null ? 0 : sm.percent })}`,
+      t('wa.sum.counts', sm.counts),
+      '', `— ${t('wa.from')}`,
+    ]);
+  }
+
+  function eventInvite(e) {
+    return lines([
+      t('wa.hello'), '',
+      `*${t('wa.ev.title')}: ${e.name}*`,
+      `📅 ${t('wa.date')}: ${fmtDate(e.date)}`,
+      range(e) ? `🕒 ${t('wa.time')}: ${range(e)}` : '',
+      e.location ? `📍 ${t('wa.venue')}: ${e.location}` : '',
+      e.description ? `\n${e.description}` : '',
+      '', t('wa.ev.come'),
+    ]);
+  }
+
+  function button(label, getText, action = 'whatsapp') {
+    return el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action }, onclick: () => open(getText()) }, [icon('message-circle'), label]);
+  }
+
+  SabhaConnect.WhatsApp = { url, open, sabhaReminder, attendanceSummary, eventInvite, button };
+})(window);
+
+/**
  * SABHA CONNECT — sabha.js
  * Sabha Management.
  *
@@ -12687,6 +12801,8 @@ function boot() {
             c.status === 'cancelled'
               ? action('btn--ghost', [icon('rotate-ccw'), t('sb.act.restore')], { dataset: { action: 'restore' } })
               : action('btn--ghost', [icon('calendar-x'), t('sb.act.cancel')], { dataset: { action: 'cancel' } }),
+            SabhaConnect.WhatsApp ? SabhaConnect.WhatsApp.button(t('wa.btn'), () => SabhaConnect.WhatsApp.sabhaReminder(s), 'wa-reminder') : null,
+            SabhaConnect.WhatsApp && sm.marked ? SabhaConnect.WhatsApp.button(t('wa.btn.summary'), () => SabhaConnect.WhatsApp.attendanceSummary(s, sm), 'wa-summary') : null,
             action('btn--ghost btn--danger', [icon('trash-2'), t('sb.act.delete')], { dataset: { action: 'delete' } }),
           ].filter(Boolean)),
           el('dl', { class: 'bp-facts' }, [
@@ -19415,6 +19531,7 @@ function boot() {
           status === 'cancelled'
             ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'restore' } }, [icon('calendar-check'), t('evp.act.restore')])
             : el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'cancel' } }, [icon('calendar-x'), t('evp.act.cancel')]),
+          SabhaConnect.WhatsApp ? SabhaConnect.WhatsApp.button(t('wa.btn'), () => SabhaConnect.WhatsApp.eventInvite(event), 'wa-invite') : null,
           el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'export' } }, [icon('file-spreadsheet'), t('evp.act.export')]),
           el('button', { class: 'btn btn--ghost btn--sm btn--danger-text', type: 'button', dataset: { action: 'delete' } }, [icon('trash-2'), t('evp.act.delete')]),
         ]),
@@ -26580,7 +26697,7 @@ function boot() {
           'After that every change is saved to the cloud automatically and changes from another device appear live. Settings → Data → Cloud shows the status.',
           '"Sign out and remove data from this device" is for a shared phone: the data stays safe in the cloud.',
         ],
-        tips: ['The dot at the top shows the cloud state: green = saved in the cloud, yellow = saving now, red = problem (tap it for Settings), grey = no internet (it saves when you are back online).', 'Login does not work when the app is opened as a file from the phone. Use the hosted https link.', 'The real protection is the Firestore rule. Keep new sign-ups switched off in Firebase.', 'Keep taking a backup (Settings → Data → Export) as well.'],
+        tips: ['The dot at the top shows the cloud state: green = saved in the cloud, yellow = saving now, red = problem (tap it for Settings), grey = no internet (it saves when you are back online).', 'Login does not work when the app is opened as a file from the phone. Use the hosted https link.', 'The real protection is the Firestore rule. Keep new sign-ups switched off in Firebase.', 'Keep taking a backup (Settings → Data → Export) as well.', 'Karyakarta / viewer phones load only the last 6 months of attendance by default (Settings → Data → "Attendance history on this phone": 3, 6, 12 months or Everything). This keeps the app fast and saves the free Firebase limit. Admin always sees everything, and nothing is deleted from the cloud.'],
       },
       gu: {
         title: 'લૉગિન અને ક્લાઉડ (Firebase)',
@@ -26593,7 +26710,7 @@ function boot() {
           'પછી દરેક ફેરફાર આપમેળે ક્લાઉડમાં સચવાય છે અને બીજા ડિવાઇસના ફેરફાર તરત દેખાય છે. સ્થિતિ સેટિંગ્સ → ડેટા → ક્લાઉડમાં દેખાય છે.',
           '"સાઇન આઉટ કરી આ ડિવાઇસમાંથી ડેટા કાઢો" વહેંચેલા ફોન માટે છે: ડેટા ક્લાઉડમાં સુરક્ષિત રહે છે.',
         ],
-        tips: ['ઉપરનો ડોટ ક્લાઉડની સ્થિતિ બતાવે છે: લીલો = ક્લાઉડમાં સેવ થઈ ગયું, પીળો = સેવ થઈ રહ્યું છે, લાલ = સમસ્યા (દબાવો તો Settings ખૂલે), રાખોડી = ઇન્ટરનેટ નથી (ઇન્ટરનેટ આવતા સેવ થઈ જશે).', 'ફોનમાં ફાઇલ તરીકે એપ ખોલો તો લૉગિન ચાલતું નથી. હોસ્ટ કરેલી https લિંક વાપરો.', 'અસલી સુરક્ષા Firestore rule માં છે. Firebase માં નવા sign-up બંધ રાખો.', 'બેકઅપ (સેટિંગ્સ → ડેટા → એક્સપોર્ટ) પણ લેતા રહો.'],
+        tips: ['ઉપરનો ડોટ ક્લાઉડની સ્થિતિ બતાવે છે: લીલો = ક્લાઉડમાં સેવ થઈ ગયું, પીળો = સેવ થઈ રહ્યું છે, લાલ = સમસ્યા (દબાવો તો Settings ખૂલે), રાખોડી = ઇન્ટરનેટ નથી (ઇન્ટરનેટ આવતા સેવ થઈ જશે).', 'ફોનમાં ફાઇલ તરીકે એપ ખોલો તો લૉગિન ચાલતું નથી. હોસ્ટ કરેલી https લિંક વાપરો.', 'અસલી સુરક્ષા Firestore rule માં છે. Firebase માં નવા sign-up બંધ રાખો.', 'બેકઅપ (સેટિંગ્સ → ડેટા → એક્સપોર્ટ) પણ લેતા રહો.', 'કાર્યકર્તા / વ્યૂઅરના ફોન ડિફોલ્ટ રૂપે છેલ્લા 6 મહિનાની હાજરી જ લોડ કરે (Settings → Data → "આ ફોનમાં હાજરીનો ઇતિહાસ": 3, 6, 12 મહિના કે બધું). એથી એપ ઝડપી રહે અને Firebase ની ફ્રી લિમિટ બચે. એડમિનને બધું દેખાય અને ક્લાઉડમાંથી કશું કાઢાતું નથી.'],
       },
     },
     {
@@ -26665,6 +26782,7 @@ function boot() {
           'Status is Upcoming, Ongoing, Completed or Cancelled. It follows the date automatically; you can cancel a sabha yourself.',
           'Open a sabha to see its attendance summary, to open the attendance sheet, or to print its report.',
           'Edit or delete from the row buttons. Deleting asks for confirmation.',
+          'In an open sabha, press "Share on WhatsApp" to send a reminder (date, time, venue). After attendance is marked, "WhatsApp summary" sends Present / Late / Absent counts. WhatsApp opens with the text ready; you choose the group and press send.',
         ],
         tips: ['Set the attendance deadline so that "Attendance pending" reminders know when to appear.'],
       },
@@ -26677,6 +26795,7 @@ function boot() {
           'સ્થિતિ: આવનારી, ચાલુ, પૂરી કે રદ. તે તારીખ પ્રમાણે આપમેળે બદલાય છે; સભા રદ તમે જાતે કરી શકો.',
           'સભા ખોલો તો હાજરીનો સારાંશ, હાજરી શીટ ખોલવાનું અને તેનો રિપોર્ટ છાપવાનું મળે.',
           'ફેરફાર કે કાઢવા માટે હરોળના બટન વાપરો. કાઢતા પહેલાં પુષ્ટિ પૂછાય છે.',
+          'ખુલ્લી સભામાં "WhatsApp પર મોકલો" દબાવો તો યાદ (તારીખ, સમય, સ્થળ) તૈયાર લખાણ સાથે WhatsApp ખુલે. હાજરી નોંધાયા પછી "WhatsApp સારાંશ" હાજર / મોડા / ગેરહાજરની સંખ્યા મોકલે. ગ્રુપ તમે પસંદ કરી Send દબાવો.',
         ],
         tips: ['હાજરીની છેલ્લી તારીખ મૂકો, જેથી "હાજરી બાકી" રિમાઇન્ડર ક્યારે બતાવવું તે એપને ખબર પડે.'],
       },
@@ -26977,7 +27096,7 @@ function boot() {
           'Export: choose Bhakts, Attendance, Karyakartas or a Report and download as Excel (.xlsx) or CSV.',
           'Masters tab (admin): import Karyakartas, Families, Events, Other Seva names, Mithai Items, Mithai Team and Visitors. Choose the master, download its template (or one template with all masters), fill it, upload it, check the preview and press Import.',
         ],
-        tips: ['Suggested order: Karyakartas → Bhakts → Families → Events → Other Seva → Mithai Items → Mithai Team → Visitors. Existing records are never duplicated; wrong rows are shown with the reason and are not imported.', 'Import into Sample data first to practise.', 'If Excel files do not open on your device, use CSV. It works everywhere.'],
+        tips: ['Suggested order: Karyakartas → Bhakts → Families → Events → Other Seva → Mithai Items → Mithai Team → Visitors. Existing records are never duplicated; wrong rows are shown with the reason and are not imported.', 'Import into Sample data first to practise.', 'If Excel files do not open on your device, use CSV. It works everywhere.', 'Bhakt Directory has an "Import from Excel" button (admin) that opens this Import tab directly.'],
       },
       gu: {
         title: 'Excel ઇમ્પોર્ટ / એક્સપોર્ટ',
@@ -26988,7 +27107,7 @@ function boot() {
           'એક્સપોર્ટ: ભક્તો, હાજરી, કાર્યકર્તા કે રિપોર્ટ પસંદ કરી Excel (.xlsx) કે CSV માં ડાઉનલોડ કરો.',
           'માસ્ટર ડેટા ટૅબ (એડમિન): કાર્યકર્તા, પરિવાર, કાર્યક્રમ, અન્ય સેવાના નામ, મીઠાઈ આઇટમ, મીઠાઈ ટીમ અને મુલાકાતી ઇમ્પોર્ટ કરો. માસ્ટર પસંદ કરો, તેનું ટેમ્પલેટ (કે બધા માસ્ટરનું એક ટેમ્પલેટ) ડાઉનલોડ કરી ભરો, અપલોડ કરો, પૂર્વદર્શન તપાસો અને ઇમ્પોર્ટ દબાવો.',
         ],
-        tips: ['ભલામણ ક્રમ: કાર્યકર્તા → ભક્તો → પરિવાર → કાર્યક્રમ → અન્ય સેવા → મીઠાઈ આઇટમ → મીઠાઈ ટીમ → મુલાકાતી. પહેલેથી હોય તેવી નોંધ બેવડાતી નથી; ખોટી હરોળ કારણ સાથે બતાવાય છે અને ઇમ્પોર્ટ થતી નથી.', 'પ્રેક્ટિસ માટે પહેલાં નમૂનાના ડેટામાં ઇમ્પોર્ટ કરો.', 'તમારા ડિવાઇસમાં Excel ફાઇલ ન ખુલે તો CSV વાપરો. તે બધે ચાલે.'],
+        tips: ['ભલામણ ક્રમ: કાર્યકર્તા → ભક્તો → પરિવાર → કાર્યક્રમ → અન્ય સેવા → મીઠાઈ આઇટમ → મીઠાઈ ટીમ → મુલાકાતી. પહેલેથી હોય તેવી નોંધ બેવડાતી નથી; ખોટી હરોળ કારણ સાથે બતાવાય છે અને ઇમ્પોર્ટ થતી નથી.', 'પ્રેક્ટિસ માટે પહેલાં નમૂનાના ડેટામાં ઇમ્પોર્ટ કરો.', 'તમારા ડિવાઇસમાં Excel ફાઇલ ન ખુલે તો CSV વાપરો. તે બધે ચાલે.', 'ભક્ત ડિરેક્ટરીમાં "Excel થી ઇમ્પોર્ટ" બટન (એડમિન) છે, જે સીધું આ ઇમ્પોર્ટ ટૅબ ખોલે છે.'],
       },
     },
     {
@@ -27569,7 +27688,7 @@ function boot() {
       'cl.gate.title': 'Sign in', 'cl.gate.text': 'Sign in to open SABHA CONNECT.', 'cl.email': 'Email', 'cl.password': 'Password', 'cl.signIn': 'Sign in', 'cl.forgot': 'Forgot password?',
       'cl.loading': 'Connecting…', 'cl.retry': 'Try again', 'cl.resetSent': 'A password reset email was sent to {email}.', 'cl.needEmail': 'Type your email first.',
       'cl.err.credentials': 'Wrong email or password.', 'cl.err.network': 'Cannot reach Google. Check the internet connection.', 'cl.err.many': 'Too many attempts. Wait a few minutes and try again.',
-      'cl.err.owner': 'This account is not allowed to open this app.', 'cl.err.member': 'This login has no access. Ask the admin to give you a login in Users.', 'cl.err.signup': 'Creating logins is switched off. In Firebase → Authentication → Settings → User actions, turn ON "Enable create (sign-up)".', 'cl.err.exists': 'This email already has a login. Use another email.', 'cl.err.weak': 'The password must be at least 6 characters.', 'cl.rules.title': 'Firestore rules (for logins)', 'cl.rules.hint': 'Copy these rules into Firebase → Firestore Database → Rules → Publish. They let karyakartas and viewers in, and keep everyone else out.', 'cl.rules.copy': 'Copy rules', 'cl.rules.copied': 'Rules copied.', 'cl.member.card': 'Signed in as {level}. You can change only your own records.', 'cl.err.sdk': 'Could not load Firebase. Check the internet connection and try again.', 'cl.err.env': 'Login does not work from a local file. Open the app from its https link.',
+      'cl.err.owner': 'This account is not allowed to open this app.', 'cl.err.member': 'This login has no access. Ask the admin to give you a login in Users.', 'cl.err.signup': 'Creating logins is switched off. In Firebase → Authentication → Settings → User actions, turn ON "Enable create (sign-up)".', 'cl.err.exists': 'This email already has a login. Use another email.', 'cl.err.weak': 'The password must be at least 6 characters.', 'cl.rules.title': 'Firestore rules (for logins)', 'cl.rules.hint': 'Copy these rules into Firebase → Firestore Database → Rules → Publish. They let karyakartas and viewers in, and keep everyone else out.', 'cl.rules.copy': 'Copy rules', 'cl.rules.copied': 'Rules copied.', 'cl.member.card': 'Signed in as {level}. You can change only your own records.', 'cl.win.label': 'Attendance history on this phone', 'cl.win.hint': 'Loading less old attendance makes the app faster and saves the free Firebase limit. Older sabhas will not show attendance here.', 'cl.win.all': 'Everything', 'cl.win.m': 'Last {n} months', 'cl.win.saved': 'Saved. Reloading…', 'cl.err.sdk': 'Could not load Firebase. Check the internet connection and try again.', 'cl.err.env': 'Login does not work from a local file. Open the app from its https link.',
       'cl.err.generic': 'Sign-in failed ({code}).', 'cl.err.fill': 'Enter email and password.',
       'cl.offline.text': 'Cloud login needs the hosted https link. You opened the app from a file on this device.', 'cl.offline.use': 'Continue on this device only',
       'cl.card.title': 'Cloud (Firebase)', 'cl.card.hint': 'Sign in and keep My data in your own Firebase project, so every device shows the same data. Sample data always stays on this device.',
@@ -27594,7 +27713,7 @@ function boot() {
       'cl.gate.title': 'સાઇન ઇન', 'cl.gate.text': 'SABHA CONNECT ખોલવા સાઇન ઇન કરો.', 'cl.email': 'ઈમેલ', 'cl.password': 'પાસવર્ડ', 'cl.signIn': 'સાઇન ઇન', 'cl.forgot': 'પાસવર્ડ ભૂલી ગયા?',
       'cl.loading': 'જોડાઈ રહ્યું છે…', 'cl.retry': 'ફરી પ્રયત્ન કરો', 'cl.resetSent': '{email} પર પાસવર્ડ રીસેટ ઈમેલ મોકલાયો.', 'cl.needEmail': 'પહેલાં તમારો ઈમેલ લખો.',
       'cl.err.credentials': 'ઈમેલ કે પાસવર્ડ ખોટો છે.', 'cl.err.network': 'Google સુધી પહોંચાતું નથી. ઇન્ટરનેટ તપાસો.', 'cl.err.many': 'ઘણા પ્રયત્નો થયા. થોડી મિનિટ રાહ જોઈને ફરી કરો.',
-      'cl.err.owner': 'આ ખાતાને આ એપ ખોલવાની છૂટ નથી.', 'cl.err.member': 'આ લૉગિનને એક્સેસ નથી. એડમિનને Users માં લૉગિન આપવા કહો.', 'cl.err.signup': 'લૉગિન બનાવવાનું બંધ છે. Firebase → Authentication → Settings → User actions માં "Enable create (sign-up)" ચાલુ કરો.', 'cl.err.exists': 'આ ઇમેઇલનું લૉગિન પહેલેથી છે. બીજો ઇમેઇલ વાપરો.', 'cl.err.weak': 'પાસવર્ડ ઓછામાં ઓછા 6 અક્ષરનો હોવો જોઈએ.', 'cl.rules.title': 'Firestore નિયમો (લૉગિન માટે)', 'cl.rules.hint': 'આ નિયમો Firebase → Firestore Database → Rules માં નાખી Publish કરો. કાર્યકર્તા અને વ્યૂઅર અંદર આવી શકશે, બીજા નહીં.', 'cl.rules.copy': 'નિયમો કૉપી કરો', 'cl.rules.copied': 'નિયમો કૉપી થયા.', 'cl.member.card': '{level} તરીકે સાઇન ઇન. તમે ફક્ત તમારા રેકોર્ડ બદલી શકો.', 'cl.err.sdk': 'Firebase લોડ થઈ શક્યું નથી. ઇન્ટરનેટ તપાસીને ફરી કરો.', 'cl.err.env': 'લોકલ ફાઇલમાંથી લૉગિન ચાલતું નથી. એપ તેની https લિંકથી ખોલો.',
+      'cl.err.owner': 'આ ખાતાને આ એપ ખોલવાની છૂટ નથી.', 'cl.err.member': 'આ લૉગિનને એક્સેસ નથી. એડમિનને Users માં લૉગિન આપવા કહો.', 'cl.err.signup': 'લૉગિન બનાવવાનું બંધ છે. Firebase → Authentication → Settings → User actions માં "Enable create (sign-up)" ચાલુ કરો.', 'cl.err.exists': 'આ ઇમેઇલનું લૉગિન પહેલેથી છે. બીજો ઇમેઇલ વાપરો.', 'cl.err.weak': 'પાસવર્ડ ઓછામાં ઓછા 6 અક્ષરનો હોવો જોઈએ.', 'cl.rules.title': 'Firestore નિયમો (લૉગિન માટે)', 'cl.rules.hint': 'આ નિયમો Firebase → Firestore Database → Rules માં નાખી Publish કરો. કાર્યકર્તા અને વ્યૂઅર અંદર આવી શકશે, બીજા નહીં.', 'cl.rules.copy': 'નિયમો કૉપી કરો', 'cl.rules.copied': 'નિયમો કૉપી થયા.', 'cl.member.card': '{level} તરીકે સાઇન ઇન. તમે ફક્ત તમારા રેકોર્ડ બદલી શકો.', 'cl.win.label': 'આ ફોનમાં હાજરીનો ઇતિહાસ', 'cl.win.hint': 'જૂની હાજરી ઓછી લોડ થાય તો એપ ઝડપી ચાલે અને Firebase ની ફ્રી લિમિટ બચે. જૂની સભાની હાજરી અહીં દેખાશે નહીં.', 'cl.win.all': 'બધું', 'cl.win.m': 'છેલ્લા {n} મહિના', 'cl.win.saved': 'સેવ થયું. ફરી લોડ થાય છે…', 'cl.err.sdk': 'Firebase લોડ થઈ શક્યું નથી. ઇન્ટરનેટ તપાસીને ફરી કરો.', 'cl.err.env': 'લોકલ ફાઇલમાંથી લૉગિન ચાલતું નથી. એપ તેની https લિંકથી ખોલો.',
       'cl.err.generic': 'સાઇન ઇન થયું નહીં ({code}).', 'cl.err.fill': 'ઈમેલ અને પાસવર્ડ લખો.',
       'cl.offline.text': 'ક્લાઉડ લૉગિન માટે હોસ્ટ કરેલી https લિંક જોઈએ. તમે એપ આ ડિવાઇસની ફાઇલમાંથી ખોલી છે.', 'cl.offline.use': 'ફક્ત આ ડિવાઇસ પર ચાલુ રાખો',
       'cl.card.title': 'ક્લાઉડ (Firebase)', 'cl.card.hint': 'સાઇન ઇન કરો અને મારો ડેટા તમારા પોતાના Firebase પ્રોજેક્ટમાં રાખો, જેથી બધા ડિવાઇસમાં એ જ ડેટા દેખાય. નમૂનાનો ડેટા હંમેશા આ ડિવાઇસ પર જ રહે છે.',
@@ -27706,11 +27825,13 @@ function boot() {
       signIn: (email, password) => auth.signInWithEmailAndPassword(email, password),
       signOut: () => auth.signOut(),
       resetPassword: (email) => auth.sendPasswordResetEmail(email),
-      async fetchAll(names, scopeOf) {
+      async fetchAll(names, scopeOf, sinceOf) {
         const out = {};
         await Promise.all(names.map(async (name) => {
           const kk = scopeOf ? scopeOf(name) : '';
-          const snap = await (kk ? root().collection(name).where('kk', '==', kk) : root().collection(name)).get();
+          const since = sinceOf ? sinceOf(name) : 0;
+          const base = root().collection(name);
+          const snap = await (kk ? base.where('kk', '==', kk) : since ? base.where('rev', '>=', since) : base).get();
           out[name] = snap.docs.map((d) => ({ id: d.id, json: (d.data() || {}).json, kk: (d.data() || {}).kk || '' }));
         }));
         return out;
@@ -27745,8 +27866,9 @@ function boot() {
           return cred.user.uid;
         } finally { second.delete().catch(() => {}); }
       },
-      listen(name, onChanges, onError, kk) {
-        return (kk ? root().collection(name).where('kk', '==', kk) : root().collection(name)).onSnapshot((snap) => {
+      listen(name, onChanges, onError, kk, since) {
+        const base = root().collection(name);
+        return (kk ? base.where('kk', '==', kk) : since ? base.where('rev', '>=', since) : base).onSnapshot((snap) => {
           onChanges(snap.docChanges().map((c) => ({ type: c.type, id: c.doc.id, json: (c.doc.data() || {}).json, local: Boolean(c.doc.metadata && c.doc.metadata.hasPendingWrites) })));
         }, onError);
       },
@@ -27846,9 +27968,35 @@ function boot() {
     return Access().myKaryakartaId() || '-';
   }
 
+  /**
+   * Attendance history window (device setting, months; 0 = everything). Applies to karyakarta and viewer devices only:
+   * they never upload or merge old data, so reading less is safe and saves Firestore reads. Owner/admin always load everything.
+   */
+  const WINDOW_KEY = 'sabha.attendanceMonths';
+  const WINDOW_CHOICES = Object.freeze([0, 3, 6, 12]);
+  function attendanceMonths() {
+    try {
+      const raw = global.localStorage.getItem(WINDOW_KEY);
+      if (raw !== null && WINDOW_CHOICES.includes(Number(raw))) return Number(raw);
+    } catch (e) { /* default below */ }
+    return 6;
+  }
+  function setAttendanceMonths(months) {
+    const m = WINDOW_CHOICES.includes(Number(months)) ? Number(months) : 0;
+    try { global.localStorage.setItem(WINDOW_KEY, String(m)); } catch (e) { /* not saved */ }
+    return m;
+  }
+  function sinceOf(name) {
+    if (name !== 'attendance' || !Access() || !Access().isLimited()) return 0;
+    const months = attendanceMonths();
+    if (!months) return 0;
+    const d = new Date(); d.setMonth(d.getMonth() - months);
+    return d.getTime();
+  }
+
   function startListening() {
     SYNCED.forEach((name) => {
-      unsubscribers.push(backend.listen(name, (changes) => onRemoteChanges(name, changes), (error) => setState({ status: 'error', error: error && error.code ? error.code : 'listen' }), scopeOf(name)));
+      unsubscribers.push(backend.listen(name, (changes) => onRemoteChanges(name, changes), (error) => setState({ status: 'error', error: error && error.code ? error.code : 'listen' }), scopeOf(name), sinceOf(name)));
     });
   }
 
@@ -27907,7 +28055,7 @@ function boot() {
     setState({ status: 'syncing', error: '' });
     ready = false;
     emptyShadow();
-    const remote = await backend.fetchAll(SYNCED, scopeOf);
+    const remote = await backend.fetchAll(SYNCED, scopeOf, sinceOf);
     const local = DataService.snapshotOf('real');
     const localCount = SYNCED.reduce((n, name) => n + (local[name] || []).length, 0);
     const remoteCount = countOf(remote);
@@ -28134,7 +28282,11 @@ function boot() {
     children.push(status);
     if (Access() && Access().isLimited()) {
       const m = Access().member();
+      const win = el('select', { class: 'select', id: 'cl-window', 'aria-label': t('cl.win.label') }, WINDOW_CHOICES.map((n) => el('option', { value: String(n), text: n ? t('cl.win.m', { n }) : t('cl.win.all') })));
+      win.value = String(attendanceMonths());
+      win.addEventListener('change', () => { setAttendanceMonths(win.value); Utils.toast(t('cl.win.saved'), 'success'); global.setTimeout(() => global.location.reload(), 900); });
       children.push(el('p', { class: 'st-hint', text: t('cl.member.card', { level: t(`ac.level.${m.level}`) }) }),
+        el('label', { class: 'filter-field st-field' }, [el('span', { text: t('cl.win.label') }), win]), el('p', { class: 'st-hint', text: t('cl.win.hint') }),
         el('div', { class: 'st-actions' }, [el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'cl-signout' }, text: t('cl.signOut'), onclick: () => signOut() })]));
       return el('section', { class: 'card st-card', dataset: { section: 'cloud' } }, children);
     }
@@ -28258,7 +28410,7 @@ service cloud.firestore {
     isOnline: () => Boolean(backend && state.user && state.status !== 'off' && !(Access() && Access().isLimited())),
     SYNCED, SDK_VERSION, start, signOut, config, isConfigured, parseConfigText, state: () => state,
     onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
-    settingsCard,
+    settingsCard, attendanceMonths, setAttendanceMonths,
     /** For tests: use another adapter instead of Firebase. */
     _useBackend(adapter) { backend = adapter; },
   };
@@ -28399,7 +28551,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.33.0';
+  const APP_VERSION = '0.34.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
