@@ -6528,8 +6528,9 @@ function boot() {
       'chart.monthly.sub': 'Total present per month',
       'chart.weekly.title': 'Weekly Attendance',
       'chart.weekly.sub': 'People present at each sabha, by week',
-      'chart.villages.title': 'Village-wise Bhakts',
-      'chart.villages.sub': 'Villages with the most bhakts',
+      'chart.villages.title': 'City-wise Bhakts',
+      'chart.villages.sub': 'Cities with the most bhakts',
+      'chart.zones.title': 'Zone-wise Bhakts', 'chart.zones.sub': 'Zones with the most bhakts',
       'chart.qualification.title': 'Qualification Distribution',
       'chart.qualification.sub': 'Bhakts by education level',
       'chart.occupation.title': 'Occupation Distribution',
@@ -6645,8 +6646,9 @@ function boot() {
       'chart.monthly.sub': 'દર મહિને કુલ હાજર',
       'chart.weekly.title': 'સાપ્તાહિક હાજરી',
       'chart.weekly.sub': 'દર અઠવાડિયે સભામાં હાજર સંખ્યા',
-      'chart.villages.title': 'ગામ મુજબ ભક્તો',
-      'chart.villages.sub': 'સૌથી વધુ ભક્તો ધરાવતાં ગામો',
+      'chart.villages.title': 'શહેર મુજબ ભક્તો',
+      'chart.villages.sub': 'સૌથી વધુ ભક્તો ધરાવતાં શહેરો',
+      'chart.zones.title': 'ઝોન મુજબ ભક્તો', 'chart.zones.sub': 'સૌથી વધુ ભક્તો ધરાવતા ઝોન',
       'chart.qualification.title': 'શિક્ષણ મુજબ વિતરણ',
       'chart.qualification.sub': 'શિક્ષણના સ્તર મુજબ ભક્તો',
       'chart.occupation.title': 'વ્યવસાય મુજબ વિતરણ',
@@ -6848,14 +6850,23 @@ function boot() {
       (b) => Utils.monthKey(joinedOn(b))
     );
 
-    const villageCounts = Array.from(countBy(bhaktsAtEnd, (b) => (b.village || '').trim()).entries())
+    const villageCounts = Array.from(countBy(bhaktsAtEnd, (b) => (b.city || '').trim()).entries())
       .filter(([name]) => name)
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
     const villages = villageCounts.slice(0, MAX_VILLAGES);
     const otherCount = villageCounts.slice(MAX_VILLAGES).reduce((sum, v) => sum + v.count, 0)
-      + bhaktsAtEnd.filter((b) => !(b.village || '').trim()).length;
+      + bhaktsAtEnd.filter((b) => !(b.city || '').trim()).length;
     if (otherCount) villages.push({ name: null, count: otherCount });
+
+    const zoneCounts = Array.from(countBy(bhaktsAtEnd, (b) => (b.zone || '').trim()).entries())
+      .filter(([name]) => name)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    const zones = zoneCounts.slice(0, MAX_VILLAGES);
+    const zoneOther = zoneCounts.slice(MAX_VILLAGES).reduce((sum, v) => sum + v.count, 0)
+      + bhaktsAtEnd.filter((b) => !(b.zone || '').trim()).length;
+    if (zoneOther) zones.push({ name: null, count: zoneOther });
 
     const thisMonth = Utils.monthKey(today);
 
@@ -6895,6 +6906,7 @@ function boot() {
         weekly: weekStartsBetween(range.start, range.end).map((key) => ({ key, value: presentByWeek.get(key) || 0 })),
         growth: monthKeys.map((key) => ({ key, value: joinedByMonth.get(key) || 0 })),
         villages,
+        zones,
         qualification: distribution(bhaktsAtEnd, 'qualification', 'qualification'),
         occupation: distribution(bhaktsAtEnd, 'occupation', 'occupation'),
       },
@@ -7022,6 +7034,13 @@ function boot() {
       spec: (s) => ({
         labels: s.charts.villages.map((v) => v.name || t('common.others')),
         datasets: [{ label: t('series.bhakts'), data: s.charts.villages.map((v) => v.count), color: '#3b4ba8' }],
+      }),
+    },
+    {
+      id: 'zones', make: Charts.horizontalBar, empty: 'bhakts', emptyIcon: 'map-pin',
+      spec: (s) => ({
+        labels: s.charts.zones.map((v) => v.name || t('common.others')),
+        datasets: [{ label: t('series.bhakts'), data: s.charts.zones.map((v) => v.count), color: '#0f9d8a' }],
       }),
     },
     {
@@ -11424,7 +11443,7 @@ function boot() {
       'sb.d.group': 'Karyakarta group',
       'sb.d.unassigned': 'Unassigned',
       'sb.d.counted': 'Counted',
-      'sb.d.byVillage': 'Village-wise attendance',
+      'sb.d.byVillage': 'Village-wise attendance', 'sb.d.byCity': 'City-wise attendance', 'sb.d.byZone': 'Zone-wise attendance', 'sb.d.city': 'City', 'sb.d.zone': 'Zone',
       'sb.d.byGroup': 'Karyakarta-wise attendance',
       'sb.d.followUp': 'Absent bhakts (for follow-up)',
       'sb.d.noneAbsent': 'No absent bhakts.',
@@ -11597,7 +11616,7 @@ function boot() {
       'sb.d.group': 'કાર્યકર્તા જૂથ',
       'sb.d.unassigned': 'કોઈને સોંપેલ નથી',
       'sb.d.counted': 'ગણાયેલ',
-      'sb.d.byVillage': 'ગામ મુજબ હાજરી',
+      'sb.d.byVillage': 'ગામ મુજબ હાજરી', 'sb.d.byCity': 'શહેર મુજબ હાજરી', 'sb.d.byZone': 'ઝોન મુજબ હાજરી', 'sb.d.city': 'શહેર', 'sb.d.zone': 'ઝોન',
       'sb.d.byGroup': 'કાર્યકર્તા મુજબ હાજરી',
       'sb.d.followUp': 'ગેરહાજર ભક્તો (ફોલો-અપ માટે)',
       'sb.d.noneAbsent': 'કોઈ ગેરહાજર ભક્ત નથી.',
@@ -11773,6 +11792,8 @@ function boot() {
       attended,
       eligible,
       percent: record && eligible ? Math.round((attended / eligible) * 100) : null,
+      byCity: group((b) => b.city || '').sort((a, b) => a.key.localeCompare(b.key)),
+      byZone: group((b) => b.zone || '').sort((a, b) => a.key.localeCompare(b.key)),
       byVillage: group((b) => b.village || '').sort((a, b) => a.key.localeCompare(b.key)),
       byKaryakarta: group((b) => b.karyakartaId || ''),
     };
@@ -12607,6 +12628,10 @@ function boot() {
           detail(t('att.excused'), fmtNumber(sm.counts.excused)),
           detail(t('sb.d.percent'), sm.percent === null ? '—' : `${fmtNumber(sm.percent)}%`),
         ]),
+        el('h4', { class: 'sb-h', text: t('sb.d.byCity') }),
+        breakdownTable(sm.byCity, 'sb.d.city', (key) => key || '—', 'by-city'),
+        el('h4', { class: 'sb-h', text: t('sb.d.byZone') }),
+        breakdownTable(sm.byZone, 'sb.d.zone', (key) => key || '—', 'by-zone'),
         el('h4', { class: 'sb-h', text: t('sb.d.byVillage') }),
         breakdownTable(sm.byVillage, 'sb.d.village', (key) => key || '—', 'by-village'),
         el('h4', { class: 'sb-h', text: t('sb.d.byGroup') }),
@@ -13754,7 +13779,7 @@ function boot() {
       'xl.col.value': 'Value',
       'xl.sheet.summary': 'Summary',
       'xl.sheet.sabhaWise': 'Sabha-wise',
-      'xl.sheet.villageWise': 'Village-wise',
+      'xl.sheet.villageWise': 'Village-wise', 'xl.sheet.cityWise': 'City-wise', 'xl.sheet.zoneWise': 'Zone-wise',
       'xl.sheet.karyakartaWise': 'Karyakarta-wise',
       'xl.m.bhakts': 'Total Bhakts',
       'xl.m.active': 'Active Bhakts',
@@ -13966,7 +13991,7 @@ function boot() {
       'xl.col.value': 'કિંમત',
       'xl.sheet.summary': 'સારાંશ',
       'xl.sheet.sabhaWise': 'સભા મુજબ',
-      'xl.sheet.villageWise': 'ગામ મુજબ',
+      'xl.sheet.villageWise': 'ગામ મુજબ', 'xl.sheet.cityWise': 'શહેર મુજબ', 'xl.sheet.zoneWise': 'ઝોન મુજબ',
       'xl.sheet.karyakartaWise': 'કાર્યકર્તા મુજબ',
       'xl.m.bhakts': 'કુલ ભક્તો',
       'xl.m.active': 'સક્રિય ભક્તો',
@@ -14520,6 +14545,16 @@ function boot() {
           .concat(report.rows.map(({ sabha, summary }) => [sabha.code || '', sabha.title, Domain.label('sabhaType', sabha.type || 'other'), sabha.date,
             summary.marked ? summary.counts.present : '', summary.marked ? summary.counts.late : '', summary.marked ? summary.counts.absent : '',
             summary.marked ? summary.counts.excused : '', summary.percent === null ? '' : summary.percent])),
+      },
+      {
+        name: t('xl.sheet.cityWise'),
+        rows: [[t('xl.f.city'), t('xl.col.bhakts'), t('xl.col.attended'), t('xl.col.eligible'), t('xl.col.attendance')]]
+          .concat(group((b) => b.city || '—').map((e) => [e.key, e.people.size, e.attended, e.eligible, pct(e)])),
+      },
+      {
+        name: t('xl.sheet.zoneWise'),
+        rows: [[t('xl.f.zone'), t('xl.col.bhakts'), t('xl.col.attended'), t('xl.col.eligible'), t('xl.col.attendance')]]
+          .concat(group((b) => b.zone || '—').map((e) => [e.key, e.people.size, e.attended, e.eligible, pct(e)])),
       },
       {
         name: t('xl.sheet.villageWise'),
@@ -17274,6 +17309,8 @@ function boot() {
       average: rows.length ? Math.round((members / rows.length) * 10) / 10 : 0,
       withoutKaryakarta: rows.filter((r) => !lookups.karyakartas.get(r.family.karyakartaId)).length,
       bhaktsWithoutFamily: data.bhakts.filter((b) => b.status !== 'inactive' && !inFamily.has(b.id)).length,
+      byCity: group((f) => f.city),
+      byZone: group((f) => f.zone),
       byVillage: group((f) => f.village),
       byKaryakarta: group((f) => (lookups.karyakartas.get(f.karyakartaId) || {}).name),
       best: ranked.slice().sort((a, b) => b.percent - a.percent || b.eligible - a.eligible).slice(0, 5),
@@ -17902,11 +17939,11 @@ function boot() {
     const out = new Map();
     const addBhakt = (b) => {
       const key = bhaktKey(b.id);
-      if (!out.has(key)) out.set(key, { key, type: 'b', id: b.id, name: b.name, mobile: b.mobile || '', village: b.village || '', group: b.sabhaGroup || '', karyakartaId: b.karyakartaId || '', record: b });
+      if (!out.has(key)) out.set(key, { key, type: 'b', id: b.id, name: b.name, mobile: b.mobile || '', city: b.city || '', zone: b.zone || '', village: b.village || '', group: b.sabhaGroup || '', karyakartaId: b.karyakartaId || '', record: b });
     };
     const addVisitor = (v) => {
       const key = visitorKey(v.id);
-      if (!out.has(key)) out.set(key, { key, type: 'v', id: v.id, name: v.name, mobile: v.mobile || '', village: v.village || '', group: v.group || '', karyakartaId: v.karyakartaId || '', record: v });
+      if (!out.has(key)) out.set(key, { key, type: 'v', id: v.id, name: v.name, mobile: v.mobile || '', city: v.city || '', zone: v.zone || '', village: v.village || '', group: v.group || '', karyakartaId: v.karyakartaId || '', record: v });
     };
     const active = data.bhakts.filter((b) => b.status !== 'inactive');
     if (a.all) active.forEach(addBhakt);
@@ -18023,7 +18060,7 @@ function boot() {
     const kk = new Map(data.karyakartas.map((k) => [k.id, k.name]));
     const map = new Map();
     rows.forEach((r) => {
-      const key = dimension === 'karyakarta' ? r.karyakartaId || '' : dimension === 'group' ? r.group || '' : r.village || '';
+      const key = dimension === 'karyakarta' ? r.karyakartaId || '' : dimension === 'group' ? r.group || '' : dimension === 'city' ? r.city || '' : dimension === 'zone' ? r.zone || '' : r.village || '';
       const entry = map.get(key) || { key, label: dimension === 'karyakarta' ? kk.get(key) || '' : key, invited: 0, registered: 0, present: 0 };
       if (r.invited) entry.invited += 1;
       if (r.registration === 'registered') entry.registered += 1;
@@ -18361,7 +18398,7 @@ function boot() {
       'fmp.sum.sessions': '{attended} of {eligible} sabhas attended by the members together',
       'fmp.sum.linked': '{linked} of {total} members linked',
       'fmp.matrixHint': 'Last {n} sabhas. P present · L late · A absent · E excused · – not marked / before joining',
-      'fmp.rep.village': 'Village-wise',
+      'fmp.rep.village': 'Village-wise', 'fmp.rep.city': 'City-wise', 'fmp.rep.zone': 'Zone-wise', 'fmp.rep.noCity': 'No city', 'fmp.rep.noZone': 'No zone',
       'fmp.rep.karyakarta': 'Karyakarta-wise',
       'fmp.rep.best': 'Best attending families',
       'fmp.rep.attention': 'Families needing attention (under 50%)',
@@ -18433,7 +18470,7 @@ function boot() {
       'fmp.sum.sessions': 'સભ્યોએ મળીને {eligible} માંથી {attended} સભામાં હાજરી આપી',
       'fmp.sum.linked': '{total} માંથી {linked} સભ્ય જોડાયેલા',
       'fmp.matrixHint': 'છેલ્લી {n} સભા. P હાજર · L મોડા · A ગેરહાજર · E રજા · – નોંધાયું નથી / જોડાતા પહેલાં',
-      'fmp.rep.village': 'ગામ પ્રમાણે',
+      'fmp.rep.village': 'ગામ પ્રમાણે', 'fmp.rep.city': 'શહેર પ્રમાણે', 'fmp.rep.zone': 'ઝોન પ્રમાણે', 'fmp.rep.noCity': 'શહેર નથી', 'fmp.rep.noZone': 'ઝોન નથી',
       'fmp.rep.karyakarta': 'કાર્યકર્તા પ્રમાણે',
       'fmp.rep.best': 'સૌથી વધુ હાજર પરિવારો',
       'fmp.rep.attention': 'ધ્યાન આપવા જેવા પરિવારો (50% થી ઓછી)',
@@ -18668,6 +18705,8 @@ function boot() {
           el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'export' } }, [icon('file-spreadsheet'), t('fmp.act.export')]),
         ]),
         el('div', { class: 'fmp-reports' }, [
+          groupTable(t('fmp.rep.city'), s.byCity, (k) => k || t('fmp.rep.noCity'), 'city'),
+          groupTable(t('fmp.rep.zone'), s.byZone, (k) => k || t('fmp.rep.noZone'), 'zone'),
           groupTable(t('fmp.rep.village'), s.byVillage, (k) => k || t('fmp.rep.noVillage'), 'village'),
           groupTable(t('fmp.rep.karyakarta'), s.byKaryakarta, (k) => k || t('fmp.rep.noKaryakarta'), 'karyakarta'),
           rankList(t('fmp.rep.best'), s.best, 'best'),
@@ -18943,7 +18982,7 @@ function boot() {
       'evp.when.at': '{date} at {time}',
       'evp.deadline': 'Registration until {date}',
       'evp.noDeadline': 'No registration deadline',
-      'evp.report.village': 'Village-wise',
+      'evp.report.village': 'Village-wise', 'evp.report.city': 'City-wise', 'evp.report.zone': 'Zone-wise',
       'evp.report.karyakarta': 'Karyakarta-wise',
       'evp.report.group': 'Sabha group-wise',
       'evp.report.none': 'Nothing to show yet.',
@@ -19020,7 +19059,7 @@ function boot() {
       'evp.when.at': '{date}, {time}',
       'evp.deadline': 'નોંધણી {date} સુધી',
       'evp.noDeadline': 'નોંધણીની છેલ્લી તારીખ નથી',
-      'evp.report.village': 'ગામ પ્રમાણે',
+      'evp.report.village': 'ગામ પ્રમાણે', 'evp.report.city': 'શહેર પ્રમાણે', 'evp.report.zone': 'ઝોન પ્રમાણે',
       'evp.report.karyakarta': 'કાર્યકર્તા પ્રમાણે',
       'evp.report.group': 'સભા જૂથ પ્રમાણે',
       'evp.report.none': 'હજુ બતાવવા જેવું કંઈ નથી.',
@@ -19328,6 +19367,8 @@ function boot() {
           statCard('showup', pct(stats.showUpPercent), t('evp.stat.showUp')),
           statCard('declined', fmtNumber(stats.declined), t('evp.stat.declined')),
         ]),
+        group('city', t('evp.report.city'), (r) => r.label || t('evp.report.noValue')),
+        group('zone', t('evp.report.zone'), (r) => r.label || t('evp.report.noValue')),
         group('village', t('evp.report.village'), (r) => r.label || t('evp.report.noValue')),
         group('karyakarta', t('evp.report.karyakarta'), (r) => r.label || t('evp.report.noKaryakarta')),
         group('group', t('evp.report.group'), (r) => (r.key ? t(`sgroup.${r.key}`) : t('evp.report.noValue'))),
@@ -23696,6 +23737,8 @@ function boot() {
     { id: 'yearly', group: 'attendance', icon: 'calendar', uses: ATT },
     { id: 'bhakt', group: 'attendance', icon: 'contact', uses: ATT },
     { id: 'karyakarta', group: 'attendance', icon: 'badge-check', uses: ATT },
+    { id: 'city', group: 'attendance', icon: 'building-2', uses: ATT },
+    { id: 'zone', group: 'attendance', icon: 'map', uses: ATT },
     { id: 'village', group: 'attendance', icon: 'map-pin', uses: ATT },
     { id: 'family', group: 'attendance', icon: 'house', uses: ATT },
     { id: 'newbhakt', group: 'people', icon: 'user-plus', uses: ['range', 'city', 'zone', 'village', 'karyakarta', 'group', 'qualification', 'occupation'] },
@@ -23715,6 +23758,7 @@ function boot() {
       'rep.r.yearly': 'Yearly Attendance',
       'rep.r.bhakt': 'Bhakt-wise Attendance',
       'rep.r.karyakarta': 'Karyakarta-wise Attendance',
+      'rep.r.city': 'City-wise Attendance', 'rep.r.zone': 'Zone-wise Attendance',
       'rep.r.village': 'Village-wise Attendance',
       'rep.r.family': 'Family Attendance',
       'rep.r.newbhakt': 'New Bhakt Report',
@@ -23737,6 +23781,7 @@ function boot() {
       'rep.c.code': 'ID',
       'rep.c.name': 'Name',
       'rep.c.mobile': 'Mobile',
+      'rep.c.city': 'City', 'rep.c.zone': 'Zone', 'rep.v.noCity': 'No city', 'rep.v.noZone': 'No zone',
       'rep.c.village': 'Village',
       'rep.c.karyakarta': 'Karyakarta',
       'rep.c.group': 'Group',
@@ -23800,6 +23845,7 @@ function boot() {
       'rep.r.yearly': 'વાર્ષિક હાજરી',
       'rep.r.bhakt': 'ભક્ત પ્રમાણે હાજરી',
       'rep.r.karyakarta': 'કાર્યકર્તા પ્રમાણે હાજરી',
+      'rep.r.city': 'શહેર પ્રમાણે હાજરી', 'rep.r.zone': 'ઝોન પ્રમાણે હાજરી',
       'rep.r.village': 'ગામ પ્રમાણે હાજરી',
       'rep.r.family': 'પરિવારની હાજરી',
       'rep.r.newbhakt': 'નવા ભક્ત રિપોર્ટ',
@@ -23822,6 +23868,7 @@ function boot() {
       'rep.c.code': 'ID',
       'rep.c.name': 'નામ',
       'rep.c.mobile': 'મોબાઇલ',
+      'rep.c.city': 'શહેર', 'rep.c.zone': 'ઝોન', 'rep.v.noCity': 'શહેર નથી', 'rep.v.noZone': 'ઝોન નથી',
       'rep.c.village': 'ગામ',
       'rep.c.karyakarta': 'કાર્યકર્તા',
       'rep.c.group': 'જૂથ',
@@ -24107,6 +24154,8 @@ function boot() {
       case 'daily': case 'weekly': case 'monthly': case 'yearly': return byPeriod(id, data, f, today);
       case 'bhakt': return bhaktWise(data, f, today);
       case 'karyakarta': return groupedBy(data, f, today, (b) => b.karyakartaId || '', kkLabel(data), 'karyakarta', 'rep.c.karyakarta', false);
+      case 'city': return groupedBy(data, f, today, (b) => b.city || '', (k) => k || t('rep.v.noCity'), 'city', 'rep.c.city', false);
+      case 'zone': return groupedBy(data, f, today, (b) => b.zone || '', (k) => k || t('rep.v.noZone'), 'zone', 'rep.c.zone', false);
       case 'village': return groupedBy(data, f, today, (b) => b.village || '', (k) => k || t('rep.v.noVillage'), 'village', 'rep.c.village', false);
       case 'qualification': return groupedBy(data, f, today, (b) => b.qualification || '', (k) => (k ? t(`qualification.${k}`) : t('rep.v.notSpecified')), 'qualification', 'rep.c.qualification', true);
       case 'occupation': return groupedBy(data, f, today, (b) => b.occupation || '', (k) => (k ? t(`occupation.${k}`) : t('rep.v.notSpecified')), 'occupation', 'rep.c.occupation', true);
@@ -26534,7 +26583,7 @@ function boot() {
         about: 'The one-page picture of your sabha: totals, today\'s attendance, what is pending and how things are changing.',
         steps: [
           'Top cards show Total and Active Bhakts, Karyakartas, Today\'s Attendance and %, New Bhakts this month, Pending Attendance and Pending Follow-ups.',
-          'Charts show monthly and weekly attendance, village-wise bhakts, qualification and occupation, and growth of new bhakts. Use the date filter to change the period.',
+          'Charts show monthly and weekly attendance, city-wise and zone-wise bhakts, qualification and occupation, and growth of new bhakts. Use the date filter to change the period.',
           'Lists below show recent activity, the upcoming sabha, sabhas whose attendance is still pending, today\'s follow-ups and the latest registrations.',
           'Quick actions: Add Bhakt, Create Sabha, Mark Attendance and Add Karyakarta.',
         ],
@@ -26545,7 +26594,7 @@ function boot() {
         about: 'તમારી સભાનું એક પાનાનું ચિત્ર: કુલ સંખ્યા, આજની હાજરી, શું બાકી છે અને શું બદલાઈ રહ્યું છે.',
         steps: [
           'ઉપરના કાર્ડમાં કુલ અને સક્રિય ભક્તો, કાર્યકર્તા, આજની હાજરી અને %, આ મહિનાના નવા ભક્તો, બાકી હાજરી અને બાકી ફોલો-અપ દેખાય છે.',
-          'ચાર્ટમાં માસિક અને સાપ્તાહિક હાજરી, ગામ પ્રમાણે ભક્તો, શિક્ષણ અને વ્યવસાય અને નવા ભક્તોનો વધારો દેખાય છે. સમયગાળો બદલવા તારીખ ફિલ્ટર વાપરો.',
+          'ચાર્ટમાં માસિક અને સાપ્તાહિક હાજરી, શહેર અને ઝોન પ્રમાણે ભક્તો, શિક્ષણ અને વ્યવસાય અને નવા ભક્તોનો વધારો દેખાય છે. સમયગાળો બદલવા તારીખ ફિલ્ટર વાપરો.',
           'નીચેની યાદીઓમાં તાજેતરની પ્રવૃત્તિ, આવનારી સભા, જેની હાજરી હજુ બાકી છે તે સભા, આજના ફોલો-અપ અને તાજેતરની નોંધણી દેખાય છે.',
           'ઝડપી ક્રિયાઓ: ભક્ત ઉમેરો, સભા બનાવો, હાજરી લો અને કાર્યકર્તા ઉમેરો.',
         ],
@@ -26893,7 +26942,7 @@ function boot() {
       id: 'reports', icon: 'bar-chart-3', route: 'reports', group: 'pages',
       en: {
         title: 'Reports',
-        about: 'Thirteen ready reports made from your real records: daily, weekly, monthly and yearly attendance; bhakt-wise, karyakarta-wise and village-wise; new bhakts; visitor follow-up; inactive bhakts; qualification; occupation; and family attendance.',
+        about: 'Fifteen ready reports made from your real records: daily, weekly, monthly and yearly attendance; bhakt-wise, karyakarta-wise, city-wise, zone-wise and village-wise; new bhakts; visitor follow-up; inactive bhakts; qualification; occupation; and family attendance.',
         steps: [
           'Pick a report from the chips at the top.',
           'Set the filters that apply: date range (or a preset like This month), sabha, city, zone, village, karyakarta, group, qualification and occupation.',
@@ -26904,7 +26953,7 @@ function boot() {
       },
       gu: {
         title: 'અહેવાલો',
-        about: 'તમારી અસલી નોંધમાંથી બનેલા તેર તૈયાર અહેવાલ: દૈનિક, સાપ્તાહિક, માસિક અને વાર્ષિક હાજરી; ભક્ત પ્રમાણે, કાર્યકર્તા પ્રમાણે અને ગામ પ્રમાણે; નવા ભક્તો; મુલાકાતી ફોલો-અપ; નિષ્ક્રિય ભક્તો; શિક્ષણ; વ્યવસાય; અને પરિવારની હાજરી.',
+        about: 'તમારી અસલી નોંધમાંથી બનેલા પંદર તૈયાર અહેવાલ: દૈનિક, સાપ્તાહિક, માસિક અને વાર્ષિક હાજરી; ભક્ત પ્રમાણે, કાર્યકર્તા, શહેર, ઝોન અને ગામ પ્રમાણે; નવા ભક્તો; મુલાકાતી ફોલો-અપ; નિષ્ક્રિય ભક્તો; શિક્ષણ; વ્યવસાય; અને પરિવારની હાજરી.',
         steps: [
           'ઉપરથી અહેવાલ પસંદ કરો.',
           'લાગુ પડતા ફિલ્ટર મૂકો: તારીખ શ્રેણી (કે "આ મહિનો" જેવી તૈયાર), સભા, શહેર, ઝોન, ગામ, કાર્યકર્તા, જૂથ, શિક્ષણ અને વ્યવસાય.',
@@ -28295,7 +28344,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.31.0';
+  const APP_VERSION = '0.32.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
