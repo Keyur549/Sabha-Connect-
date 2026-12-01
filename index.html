@@ -2488,6 +2488,15 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 .rp-target .input { max-width: 16rem; }
 .sv-block h3 { margin-bottom: var(--space-3); }
 
+/* Settings > Menus */
+.st-mn-table th[scope=row] { font-weight: 500; text-align: left; }
+.st-mn-group th { background: var(--surface-2, rgba(120, 100, 160, .08)); text-align: left; font-size: .8rem; letter-spacing: .03em; text-transform: uppercase; }
+.st-mn-cell { text-align: center; }
+.st-mn-cell input { width: 1.25rem; height: 1.25rem; }
+.st-body, .st-host, .st-card { min-width: 0; max-width: 100%; grid-template-columns: minmax(0, 1fr); }
+.st-card .table-wrap { overflow-x: auto; max-width: 100%; }
+.st-mn-table th, .st-mn-table td { padding: .5rem .6rem; }
+
 </style>
   <style>
 /* ==========================================================================
@@ -3688,6 +3697,7 @@ function boot() {
     'sevaClaims',   // public index "this bhakt is on this seva at this event" (no details); lets karyakartas avoid duplicates (see seva.js)
     'mithaiTeam',   // karyakartas assigned to Mithai Seva (see mithai.js)
     'mithaiSales',  // MITHAI SEVA orders: one per bhakt with several items (see mithai.js)
+    'menuConfig',   // one record (id 'main'): { hidden: { karyakarta: [routeId], viewer: [routeId] } }, menus the admin hid (see access.js)
     'activities',
     'notifications',
   ]);
@@ -25325,13 +25335,15 @@ function boot() {
 
   const t = (key, vars) => I18n.t(key, vars);
   const fmtNumber = (n) => Utils.formatNumber(n, I18n.locale());
-  const TABS = Object.freeze(['general', 'lists', 'attendance', 'reminders', 'data']);
+  const TABS = Object.freeze(['general', 'lists', 'attendance', 'reminders', 'menus', 'data']);
   const LIST_GROUPS = Object.freeze(['qualification', 'occupation', 'category', 'sabhaType', 'role']);
   const ui = { tab: 'general', preview: null, importMode: 'merge' };
 
   I18n.extend({
     en: {
-      'st.tab.general': 'General', 'st.tab.lists': 'Lists', 'st.tab.attendance': 'Attendance', 'st.tab.reminders': 'Reminders', 'st.tab.data': 'Data',
+      'st.tab.general': 'General', 'st.tab.lists': 'Lists', 'st.tab.attendance': 'Attendance', 'st.tab.reminders': 'Reminders', 'st.tab.menus': 'Menus', 'st.tab.data': 'Data',
+      'st.mn.title': 'Menus for karyakartas and view-only users', 'st.mn.hint': 'Untick a menu to hide it from that kind of login on every device. You (admin) always see everything. This only tidies the menu; it does not change what data each login may read or change.',
+      'st.mn.menu': 'Menu', 'st.mn.kk': 'Karyakarta', 'st.mn.vw': 'View only', 'st.mn.fixed': 'Admin only', 'st.mn.showAll': 'Show all menus', 'st.mn.saved': 'Menus updated', 'st.mn.never': 'Dashboard and Help are always shown.',
       'st.saved': 'Settings saved', 'st.save': 'Save changes', 'st.reset': 'Back to default',
       'st.sabha.title': 'Sabha information', 'st.sabha.hint': 'Shown on printed reports and available as {sabhaName} in messages.',
       'st.f.name': 'Sabha name', 'st.f.tagline': 'Tagline', 'st.f.address': 'Address', 'st.f.city': 'City / village', 'st.f.phone': 'Phone', 'st.f.email': 'Email',
@@ -25383,7 +25395,9 @@ function boot() {
       'st.all.title': 'Restore factory settings', 'st.all.text': 'Sabha information, list names, status names and reminders go back to default. Records are not touched.', 'st.all.done': 'Settings restored to default',
     },
     gu: {
-      'st.tab.general': 'સામાન્ય', 'st.tab.lists': 'યાદીઓ', 'st.tab.attendance': 'હાજરી', 'st.tab.reminders': 'રિમાઇન્ડર', 'st.tab.data': 'ડેટા',
+      'st.tab.general': 'સામાન્ય', 'st.tab.lists': 'યાદીઓ', 'st.tab.attendance': 'હાજરી', 'st.tab.reminders': 'રિમાઇન્ડર', 'st.tab.menus': 'મેનુ', 'st.tab.data': 'ડેટા',
+      'st.mn.title': 'કાર્યકર્તા અને ફક્ત-જોનાર માટેના મેનુ', 'st.mn.hint': 'જે મેનુ છુપાવવું હોય તેનું ટિક કાઢો; તે બધા ડિવાઇસ પર તે પ્રકારના લૉગિનથી છુપાઈ જશે. તમને (એડમિન) બધું દેખાશે. આ ફક્ત મેનુ સરળ બનાવે છે; દરેક લૉગિન કયો ડેટા જોઈ/બદલી શકે તે બદલાતું નથી.',
+      'st.mn.menu': 'મેનુ', 'st.mn.kk': 'કાર્યકર્તા', 'st.mn.vw': 'ફક્ત જોવા', 'st.mn.fixed': 'ફક્ત એડમિન', 'st.mn.showAll': 'બધા મેનુ બતાવો', 'st.mn.saved': 'મેનુ અપડેટ થયા', 'st.mn.never': 'ડેશબોર્ડ અને હેલ્પ હંમેશા દેખાય છે.',
       'st.saved': 'સેટિંગ્સ સાચવાઈ', 'st.save': 'ફેરફાર સાચવો', 'st.reset': 'મૂળ પર પાછા',
       'st.sabha.title': 'સભાની માહિતી', 'st.sabha.hint': 'છાપેલા રિપોર્ટમાં દેખાય છે અને સંદેશમાં {sabhaName} તરીકે વાપરી શકાય છે.',
       'st.f.name': 'સભાનું નામ', 'st.f.tagline': 'ટેગલાઇન', 'st.f.address': 'સરનામું', 'st.f.city': 'શહેર / ગામ', 'st.f.phone': 'ફોન', 'st.f.email': 'ઈમેલ',
@@ -25613,6 +25627,34 @@ function boot() {
       ], { dataset: { section: 'attendance' } })];
     }
 
+    /* ---------- Menus (admin) ---------- */
+    function menusTab() {
+      const Access = SabhaConnect.Access;
+      const pages = SabhaConnect.Routes.PAGES.filter((p) => !Access.NEVER_HIDE.includes(p.id));
+      const hidden = { karyakarta: Access.menuHidden('karyakarta'), viewer: Access.menuHidden('viewer') };
+      const rows = [];
+      let lastGroup = '';
+      pages.forEach((p) => {
+        if (p.group !== lastGroup) { lastGroup = p.group; rows.push(el('tr', { class: 'st-mn-group' }, [el('th', { scope: 'colgroup', colspan: '3', text: t(`group.${p.group}`) })])); }
+        const fixed = Access.BASE_HIDDEN.includes(p.id);
+        const cell = (lv) => {
+          if (fixed) return el('td', { class: 'st-mn-cell', dataset: { label: t(lv === 'karyakarta' ? 'st.mn.kk' : 'st.mn.vw') } }, [el('span', { class: 'text-muted', text: t('st.mn.fixed') })]);
+          const box = el('input', { type: 'checkbox', class: 'st-menu-box', 'aria-label': `${t(`nav.${p.id}`)} · ${t(lv === 'karyakarta' ? 'st.mn.kk' : 'st.mn.vw')}`, dataset: { level: lv, route: p.id } });
+          box.checked = !hidden[lv].includes(p.id);
+          return el('td', { class: 'st-mn-cell', dataset: { label: t(lv === 'karyakarta' ? 'st.mn.kk' : 'st.mn.vw') } }, [box]);
+        };
+        rows.push(el('tr', { dataset: { route: p.id } }, [el('th', { scope: 'row', text: t(`nav.${p.id}`) }), cell('karyakarta'), cell('viewer')]));
+      });
+      return [card(t('st.mn.title'), t('st.mn.hint'), [
+        el('div', { class: 'table-wrap' }, [el('table', { class: 'data-table st-mn-table', dataset: { table: 'menus' } }, [
+          el('thead', {}, [el('tr', {}, [el('th', { scope: 'col', text: t('st.mn.menu') }), el('th', { scope: 'col', text: t('st.mn.kk') }), el('th', { scope: 'col', text: t('st.mn.vw') })])]),
+          el('tbody', {}, rows),
+        ])]),
+        el('p', { class: 'st-hint', text: t('st.mn.never') }),
+        el('div', { class: 'st-actions' }, [btn('menus-show-all', t('st.mn.showAll'), 'btn--ghost', 'eye')]),
+      ], { dataset: { section: 'menus' } })];
+    }
+
     /* ---------- Reminders ---------- */
     function remindersTab() {
       const r = Settings.reminders();
@@ -25723,8 +25765,8 @@ function boot() {
     /* ---------- shell ---------- */
     function draw() {
       frame = null;
-      const tabs = el('div', { class: 'seg st-tabs', role: 'group' }, TABS.map((tab) => el('button', { class: 'seg__btn', type: 'button', dataset: { tab }, 'aria-pressed': String(ui.tab === tab), text: t(`st.tab.${tab}`) })));
-      const body = { general: generalTab, lists: listsTab, attendance: attendanceTab, reminders: remindersTab, data: dataTab }[ui.tab]();
+      const tabs = el('div', { class: 'seg st-tabs', role: 'group' }, TABS.filter((tab) => tab !== 'menus' || !(SabhaConnect.Access && SabhaConnect.Access.isLimited())).map((tab) => el('button', { class: 'seg__btn', type: 'button', dataset: { tab }, 'aria-pressed': String(ui.tab === tab), text: t(`st.tab.${tab}`) })));
+      const body = { general: generalTab, lists: listsTab, attendance: attendanceTab, reminders: remindersTab, menus: menusTab, data: dataTab }[ui.tab]();
       host.replaceChildren(el('section', { class: 'bd-toolbar sb-toolbar' }, [tabs]), el('div', { class: 'st-body', dataset: { tab: ui.tab } }, body));
       Utils.renderIcons();
     }
@@ -25746,6 +25788,11 @@ function boot() {
         case 'restore-settings':
           Settings.resetAll(); if (SabhaConnect.Notifications) SabhaConnect.Notifications.sync(); if (SabhaConnect.Followups) SabhaConnect.Followups.refreshAlerts();
           Audit.logNote('settings', 'au.note.settings', { section: t('st.all.title') }); Utils.toast(t('st.all.done'), 'success'); draw(); break;
+        case 'menus-show-all': {
+          const A = SabhaConnect.Access;
+          DataService.batch(() => ['karyakarta', 'viewer'].forEach((lv) => A.menuHidden(lv).forEach((id) => A.setMenuHidden(lv, id, false))));
+          Utils.toast(t('st.mn.saved'), 'success'); break;
+        }
         case 'item-rename': renameDialog(group, code); break;
         case 'item-restore': Settings.resetItem(group, code); Utils.toast(t('st.list.restored'), 'success'); break;
         case 'item-delete': {
@@ -25793,6 +25840,12 @@ function boot() {
       if (event.target && event.target.id === 'st-color-custom') { Settings.update('appearance', { palette: 'custom', custom: event.target.value }); }
     };
     container.addEventListener('change', onColor);
+    const onMenu = (event) => {
+      const box = event.target && event.target.closest ? event.target.closest('.st-menu-box') : null;
+      if (!box) return;
+      if (SabhaConnect.Access.setMenuHidden(box.dataset.level, box.dataset.route, !box.checked)) Utils.toast(t('st.mn.saved'), 'success');
+    };
+    container.addEventListener('change', onMenu);
     // Lists, counts and storage change with the data; the forms are redrawn only when something outside them changed.
     const unsubscribe = Settings.onChange(scheduleDraw);
     const unsubData = DataService.subscribe((change) => { if (change.type !== 'preference' && ui.tab !== 'general' && ui.tab !== 'reminders' && ui.tab !== 'attendance') scheduleDraw(); });
@@ -25802,6 +25855,7 @@ function boot() {
       unsubscribe(); unsubData(); if (typeof offLang === 'function') offLang();
       container.removeEventListener('click', onClick);
       container.removeEventListener('change', onColor);
+      container.removeEventListener('change', onMenu);
       if (frame !== null) global.cancelAnimationFrame(frame);
     };
   }
@@ -26916,6 +26970,7 @@ function boot() {
           'Lists: add or rename qualification, occupation, bhakt category and sabha type options, and rename karyakarta designations.',
           'Attendance: rename Present, Late, Absent and Excused everywhere in the app.',
           'Reminders: choose which notifications are made and how early, and after how many days a bhakt counts as inactive.',
+          'Menus (admin only): untick a menu to hide it from karyakartas or view-only logins on every device. Admin always sees everything; Dashboard and Help always stay. This only tidies the menu, it does not change what data a login may read or change.',
           'Data: storage used, export or import a backup, reset the demo data or delete My data.',
         ],
         tips: ['An option you added can be deleted only when no record uses it.', '"Restore factory settings" in General undoes all settings but keeps your records.'],
@@ -26928,6 +26983,7 @@ function boot() {
           'યાદીઓ: શિક્ષણ, વ્યવસાય, ભક્ત વર્ગ અને સભા પ્રકારના વિકલ્પ ઉમેરો કે નામ બદલો, અને કાર્યકર્તાના હોદ્દાના નામ બદલો.',
           'હાજરી: હાજર, મોડા, ગેરહાજર અને રજા ના નામ આખી એપમાં બદલો.',
           'રિમાઇન્ડર: કઈ સૂચના બને અને કેટલી વહેલી, તથા કેટલા દિવસ પછી ભક્ત નિષ્ક્રિય ગણાય તે નક્કી કરો.',
+          'મેનુ (ફક્ત એડમિન): કાર્યકર્તા કે ફક્ત-જોનાર લૉગિનથી કોઈ મેનુ છુપાવવું હોય તો તેનું ટિક કાઢો; તે બધા ડિવાઇસ પર છુપાઈ જશે. એડમિનને બધું દેખાશે; ડેશબોર્ડ અને હેલ્પ હંમેશા રહે છે. આ ફક્ત મેનુ સરળ બનાવે છે, લૉગિન કયો ડેટા જોઈ/બદલી શકે તે બદલાતું નથી.',
           'ડેટા: વપરાયેલી જગ્યા, બેકઅપ એક્સપોર્ટ કે ઇમ્પોર્ટ, ડેમો ડેટા રીસેટ કે મારો ડેટા કાઢો.',
         ],
         tips: ['તમે ઉમેરેલો વિકલ્પ કોઈ નોંધમાં વપરાતો ન હોય ત્યારે જ કાઢી શકાય.', 'સામાન્યમાં "મૂળ સેટિંગ્સ પાછી લાવો" બધી સેટિંગ્સ પાછી લાવે છે પણ તમારી નોંધ રાખે છે.'],
@@ -27106,8 +27162,8 @@ function boot() {
   const LEVELS = Object.freeze(['admin', 'karyakarta', 'viewer']);
   const ALWAYS = ['audit', 'notifications']; // by-products of other actions; everyone may write them
   const ADMIN_ONLY_MITHAI = ['mithai-items', 'mithai-team', 'mithai-dashboard', 'seva-report'];
-  const KK_HIDDEN_ROUTES = ['users', 'audit', 'excel', ...ADMIN_ONLY_MITHAI];
-  const VIEWER_HIDDEN_ROUTES = ['users', 'audit', 'excel', ...ADMIN_ONLY_MITHAI];
+  const BASE_HIDDEN = Object.freeze(['users', 'audit', 'excel', ...ADMIN_ONLY_MITHAI]); // never shown to karyakarta / viewer
+  const NEVER_HIDE = Object.freeze(['dashboard', 'help']); // the admin cannot hide these (nobody gets locked out)
   const VIEWER_HIDE = ['add', 'edit', 'delete', 'create', 'followup-done', 'followup', 'visitor', 'mark', 'mark-all', 'mark-selected',
     'mark-attendance', 'mark-absent', 'register', 'register-selected', 'transfer', 'transfer-selected', 'save', 'restore', 'reset',
     'reuse', 'save-template', 'perm-save', 'perm-reset'];
@@ -27257,16 +27313,50 @@ function boot() {
     const lv = level();
     doc.body.dataset.access = lv;
     const hide = lv === 'viewer' ? VIEWER_HIDE : lv === 'karyakarta' ? KK_HIDE : [];
-    const routes = lv === 'viewer' ? VIEWER_HIDDEN_ROUTES : lv === 'karyakarta' ? KK_HIDDEN_ROUTES : [];
+    const routes = hiddenRoutes(lv);
     const rules = hide.map((a) => `body[data-access] [data-action="${a}"]`).join(',');
     const navRules = routes.map((r) => `body[data-access] .nav-item[data-route="${r}"]`).join(',');
     styleNode.textContent = `${rules ? `${rules}{display:none !important}` : ''}${navRules ? `${navRules}{display:none !important}` : ''}`;
+    tidyGroups();
     redirectIfHidden();
   }
 
+  /** Menus the admin chose to hide for a level (karyakarta | viewer), without the ones that can never be hidden. */
+  function menuHidden(lv) {
+    const record = DataService.get('menuConfig', 'main');
+    const list = record && record.hidden && Array.isArray(record.hidden[lv]) ? record.hidden[lv] : [];
+    return list.filter((id) => !NEVER_HIDE.includes(id));
+  }
+  /** Every route a level cannot open: the fixed admin-only ones plus the ones the admin hid. */
+  function hiddenRoutes(lv) {
+    if (lv !== 'viewer' && lv !== 'karyakarta') return [];
+    return Array.from(new Set(BASE_HIDDEN.concat(menuHidden(lv))));
+  }
+  /** Admin: show or hide one menu for karyakartas or viewers (kept in the cloud, so every device follows). */
+  function setMenuHidden(lv, routeId, hidden) {
+    if (isLimited() || !['karyakarta', 'viewer'].includes(lv) || NEVER_HIDE.includes(routeId)) return false;
+    const record = DataService.get('menuConfig', 'main');
+    const current = { karyakarta: [], viewer: [], ...(record && record.hidden ? record.hidden : {}) };
+    const set = new Set(current[lv] || []);
+    if (hidden) set.add(routeId); else set.delete(routeId);
+    const next = { ...current, [lv]: Array.from(set) };
+    if (record) DataService.update('menuConfig', 'main', { hidden: next });
+    else DataService.create('menuConfig', { _id: 'main', hidden: next });
+    return true;
+  }
+  /** Hide a menu heading whose items are all hidden. */
+  function tidyGroups() {
+    const nav = global.document.getElementById('nav');
+    if (!nav) return;
+    nav.querySelectorAll('.nav-group').forEach((group) => {
+      const items = Array.from(group.querySelectorAll('.nav-item'));
+      const allHidden = items.length > 0 && items.every((node) => global.getComputedStyle(node).display === 'none');
+      group.style.display = allHidden ? 'none' : '';
+    });
+  }
+
   function redirectIfHidden() {
-    const lv = level();
-    const routes = lv === 'viewer' ? VIEWER_HIDDEN_ROUTES : lv === 'karyakarta' ? KK_HIDDEN_ROUTES : [];
+    const routes = hiddenRoutes(level());
     const id = global.location.hash.replace(/^#\/?/, '').split('?')[0];
     if (routes.includes(id)) global.location.hash = '#/dashboard';
   }
@@ -27299,11 +27389,17 @@ function boot() {
     global.addEventListener('error', (event) => { if (notify(event.error)) event.preventDefault(); });
     global.addEventListener('unhandledrejection', (event) => { if (notify(event.reason)) event.preventDefault(); });
     global.addEventListener('hashchange', redirectIfHidden);
+    DataService.subscribe((change) => {
+      const names = change ? (change.collections || (change.collection ? [change.collection] : [])) : [];
+      if (!names.length || names.includes('menuConfig')) applyScreens();
+    });
+    const nav = global.document && global.document.getElementById('nav');
+    if (nav && global.MutationObserver) new global.MutationObserver(() => tidyGroups()).observe(nav, { childList: true });
     applyScreens();
   }
 
   SabhaConnect.Access = {
-    LEVELS, ForbiddenError, start, setMember, applyScreens, can,
+    LEVELS, BASE_HIDDEN, NEVER_HIDE, menuHidden, hiddenRoutes, setMenuHidden, ForbiddenError, start, setMember, applyScreens, can,
     level, isLimited, myKaryakartaId: myId, canCreateSevaNames: () => !isLimited() || Boolean(member && member.sevaAdmin), member: () => (member ? { ...member } : null),
     _guard: guard, // for tests
   };
@@ -28199,7 +28295,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.30.0';
+  const APP_VERSION = '0.31.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
