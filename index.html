@@ -2497,6 +2497,10 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 .st-card .table-wrap { overflow-x: auto; max-width: 100%; }
 .st-mn-table th, .st-mn-table td { padding: .5rem .6rem; }
 
+/* Settings tabs: wrap on small screens so every tab (incl. Data, Clear data) stays reachable */
+.st-tabs { display: flex; flex-wrap: wrap; width: 100%; overflow: visible; }
+.st-tabs .seg__btn { flex: 1 1 auto; }
+
 </style>
   <style>
 /* ==========================================================================
@@ -3820,10 +3824,12 @@ function boot() {
     meta.sampleSeeded = true;
     meta.sampleVersion = SabhaConnect.SampleData.VERSION;
     meta.sampleSeededOn = Utils.todayISO();
+    meta.sampleCleared = false;
     saveMeta();
   }
 
   function sampleIsStale() {
+    if (meta.sampleCleared && meta.sampleSeeded && meta.sampleVersion === SabhaConnect.SampleData.VERSION) return false; // the admin emptied it on purpose
     return (
       !meta.sampleSeeded ||
       meta.sampleVersion !== SabhaConnect.SampleData.VERSION ||
@@ -3995,6 +4001,7 @@ function boot() {
         sampleSeeded: Boolean(stored.sampleSeeded),
         sampleVersion: stored.sampleVersion || 0,
         sampleSeededOn: stored.sampleSeededOn || '',
+        sampleCleared: Boolean(stored.sampleCleared),
         prefs: stored.prefs && typeof stored.prefs === 'object' ? stored.prefs : {},
       };
 
@@ -4025,6 +4032,14 @@ function boot() {
     /** Restore the demo records to a fresh state. Never touches real data. */
     resetSample() {
       seedSample();
+      notify('reset-sample', null);
+    },
+
+    /** Empty the demo data completely (it stays empty until "Reset demo data"). My data is not touched. */
+    clearSample() {
+      COLLECTIONS.forEach((collection) => writeRaw(MODES.SAMPLE, collection, []));
+      meta.sampleSeeded = true; meta.sampleVersion = SabhaConnect.SampleData.VERSION; meta.sampleSeededOn = Utils.todayISO(); meta.sampleCleared = true;
+      saveMeta();
       notify('reset-sample', null);
     },
 
@@ -25384,13 +25399,19 @@ function boot() {
 
   const t = (key, vars) => I18n.t(key, vars);
   const fmtNumber = (n) => Utils.formatNumber(n, I18n.locale());
-  const TABS = Object.freeze(['general', 'lists', 'attendance', 'reminders', 'menus', 'data']);
+  const TABS = Object.freeze(['general', 'lists', 'attendance', 'reminders', 'menus', 'data', 'clear']);
   const LIST_GROUPS = Object.freeze(['qualification', 'occupation', 'category', 'sabhaType', 'role']);
   const ui = { tab: 'general', preview: null, importMode: 'merge' };
 
   I18n.extend({
     en: {
-      'st.tab.general': 'General', 'st.tab.lists': 'Lists', 'st.tab.attendance': 'Attendance', 'st.tab.reminders': 'Reminders', 'st.tab.menus': 'Menus', 'st.tab.data': 'Data',
+      'st.tab.general': 'General', 'st.tab.lists': 'Lists', 'st.tab.attendance': 'Attendance', 'st.tab.reminders': 'Reminders', 'st.tab.menus': 'Menus', 'st.tab.data': 'Data', 'st.tab.clear': 'Clear data',
+      'st.cd.title': 'Clear data', 'st.cd.hint': 'Empty the data you no longer need. Take a backup first (Data tab → Export).',
+      'st.cd.sampleTitle': 'Demo (sample) data', 'st.cd.sampleText': 'Practice data kept only on this device. {n} records now. It never touches My data or the cloud.', 'st.cd.sampleReset': 'Reset demo data to the original', 'st.cd.sampleClear': 'Clear all demo data',
+      'st.cd.sampleClearTitle': 'Clear all demo data?', 'st.cd.sampleClearMessage': 'The demo data will be empty. You can bring it back with "Reset demo data". My data is not touched.', 'st.cd.sampleClearDone': 'Demo data cleared',
+      'st.cd.realTitle': 'My data (real data)', 'st.cd.realText': '{n} records now: bhakts, sabha, attendance, seva, mithai orders and the rest. Settings stay.',
+      'st.cd.cloudWarn': 'You are signed in to the cloud. Deleting My data here also deletes it from the cloud and from every device. It cannot be brought back.', 'st.cd.localWarn': 'This deletes My data from this device. It cannot be brought back unless you have a backup.',
+      'st.cd.type': 'Type DELETE to confirm', 'st.cd.word': 'DELETE', 'st.cd.realBtn': 'Delete all My data', 'st.cd.adminOnly': 'Only the admin can clear data.',
       'st.mn.title': 'Menus for karyakartas and view-only users', 'st.mn.hint': 'Untick a menu to hide it from that kind of login on every device. You (admin) always see everything. This only tidies the menu; it does not change what data each login may read or change.',
       'st.mn.menu': 'Menu', 'st.mn.kk': 'Karyakarta', 'st.mn.vw': 'View only', 'st.mn.fixed': 'Admin only', 'st.mn.showAll': 'Show all menus', 'st.mn.saved': 'Menus updated', 'st.mn.never': 'Dashboard and Help are always shown.',
       'st.saved': 'Settings saved', 'st.save': 'Save changes', 'st.reset': 'Back to default',
@@ -25444,7 +25465,13 @@ function boot() {
       'st.all.title': 'Restore factory settings', 'st.all.text': 'Sabha information, list names, status names and reminders go back to default. Records are not touched.', 'st.all.done': 'Settings restored to default',
     },
     gu: {
-      'st.tab.general': 'સામાન્ય', 'st.tab.lists': 'યાદીઓ', 'st.tab.attendance': 'હાજરી', 'st.tab.reminders': 'રિમાઇન્ડર', 'st.tab.menus': 'મેનુ', 'st.tab.data': 'ડેટા',
+      'st.tab.general': 'સામાન્ય', 'st.tab.lists': 'યાદીઓ', 'st.tab.attendance': 'હાજરી', 'st.tab.reminders': 'રિમાઇન્ડર', 'st.tab.menus': 'મેનુ', 'st.tab.data': 'ડેટા', 'st.tab.clear': 'ડેટા કાઢો',
+      'st.cd.title': 'ડેટા કાઢો', 'st.cd.hint': 'જે ડેટા હવે જોઈતો નથી તે ખાલી કરો. પહેલાં બેકઅપ લો (ડેટા ટૅબ → એક્સપોર્ટ).',
+      'st.cd.sampleTitle': 'ડેમો (નમૂના) ડેટા', 'st.cd.sampleText': 'પ્રેક્ટિસ માટેનો ડેટા ફક્ત આ ડિવાઇસ પર છે. હાલ {n} નોંધ. તે મારા ડેટા કે ક્લાઉડને અડતો નથી.', 'st.cd.sampleReset': 'ડેમો ડેટા મૂળ સ્થિતિમાં પાછો લાવો', 'st.cd.sampleClear': 'બધો ડેમો ડેટા કાઢો',
+      'st.cd.sampleClearTitle': 'બધો ડેમો ડેટા કાઢવો?', 'st.cd.sampleClearMessage': 'ડેમો ડેટા ખાલી થઈ જશે. "ડેમો ડેટા રીસેટ" થી પાછો લાવી શકાશે. મારો ડેટા અડાશે નહીં.', 'st.cd.sampleClearDone': 'ડેમો ડેટા કાઢ્યો',
+      'st.cd.realTitle': 'મારો ડેટા (અસલી ડેટા)', 'st.cd.realText': 'હાલ {n} નોંધ: ભક્તો, સભા, હાજરી, સેવા, મીઠાઈ ઓર્ડર વગેરે. સેટિંગ્સ રહેશે.',
+      'st.cd.cloudWarn': 'તમે ક્લાઉડમાં સાઇન ઇન છો. અહીં મારો ડેટા કાઢશો તો ક્લાઉડમાંથી અને દરેક ડિવાઇસમાંથી પણ નીકળી જશે. પાછો નહીં આવે.', 'st.cd.localWarn': 'આ ડિવાઇસ પરથી મારો ડેટા નીકળી જશે. બેકઅપ ન હોય તો પાછો નહીં આવે.',
+      'st.cd.type': 'ખાતરી માટે DELETE લખો', 'st.cd.word': 'DELETE', 'st.cd.realBtn': 'મારો બધો ડેટા કાઢો', 'st.cd.adminOnly': 'ડેટા ફક્ત એડમિન કાઢી શકે.',
       'st.mn.title': 'કાર્યકર્તા અને ફક્ત-જોનાર માટેના મેનુ', 'st.mn.hint': 'જે મેનુ છુપાવવું હોય તેનું ટિક કાઢો; તે બધા ડિવાઇસ પર તે પ્રકારના લૉગિનથી છુપાઈ જશે. તમને (એડમિન) બધું દેખાશે. આ ફક્ત મેનુ સરળ બનાવે છે; દરેક લૉગિન કયો ડેટા જોઈ/બદલી શકે તે બદલાતું નથી.',
       'st.mn.menu': 'મેનુ', 'st.mn.kk': 'કાર્યકર્તા', 'st.mn.vw': 'ફક્ત જોવા', 'st.mn.fixed': 'ફક્ત એડમિન', 'st.mn.showAll': 'બધા મેનુ બતાવો', 'st.mn.saved': 'મેનુ અપડેટ થયા', 'st.mn.never': 'ડેશબોર્ડ અને હેલ્પ હંમેશા દેખાય છે.',
       'st.saved': 'સેટિંગ્સ સાચવાઈ', 'st.save': 'ફેરફાર સાચવો', 'st.reset': 'મૂળ પર પાછા',
@@ -25676,6 +25703,28 @@ function boot() {
       ], { dataset: { section: 'attendance' } })];
     }
 
+    /* ---------- Clear data (admin) ---------- */
+    function clearTab() {
+      const Access = SabhaConnect.Access;
+      if (Access && Access.isLimited()) return [el('p', { class: 'card st-card', text: t('st.cd.adminOnly') })];
+      const count = (mode) => { const s = DataService.snapshotOf(mode); return Object.keys(s).reduce((n, k) => n + s[k].length, 0); };
+      const online = Boolean(SabhaConnect.Cloud && SabhaConnect.Cloud.isOnline());
+      const input = el('input', { type: 'text', class: 'input', id: 'st-clear-word', autocomplete: 'off', autocapitalize: 'characters', 'aria-label': t('st.cd.type'), placeholder: t('st.cd.word') });
+      const del = btn('clear-real', t('st.cd.realBtn'), 'btn--ghost btn--danger-text', 'trash-2');
+      del.disabled = true;
+      input.addEventListener('input', () => { del.disabled = input.value.trim().toUpperCase() !== t('st.cd.word'); });
+      return [
+        card(t('st.cd.sampleTitle'), t('st.cd.sampleText', { n: fmtNumber(count('sample')) }), [
+          el('div', { class: 'st-actions' }, [btn('reset-demo', t('st.cd.sampleReset'), 'btn--ghost', 'rotate-ccw'), btn('clear-sample', t('st.cd.sampleClear'), 'btn--ghost btn--danger-text', 'eraser')]),
+        ], { dataset: { section: 'clear-sample' } }),
+        card(t('st.cd.realTitle'), t('st.cd.realText', { n: fmtNumber(count('real')) }), [
+          el('p', { class: 'st-error', role: 'note', dataset: { view: online ? 'cloud-warn' : 'local-warn' }, text: online ? t('st.cd.cloudWarn') : t('st.cd.localWarn') }),
+          el('label', { class: 'filter-field' }, [el('span', { text: t('st.cd.type') }), input]),
+          el('div', { class: 'st-actions' }, [del]),
+        ], { dataset: { section: 'clear-real' } }),
+      ];
+    }
+
     /* ---------- Menus (admin) ---------- */
     function menusTab() {
       const Access = SabhaConnect.Access;
@@ -25790,8 +25839,6 @@ function boot() {
             el('div', { class: 'st-actions' }, [btn('import-run', t('st.import.btn'), 'btn--primary', 'upload'), btn('import-cancel', t('st.import.cancel'))]),
           ] : [el('p', { class: 'st-error', role: 'alert', text: t(preview.error) })]) : null,
         ], { dataset: { section: 'import' } }),
-        card(t('st.reset.title'), t('st.reset.text'), [btn('reset-demo', t('st.reset.btn'), 'btn--ghost', 'rotate-ccw')], { dataset: { section: 'reset-demo' } }),
-        card(t('st.clear.title'), t('st.clear.text'), [btn('clear-real', t('st.clear.btn'), 'btn--ghost btn--danger-text', 'trash-2')], { dataset: { section: 'clear-real' } }),
       ];
     }
     function runImport() {
@@ -25814,8 +25861,8 @@ function boot() {
     /* ---------- shell ---------- */
     function draw() {
       frame = null;
-      const tabs = el('div', { class: 'seg st-tabs', role: 'group' }, TABS.filter((tab) => tab !== 'menus' || !(SabhaConnect.Access && SabhaConnect.Access.isLimited())).map((tab) => el('button', { class: 'seg__btn', type: 'button', dataset: { tab }, 'aria-pressed': String(ui.tab === tab), text: t(`st.tab.${tab}`) })));
-      const body = { general: generalTab, lists: listsTab, attendance: attendanceTab, reminders: remindersTab, menus: menusTab, data: dataTab }[ui.tab]();
+      const tabs = el('div', { class: 'seg st-tabs', role: 'group' }, TABS.filter((tab) => !['menus', 'clear'].includes(tab) || !(SabhaConnect.Access && SabhaConnect.Access.isLimited())).map((tab) => el('button', { class: 'seg__btn', type: 'button', dataset: { tab }, 'aria-pressed': String(ui.tab === tab), text: t(`st.tab.${tab}`) })));
+      const body = { general: generalTab, lists: listsTab, attendance: attendanceTab, reminders: remindersTab, menus: menusTab, clear: clearTab, data: dataTab }[ui.tab]();
       host.replaceChildren(el('section', { class: 'bd-toolbar sb-toolbar' }, [tabs]), el('div', { class: 'st-body', dataset: { tab: ui.tab } }, body));
       Utils.renderIcons();
     }
@@ -25875,10 +25922,16 @@ function boot() {
             onConfirm() { DataService.resetSample(); Audit.logNote('data', 'au.note.reset'); Utils.toast(t('st.reset.done'), 'success'); },
           });
           break;
+        case 'clear-sample':
+          Modal.confirm({
+            title: t('st.cd.sampleClearTitle'), message: t('st.cd.sampleClearMessage'), confirmLabel: t('st.cd.sampleClear'), danger: true,
+            onConfirm() { DataService.clearSample(); Audit.logNote('data', 'au.note.reset'); Utils.toast(t('st.cd.sampleClearDone'), 'success'); draw(); },
+          });
+          break;
         case 'clear-real':
           Modal.confirm({
             title: t('st.clear.confirmTitle'), message: t('st.clear.confirmMessage'), confirmLabel: t('st.clear.confirmBtn'), danger: true,
-            onConfirm() { DataService.clearReal(); Audit.logNote('data', 'au.note.clear'); Utils.toast(t('st.clear.done'), 'success'); },
+            onConfirm() { DataService.clearReal(); Audit.logNote('data', 'au.note.clear'); Utils.toast(t('st.clear.done'), 'success'); draw(); },
           });
           break;
         default: break;
@@ -27020,7 +27073,8 @@ function boot() {
           'Attendance: rename Present, Late, Absent and Excused everywhere in the app.',
           'Reminders: choose which notifications are made and how early, and after how many days a bhakt counts as inactive.',
           'Menus (admin only): untick a menu to hide it from karyakartas or view-only logins on every device. Admin always sees everything; Dashboard and Help always stay. This only tidies the menu, it does not change what data a login may read or change.',
-          'Data: storage used, export or import a backup, reset the demo data or delete My data.',
+          'Data: storage used, export or import a backup.',
+          'Clear data (admin only): reset or empty the Demo data, or delete all of My data. My data needs you to type DELETE first. If you are signed in to the cloud, deleting My data also removes it from the cloud and from every device, so take a backup first.',
         ],
         tips: ['An option you added can be deleted only when no record uses it.', '"Restore factory settings" in General undoes all settings but keeps your records.'],
       },
@@ -27033,7 +27087,8 @@ function boot() {
           'હાજરી: હાજર, મોડા, ગેરહાજર અને રજા ના નામ આખી એપમાં બદલો.',
           'રિમાઇન્ડર: કઈ સૂચના બને અને કેટલી વહેલી, તથા કેટલા દિવસ પછી ભક્ત નિષ્ક્રિય ગણાય તે નક્કી કરો.',
           'મેનુ (ફક્ત એડમિન): કાર્યકર્તા કે ફક્ત-જોનાર લૉગિનથી કોઈ મેનુ છુપાવવું હોય તો તેનું ટિક કાઢો; તે બધા ડિવાઇસ પર છુપાઈ જશે. એડમિનને બધું દેખાશે; ડેશબોર્ડ અને હેલ્પ હંમેશા રહે છે. આ ફક્ત મેનુ સરળ બનાવે છે, લૉગિન કયો ડેટા જોઈ/બદલી શકે તે બદલાતું નથી.',
-          'ડેટા: વપરાયેલી જગ્યા, બેકઅપ એક્સપોર્ટ કે ઇમ્પોર્ટ, ડેમો ડેટા રીસેટ કે મારો ડેટા કાઢો.',
+          'ડેટા: વપરાયેલી જગ્યા, બેકઅપ એક્સપોર્ટ/ઇમ્પોર્ટ.',
+          'ડેટા કાઢો (ફક્ત એડમિન): ડેમો ડેટા રીસેટ કે ખાલી કરો, અથવા મારો બધો ડેટા કાઢો. મારો ડેટા કાઢવા પહેલાં DELETE લખવું પડે. ક્લાઉડમાં સાઇન ઇન હોય તો ક્લાઉડ અને દરેક ડિવાઇસમાંથી પણ નીકળી જાય છે, એટલે પહેલાં બેકઅપ લો.',
         ],
         tips: ['તમે ઉમેરેલો વિકલ્પ કોઈ નોંધમાં વપરાતો ન હોય ત્યારે જ કાઢી શકાય.', 'સામાન્યમાં "મૂળ સેટિંગ્સ પાછી લાવો" બધી સેટિંગ્સ પાછી લાવે છે પણ તમારી નોંધ રાખે છે.'],
       },
@@ -28344,7 +28399,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.32.0';
+  const APP_VERSION = '0.33.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
