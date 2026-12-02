@@ -1895,8 +1895,9 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: v
 }
 @media (max-width: 560px) {
   .km-stats { grid-template-columns: repeat(2, 1fr); }
-  .seg { width: 100%; }
-  .seg__btn { flex: 1; justify-content: center; }
+  .seg { width: 100%; flex-wrap: wrap; gap: 1px; background: var(--color-border); }
+  .seg__btn { flex: 1 1 auto; justify-content: center; background: var(--color-surface); padding: 0 var(--space-3); white-space: nowrap; }
+  .seg__btn + .seg__btn { border-inline-start: 0; }
   .tree__list { margin-inline-start: 0.6rem; padding-inline-start: 0.9rem; }
   .tree__list > .tree__item::before { inset-inline-start: -0.9rem; width: 0.8rem; }
 }
@@ -2210,8 +2211,8 @@ a.notif-item:hover { background: var(--color-primary-soft); }
 
 @media (max-width: 640px) {
   .fp-toolbar .seg, .vs-toolbar .btn, .fp-toolbar > .btn { width: 100%; }
-  .fp-tabs { display: grid; grid-template-columns: 1fr 1fr; }
-  .fp-tabs .seg__btn { justify-content: center; padding: 0 var(--space-2); }
+  .fp-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fp-tabs .seg__btn { justify-content: center; padding: 0 var(--space-2); white-space: normal; min-width: 0; }
   .fp-tab__label { overflow: hidden; text-overflow: ellipsis; }
   .vs-journey__arrow { display: none; }
   .vs-journey__step { flex: 1 1 calc(50% - var(--space-1)); }
@@ -6572,6 +6573,8 @@ function boot() {
       'list.followups.empty': 'No follow-ups due',
       'list.followups.emptyText': 'Follow-ups due today will appear here.',
       'list.recent.title': 'Recent Bhakt Registrations',
+      'list.bday.title': 'Birthdays (next 7 days)', 'list.bday.empty': 'No birthdays this week', 'list.bday.emptyText': 'Birthdays of bhakts with a date of birth appear here.', 'list.bday.turns': 'Turns {n}', 'list.bday.wish': 'Send wishes on WhatsApp',
+      'dash.lastBackup': 'Last backup', 'dash.backup.never': 'Never', 'dash.backup.daysAgo': '{n} days ago', 'dash.backup.today': 'Today',
       'list.recent.empty': 'No bhakts registered yet',
       'list.recent.emptyText': 'New bhakts will appear here.',
       'list.activity.title': 'Recent Activity',
@@ -6690,6 +6693,8 @@ function boot() {
       'list.followups.empty': 'કોઈ ફોલો-અપ બાકી નથી',
       'list.followups.emptyText': 'આજના ફોલો-અપ અહીં દેખાશે.',
       'list.recent.title': 'તાજેતરની ભક્ત નોંધણી',
+      'list.bday.title': 'જન્મદિવસ (આગામી 7 દિવસ)', 'list.bday.empty': 'આ અઠવાડિયે કોઈ જન્મદિવસ નથી', 'list.bday.emptyText': 'જન્મ તારીખ ધરાવતા ભક્તોના જન્મદિવસ અહીં દેખાશે.', 'list.bday.turns': '{n} વર્ષના થશે', 'list.bday.wish': 'WhatsApp પર શુભેચ્છા મોકલો',
+      'dash.lastBackup': 'છેલ્લું બેકઅપ', 'dash.backup.never': 'ક્યારેય નહીં', 'dash.backup.daysAgo': '{n} દિવસ પહેલાં', 'dash.backup.today': 'આજે',
       'list.recent.empty': 'હજી કોઈ ભક્ત નોંધાયા નથી',
       'list.recent.emptyText': 'નવા ભક્તો અહીં દેખાશે.',
       'list.activity.title': 'તાજેતરની પ્રવૃત્તિ',
@@ -6937,6 +6942,26 @@ function boot() {
   const fmtNumber = (value) => Utils.formatNumber(value, I18n.locale());
   const fmtDate = (iso, options) => Utils.formatDate(iso, options || { day: 'numeric', month: 'short', year: 'numeric' }, I18n.locale());
 
+  /** Bhakts whose birthday falls in the next `days` days (today included), nearest first. Feb 29 is celebrated on Feb 28 in other years. */
+  function upcomingBirthdays(bhakts, today, days) {
+    const [ty, tm, td] = today.split('-').map(Number);
+    const pad = (n) => String(n).padStart(2, '0');
+    const leap = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    const out = [];
+    bhakts.forEach((b) => {
+      if (b.status === 'inactive' || !Utils.isISODate(b.dob)) return;
+      const [by, bm, bd] = b.dob.split('-').map(Number);
+      for (const year of [ty, ty + 1]) {
+        const day = bm === 2 && bd === 29 && !leap(year) ? 28 : bd;
+        const iso = `${year}-${pad(bm)}-${pad(day)}`;
+        const diff = Utils.diffDays(today, iso);
+        if (diff >= 0 && diff <= days) { out.push({ bhakt: b, date: iso, diff, turns: year - by }); break; }
+        if (diff > days) break;
+      }
+    });
+    return out.sort((a, b) => a.diff - b.diff || (a.bhakt.name || '').localeCompare(b.bhakt.name || ''));
+  }
+
   /** "Today", "Tomorrow", "In 3 days", "Yesterday", "3 days ago" for a calendar date. */
   function dayLabel(iso, today) {
     const diff = Utils.diffDays(today, iso);
@@ -7167,6 +7192,24 @@ function boot() {
       },
     },
     {
+      id: 'birthdays', icon: 'cake', titleKey: 'list.bday.title',
+      items: (s) => upcomingBirthdays(DataService.list('bhakts'), s.today, 7).slice(0, 8),
+      total: (s) => upcomingBirthdays(DataService.list('bhakts'), s.today, 7).length,
+      empty: () => emptyBlock('cake', t('list.bday.empty'), t('list.bday.emptyText')),
+      row: (item) => el('li', { class: 'list-item', dataset: { birthday: item.bhakt.id } }, [
+        el('span', { class: 'avatar avatar--soft', text: initial(item.bhakt.name) }),
+        el('div', { class: 'list-item__main' }, [
+          el('strong', { text: item.bhakt.name }),
+          el('small', { text: [t('list.bday.turns', { n: fmtNumber(item.turns) }), item.bhakt.village].filter(Boolean).join(' · ') }),
+        ]),
+        el('span', { class: `badge${item.diff === 0 ? ' badge--gold' : ''}`, text: dayLabel(item.date, Utils.todayISO()) }),
+        item.bhakt.mobile && SabhaConnect.WhatsApp ? el('button', {
+          class: 'btn btn--ghost btn--sm', type: 'button', title: t('list.bday.wish'), 'aria-label': t('list.bday.wish'), dataset: { action: 'wa-birthday' },
+          onclick: () => SabhaConnect.WhatsApp.open(SabhaConnect.WhatsApp.birthdayWish(item.bhakt.name), item.bhakt.mobile),
+        }, [icon('message-circle')]) : null,
+      ]),
+    },
+    {
       id: 'recent', icon: 'user-plus', titleKey: 'list.recent.title',
       items: (s) => s.recentBhakts,
       empty: () => emptyBlock('users', t('list.recent.empty'), t('list.recent.emptyText'), 'action.addBhakt', 'add-bhakt'),
@@ -7338,6 +7381,12 @@ function boot() {
         badge(t('dash.storage'), t(persistent ? 'dash.storage.local' : 'dash.storage.memory'), persistent ? 'badge--success' : 'badge--danger'),
         badge(t('dash.source'), t(isSample ? 'ui.mode.sample' : 'ui.mode.real'), isSample ? 'badge--gold' : ''),
         badge(t('dash.used'), `${(DataService.getStorageSize() / 1024).toFixed(1)} KB`, ''),
+        (() => {
+          const last = SabhaConnect.Settings && SabhaConnect.Settings.lastBackup ? SabhaConnect.Settings.lastBackup() : '';
+          const age = last ? Utils.diffDays(last, Utils.todayISO()) : null;
+          const text = age === null ? t('dash.backup.never') : age <= 0 ? t('dash.backup.today') : t('dash.backup.daysAgo', { n: fmtNumber(age) });
+          return badge(t('dash.lastBackup'), text, age !== null && age <= 14 ? 'badge--success' : 'badge--warning');
+        })(),
         badge(t('dash.version'), SabhaConnect.App ? SabhaConnect.App.version : '', ''),
         lib('Lucide Icons', Boolean(global.lucide)),
         lib('Chart.js', Boolean(global.Chart)),
@@ -8015,6 +8064,8 @@ function boot() {
         cell('attendance', el('span', { title: eligible ? t('prof.sessions', { present: fmtNumber(present), eligible: fmtNumber(eligible) }) : '' }, [percentBadge(percent)])),
         cell('status', statusBadge(bhakt.status)),
         cell('actions', el('div', { class: 'row-actions' }, [
+          bhakt.mobile ? el('a', { class: 'btn btn--ghost btn--sm row-btn', href: `tel:${bhakt.mobile}`, title: t('wa.call'), 'aria-label': t('wa.call'), dataset: { action: 'call' } }, [icon('phone'), el('span', { class: 'row-btn__text', text: t('wa.call') })]) : null,
+          bhakt.mobile && SabhaConnect.WhatsApp ? el('button', { class: 'btn btn--ghost btn--sm row-btn', type: 'button', title: 'WhatsApp', 'aria-label': 'WhatsApp', dataset: { action: 'wa' }, onclick: (event) => { event.stopPropagation(); SabhaConnect.WhatsApp.open('', bhakt.mobile); } }, [icon('message-circle'), el('span', { class: 'row-btn__text', text: 'WhatsApp' })]) : null,
           actionButton('view', bhakt.id, 'eye', 'act.view'),
           actionButton('edit', bhakt.id, 'pencil', 'act.edit'),
           actionButton('history', bhakt.id, 'history', 'act.history'),
@@ -11353,6 +11404,8 @@ function boot() {
       'wa.ev.title': 'Invitation',
       'wa.ev.come': 'You are warmly invited.',
       'wa.from': 'SABHA CONNECT',
+      'wa.bday': '🎂 Happy Birthday, {name}! Wishing you good health and happiness. 🙏',
+      'wa.call': 'Call', 'wa.chat': 'WhatsApp',
     },
     gu: {
       'wa.btn': 'WhatsApp પર મોકલો',
@@ -11368,6 +11421,8 @@ function boot() {
       'wa.ev.title': 'આમંત્રણ',
       'wa.ev.come': 'આપ સૌને પ્રેમભર્યું આમંત્રણ છે.',
       'wa.from': 'SABHA CONNECT',
+      'wa.bday': '🎂 જન્મદિવસની હાર્દિક શુભેચ્છા, {name}! આપને સ્વસ્થ અને સુખી જીવનની શુભકામના. 🙏',
+      'wa.call': 'કૉલ', 'wa.chat': 'WhatsApp',
     },
   });
 
@@ -11408,6 +11463,8 @@ function boot() {
     ]);
   }
 
+  function birthdayWish(name) { return t('wa.bday', { name }); }
+
   function eventInvite(e) {
     return lines([
       t('wa.hello'), '',
@@ -11424,7 +11481,7 @@ function boot() {
     return el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action }, onclick: () => open(getText()) }, [icon('message-circle'), label]);
   }
 
-  SabhaConnect.WhatsApp = { url, open, sabhaReminder, attendanceSummary, eventInvite, button };
+  SabhaConnect.WhatsApp = { url, open, sabhaReminder, attendanceSummary, eventInvite, birthdayWish, button };
 })(window);
 
 /**
@@ -25000,6 +25057,12 @@ function boot() {
   }
 
   /** Download the backup. Returns the file name. */
+  const LAST_BACKUP_KEY = 'sabha.lastBackup';
+  /** ISO date of the last backup downloaded from this device, or ''. */
+  function lastBackup() {
+    try { const v = global.localStorage.getItem(LAST_BACKUP_KEY); return Utils.isISODate(v) ? v : ''; } catch (e) { return ''; }
+  }
+
   function downloadBackup() {
     const file = `sabha-connect-backup-${Utils.todayISO()}.json`;
     const blob = new global.Blob([JSON.stringify(buildBackup(), null, 2)], { type: 'application/json' });
@@ -25009,6 +25072,7 @@ function boot() {
     link.click();
     link.remove();
     global.setTimeout(() => global.URL.revokeObjectURL(url), 1000);
+    try { global.localStorage.setItem(LAST_BACKUP_KEY, Utils.todayISO()); } catch (e) { /* not saved */ }
     return file;
   }
 
@@ -25045,7 +25109,7 @@ function boot() {
   }
 
   SabhaConnect.Settings = {
-    BACKUP_FORMAT, buildBackup, downloadBackup, parseBackup, importBackup,
+    BACKUP_FORMAT, buildBackup, downloadBackup, lastBackup, parseBackup, importBackup,
     DEFAULTS, EDITABLE_LISTS, STATUSES, DAYS, SABHA_DAY_CHOICES, USAGE,
     get, save, update, apply, resetAll, onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
     PALETTES, applyPalette, appName, readLogo, applyBranding, DEFAULT_NAME, sabhaInfo, sabhaName, reminders, reminder, inactiveDays,
@@ -25577,7 +25641,7 @@ function boot() {
       'st.data.title': 'Data management', 'st.data.hint': 'The working copy is kept in this browser. With cloud login on, a copy is also kept in your cloud. Take a backup regularly.',
       'st.data.usage': 'Storage used by SABHA CONNECT: {size}', 'st.data.persistent': 'Data is saved in this browser.', 'st.data.volatile': 'This browser blocks storage: data is lost when the page is closed.',
       'st.data.counts': 'My data: {n} records',
-      'st.export.title': 'Export all data', 'st.export.text': 'Downloads one JSON backup file with all of My data and the settings (not the demo data).', 'st.export.btn': 'Export backup',
+      'st.export.title': 'Export all data', 'st.export.text': 'Downloads one JSON backup file with all of My data and the settings (not the demo data).', 'st.export.btn': 'Export backup', 'st.export.last': 'Last backup on this device: {date}', 'st.export.never': 'No backup has been taken on this device yet.',
       'st.export.done': 'Backup downloaded: {file}',
       'st.import.title': 'Import backup', 'st.import.text': 'Choose a backup file made by SABHA CONNECT.', 'st.import.choose': 'Choose backup file',
       'st.import.merge': 'Merge: add what is missing, keep existing records', 'st.import.replace': 'Replace: erase My data and use the backup',
@@ -25637,7 +25701,7 @@ function boot() {
       'st.data.title': 'ડેટા વ્યવસ્થાપન', 'st.data.hint': 'કામચલાઉ નકલ આ બ્રાઉઝરમાં રહે છે. ક્લાઉડ લૉગિન ચાલુ હોય તો એક નકલ તમારા ક્લાઉડમાં પણ રહે છે. નિયમિત બેકઅપ લો.',
       'st.data.usage': 'SABHA CONNECT દ્વારા વપરાતી જગ્યા: {size}', 'st.data.persistent': 'ડેટા આ બ્રાઉઝરમાં સચવાય છે.', 'st.data.volatile': 'આ બ્રાઉઝર સ્ટોરેજ અટકાવે છે: પાનું બંધ થતાં ડેટા જતો રહેશે.',
       'st.data.counts': 'મારો ડેટા: {n} નોંધ',
-      'st.export.title': 'બધો ડેટા એક્સપોર્ટ', 'st.export.text': 'મારો બધો ડેટા અને સેટિંગ્સ સાથેની એક JSON બેકઅપ ફાઇલ ડાઉનલોડ થશે (ડેમો ડેટા નહીં).', 'st.export.btn': 'બેકઅપ એક્સપોર્ટ',
+      'st.export.title': 'બધો ડેટા એક્સપોર્ટ', 'st.export.text': 'મારો બધો ડેટા અને સેટિંગ્સ સાથેની એક JSON બેકઅપ ફાઇલ ડાઉનલોડ થશે (ડેમો ડેટા નહીં).', 'st.export.btn': 'બેકઅપ એક્સપોર્ટ', 'st.export.last': 'આ ડિવાઇસ પર છેલ્લું બેકઅપ: {date}', 'st.export.never': 'આ ડિવાઇસ પર હજી બેકઅપ લેવાયું નથી.',
       'st.export.done': 'બેકઅપ ડાઉનલોડ થયું: {file}',
       'st.import.title': 'બેકઅપ ઇમ્પોર્ટ', 'st.import.text': 'SABHA CONNECT માંથી બનાવેલી બેકઅપ ફાઇલ પસંદ કરો.', 'st.import.choose': 'બેકઅપ ફાઇલ પસંદ કરો',
       'st.import.merge': 'ભેળવો: જે નથી તે ઉમેરો, હાલની નોંધ રાખો', 'st.import.replace': 'બદલો: મારો ડેટા ભૂંસી બેકઅપ વાપરો',
@@ -25956,7 +26020,7 @@ function boot() {
         card(t('st.data.title'), t('st.data.hint'), [
           el('p', { class: 'st-facts', dataset: { view: 'usage' }, text: [t('st.data.usage', { size }), t('st.data.counts', { n: fmtNumber(total) }), DataService.isPersistent() ? t('st.data.persistent') : t('st.data.volatile')].join(' · ') }),
         ], { dataset: { section: 'storage' } }),
-        card(t('st.export.title'), t('st.export.text'), [btn('export-all', t('st.export.btn'), 'btn--primary', 'download')], { dataset: { section: 'export' } }),
+        card(t('st.export.title'), t('st.export.text') + ' ' + (Settings.lastBackup() ? t('st.export.last', { date: Utils.formatDate(Settings.lastBackup(), { day: 'numeric', month: 'short', year: 'numeric' }, I18n.locale()) }) : t('st.export.never')), [btn('export-all', t('st.export.btn'), 'btn--primary', 'download')], { dataset: { section: 'export' } }),
         card(t('st.import.title'), t('st.import.text'), [
           file,
           preview ? el('div', { class: 'st-preview', dataset: { view: 'import-preview', ok: String(Boolean(preview.ok)) } }, preview.ok ? [
@@ -26768,7 +26832,7 @@ function boot() {
           'Lists below show recent activity, the upcoming sabha, sabhas whose attendance is still pending, today\'s follow-ups and the latest registrations.',
           'Quick actions: Add Bhakt, Create Sabha, Mark Attendance and Add Karyakarta.',
         ],
-        tips: ['Everything is calculated from your records. If a number looks wrong, check the data on the page it comes from.'],
+        tips: ['Everything is calculated from your records. If a number looks wrong, check the data on the page it comes from.', 'The Birthdays card shows bhakts whose birthday is in the next 7 days (needs a date of birth). Tap the WhatsApp button to send wishes. The System card shows the date of your last backup; take a new one if it turns orange.'],
       },
       gu: {
         title: 'ડેશબોર્ડ',
@@ -26779,7 +26843,7 @@ function boot() {
           'નીચેની યાદીઓમાં તાજેતરની પ્રવૃત્તિ, આવનારી સભા, જેની હાજરી હજુ બાકી છે તે સભા, આજના ફોલો-અપ અને તાજેતરની નોંધણી દેખાય છે.',
           'ઝડપી ક્રિયાઓ: ભક્ત ઉમેરો, સભા બનાવો, હાજરી લો અને કાર્યકર્તા ઉમેરો.',
         ],
-        tips: ['બધું તમારી નોંધમાંથી ગણાય છે. કોઈ આંકડો ખોટો લાગે તો જે પાનામાંથી આવે છે ત્યાંનો ડેટા તપાસો.'],
+        tips: ['બધું તમારી નોંધમાંથી ગણાય છે. કોઈ આંકડો ખોટો લાગે તો જે પાનામાંથી આવે છે ત્યાંનો ડેટા તપાસો.', 'જન્મદિવસ કાર્ડમાં આગામી 7 દિવસમાં જન્મદિવસ ધરાવતા ભક્તો દેખાય (જન્મ તારીખ હોવી જોઈએ). WhatsApp બટન દબાવી શુભેચ્છા મોકલો. સિસ્ટમ કાર્ડમાં છેલ્લા બેકઅપની તારીખ દેખાય; નારંગી થાય તો નવું બેકઅપ લો.'],
       },
     },
     {
@@ -26850,7 +26914,7 @@ function boot() {
           'Profile: click a bhakt\'s name. Tabs show details, attendance history with a colour calendar (green present, red absent, yellow late, blue excused, grey no sabha), follow-ups, family and more. Call, WhatsApp, Edit and Print buttons are at the top.',
           'Edit or delete from the directory row or the profile. Deleting asks for confirmation and also removes the bhakt from families and events.',
         ],
-        tips: ['On a phone the table becomes cards. Tap the number to call.', 'Attendance % is worked out from the sabhas held after the bhakt joined.'],
+        tips: ['On a phone the table becomes cards. Tap the number to call.', 'Attendance % is worked out from the sabhas held after the bhakt joined.', 'Every row with a mobile number has Call and WhatsApp buttons. Call opens your phone dialer; WhatsApp opens a chat with that bhakt.'],
       },
       gu: {
         title: 'ભક્ત ડિરેક્ટરી, નોંધણી અને પ્રોફાઇલ',
@@ -26862,7 +26926,7 @@ function boot() {
           'પ્રોફાઇલ: ભક્તના નામ પર દબાવો. ટેબમાં વિગત, રંગીન કેલેન્ડર સાથે હાજરીનો ઇતિહાસ (લીલો હાજર, લાલ ગેરહાજર, પીળો મોડા, વાદળી રજા, રાખોડી સભા નહીં), ફોલો-અપ, પરિવાર વગેરે દેખાય છે. ઉપર કૉલ, WhatsApp, સુધારો અને છાપો બટન છે.',
           'ડિરેક્ટરીની હરોળ કે પ્રોફાઇલમાંથી સુધારો કે કાઢો. કાઢતા પહેલાં પુષ્ટિ પૂછાય છે અને ભક્ત પરિવાર અને કાર્યક્રમોમાંથી પણ નીકળી જાય છે.',
         ],
-        tips: ['ફોનમાં ટેબલ કાર્ડ બની જાય છે. કૉલ કરવા નંબર દબાવો.', 'હાજરી % ભક્ત જોડાયા પછી થયેલી સભાઓ પરથી ગણાય છે.'],
+        tips: ['ફોનમાં ટેબલ કાર્ડ બની જાય છે. કૉલ કરવા નંબર દબાવો.', 'હાજરી % ભક્ત જોડાયા પછી થયેલી સભાઓ પરથી ગણાય છે.', 'મોબાઇલ નંબર હોય તે દરેક હરોળમાં કૉલ અને WhatsApp બટન છે. કૉલ ફોનનું ડાયલર ખોલે; WhatsApp એ ભક્ત સાથે ચેટ ખોલે.'],
       },
     },
     {
@@ -27206,7 +27270,7 @@ function boot() {
           'Data: storage used, export or import a backup.',
           'Clear data (admin only): reset or empty the Demo data, or delete all of My data. My data needs you to type DELETE first. If you are signed in to the cloud, deleting My data also removes it from the cloud and from every device, so take a backup first.',
         ],
-        tips: ['An option you added can be deleted only when no record uses it.', '"Restore factory settings" in General undoes all settings but keeps your records.'],
+        tips: ['An option you added can be deleted only when no record uses it.', '"Restore factory settings" in General undoes all settings but keeps your records.', 'Settings → Data shows the date of the last backup taken on this device. Restore a backup with Import backup (Merge keeps existing records; Replace erases My data first).'],
       },
       gu: {
         title: 'સેટિંગ્સ',
@@ -27220,7 +27284,7 @@ function boot() {
           'ડેટા: વપરાયેલી જગ્યા, બેકઅપ એક્સપોર્ટ/ઇમ્પોર્ટ.',
           'ડેટા કાઢો (ફક્ત એડમિન): ડેમો ડેટા રીસેટ કે ખાલી કરો, અથવા મારો બધો ડેટા કાઢો. મારો ડેટા કાઢવા પહેલાં DELETE લખવું પડે. ક્લાઉડમાં સાઇન ઇન હોય તો ક્લાઉડ અને દરેક ડિવાઇસમાંથી પણ નીકળી જાય છે, એટલે પહેલાં બેકઅપ લો.',
         ],
-        tips: ['તમે ઉમેરેલો વિકલ્પ કોઈ નોંધમાં વપરાતો ન હોય ત્યારે જ કાઢી શકાય.', 'સામાન્યમાં "મૂળ સેટિંગ્સ પાછી લાવો" બધી સેટિંગ્સ પાછી લાવે છે પણ તમારી નોંધ રાખે છે.'],
+        tips: ['તમે ઉમેરેલો વિકલ્પ કોઈ નોંધમાં વપરાતો ન હોય ત્યારે જ કાઢી શકાય.', 'સામાન્યમાં "મૂળ સેટિંગ્સ પાછી લાવો" બધી સેટિંગ્સ પાછી લાવે છે પણ તમારી નોંધ રાખે છે.', 'Settings → Data માં આ ડિવાઇસ પર છેલ્લા બેકઅપની તારીખ દેખાય. બેકઅપ પાછું લાવવા Import backup વાપરો (Merge હાલના રેકોર્ડ રાખે; Replace પહેલાં My data ભૂંસે).'],
       },
     },
 
@@ -28562,7 +28626,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.34.2';
+  const APP_VERSION = '0.35.1';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
