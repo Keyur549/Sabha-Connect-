@@ -7521,6 +7521,8 @@ function boot() {
       'col.name': 'Name',
       'col.mobile': 'Mobile',
       'col.village': 'Village',
+      'col.zone': 'Zone',
+      'col.city': 'City',
       'col.qualification': 'Qualification',
       'col.occupation': 'Occupation',
       'col.karyakarta': 'Assigned Karyakarta',
@@ -7606,6 +7608,8 @@ function boot() {
       'col.name': 'નામ',
       'col.mobile': 'મોબાઇલ',
       'col.village': 'ગામ',
+      'col.zone': 'ઝોન',
+      'col.city': 'શહેર',
       'col.qualification': 'શિક્ષણ',
       'col.occupation': 'વ્યવસાય',
       'col.karyakarta': 'સોંપેલ કાર્યકર્તા',
@@ -7673,6 +7677,8 @@ function boot() {
     { key: 'name', label: 'col.name', sortable: true },
     { key: 'mobile', label: 'col.mobile', sortable: true },
     { key: 'village', label: 'col.village', sortable: true },
+    { key: 'zone', label: 'col.zone', sortable: true },
+    { key: 'city', label: 'col.city', sortable: true },
     { key: 'qualification', label: 'col.qualification', sortable: true },
     { key: 'occupation', label: 'col.occupation', sortable: true },
     { key: 'karyakarta', label: 'col.karyakarta', sortable: true },
@@ -7745,6 +7751,8 @@ function boot() {
       name: (a, b) => text(a.bhakt.name, b.bhakt.name),
       mobile: (a, b) => text(digitsOf(a.bhakt.mobile), digitsOf(b.bhakt.mobile)),
       village: (a, b) => text(a.bhakt.village, b.bhakt.village),
+      zone: (a, b) => text(a.bhakt.zone, b.bhakt.zone),
+      city: (a, b) => text(a.bhakt.city, b.bhakt.city),
       qualification: (a, b) => orderOf('qualification', a.bhakt.qualification) - orderOf('qualification', b.bhakt.qualification),
       occupation: (a, b) => text(Domain.label('occupation', a.bhakt.occupation), Domain.label('occupation', b.bhakt.occupation)),
       status: (a, b) => text(a.bhakt.status, b.bhakt.status),
@@ -7997,7 +8005,9 @@ function boot() {
         cell('code', el('span', { class: 'code-chip', text: code || '—' })),
         cell('name', el('span', { class: 'dt__person' }, [avatar(bhakt, 'avatar--sm'), el('strong', { class: 'dt__name', text: bhakt.name })])),
         cell('mobile', bhakt.mobile ? el('a', { class: 'dt__tel', href: `tel:${bhakt.mobile}`, text: bhakt.mobile }) : '—'),
-        cell('village', [bhakt.village || '—', ...(bhakt.zone || bhakt.city ? [el('small', { class: 'dt__sub text-muted', dataset: { view: 'place' }, text: [bhakt.zone, bhakt.city].filter(Boolean).join(' · ') })] : [])]),
+        cell('village', bhakt.village || '—'),
+        cell('zone', bhakt.zone || '—'),
+        cell('city', bhakt.city || '—'),
         cell('qualification', Domain.label('qualification', bhakt.qualification)),
         cell('occupation', Domain.label('occupation', bhakt.occupation)),
         cell('karyakarta', karyakarta ? karyakarta.name : el('span', { class: 'text-muted', text: t('bd.unassigned') })),
@@ -28551,7 +28561,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.34.0';
+  const APP_VERSION = '0.34.1';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
