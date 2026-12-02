@@ -4773,8 +4773,10 @@ function boot() {
       'ui.delete': 'Delete',
       'ui.confirm': 'Confirm',
       'ui.photoChoose': 'Choose photo',
+      'ui.photoCamera': 'Take photo',
+      'ui.photoFull': 'Storage on this device is almost full, so no more photos can be added. Export a backup and remove some photos.',
       'ui.photoRemove': 'Remove',
-      'ui.photoHint': 'JPG or PNG. The picture is resized and kept in this browser only.',
+      'ui.photoHint': 'JPG or PNG. The picture is made small (about 6 KB) and saved with the bhakt, so it syncs like other data.',
       'ui.photoType': 'Please choose a picture file (JPG, PNG, WebP).',
       'ui.photoSize': 'This picture is too large (maximum 8 MB).',
       'ui.photoBusy': 'The photo is still loading. Please wait a moment.',
@@ -4792,8 +4794,10 @@ function boot() {
       'ui.delete': 'કાઢી નાખો',
       'ui.confirm': 'ખાતરી કરો',
       'ui.photoChoose': 'ફોટો પસંદ કરો',
+      'ui.photoCamera': 'ફોટો પાડો',
+      'ui.photoFull': 'આ ડિવાઇસની જગ્યા લગભગ ભરાઈ ગઈ છે, એટલે વધુ ફોટા ઉમેરી શકાશે નહીં. બેકઅપ લો અને થોડા ફોટા કાઢી નાખો.',
       'ui.photoRemove': 'દૂર કરો',
-      'ui.photoHint': 'JPG કે PNG. ફોટો નાનો કરીને ફક્ત આ બ્રાઉઝરમાં સચવાય છે.',
+      'ui.photoHint': 'JPG કે PNG. ફોટો નાનો (લગભગ 6 KB) કરીને ભક્ત સાથે સચવાય છે, એટલે બીજા ડેટાની જેમ સિંક થાય છે.',
       'ui.photoType': 'કૃપા કરીને ફોટો ફાઇલ (JPG, PNG, WebP) પસંદ કરો.',
       'ui.photoSize': 'આ ફોટો ઘણો મોટો છે (વધુમાં વધુ 8 MB).',
       'ui.photoBusy': 'ફોટો હજી લોડ થાય છે. થોડી રાહ જુઓ.',
@@ -4872,7 +4876,8 @@ function boot() {
    * Photo picker with a live preview. The picture is shrunk to a small JPEG
    * (a data URL) so it is cheap to keep in LocalStorage. get() returns '' or the data URL.
    */
-  const PHOTO_MAX_SIDE = 256;
+  const PHOTO_MAX_SIDE = 192;
+  const PHOTO_STORAGE_LIMIT = 4 * 1024 * 1024; // browsers keep about 5 MB per site: stop adding photos before it is full
   const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
 
   function readPhoto(file) {
@@ -4891,7 +4896,7 @@ function boot() {
           context.fillStyle = '#ffffff';
           context.fillRect(0, 0, canvas.width, canvas.height);
           context.drawImage(image, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', 0.82));
+          resolve(canvas.toDataURL('image/jpeg', 0.7));
         };
         image.src = reader.result;
       };
@@ -4908,11 +4913,13 @@ function boot() {
     preview.append(picture, placeholder);
     const input = el('input', { class: 'photo__input', type: 'file', id, name: def.name, accept: 'image/*' });
     const choose = el('label', { class: 'btn btn--ghost btn--sm', for: id, text: I18n.t('ui.photoChoose') });
+    const cameraInput = el('input', { class: 'photo__input visually-hidden', type: 'file', id: `${id}-camera`, accept: 'image/*', capture: 'user' });
+    const camera = el('label', { class: 'btn btn--ghost btn--sm', for: `${id}-camera`, text: I18n.t('ui.photoCamera') });
     const remove = el('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: I18n.t('ui.photoRemove'), hidden: true });
     const hint = el('p', { class: 'photo__hint', text: I18n.t('ui.photoHint') });
-    const box = el('div', { class: 'photo' }, [preview, el('div', { class: 'photo__side' }, [el('div', { class: 'photo__buttons' }, [choose, remove]), hint])]);
+    const box = el('div', { class: 'photo' }, [preview, el('div', { class: 'photo__side' }, [el('div', { class: 'photo__buttons' }, [choose, camera, remove]), hint])]);
     const shell = fieldShell(def, id, input);
-    shell.wrap.replaceChildren(shell.wrap.querySelector('label'), box, input, shell.wrap.querySelector('.field__error'));
+    shell.wrap.replaceChildren(shell.wrap.querySelector('label'), box, input, cameraInput, shell.wrap.querySelector('.field__error'));
     input.classList.add('visually-hidden');
 
     function show() {
@@ -4922,18 +4929,21 @@ function boot() {
       if (value) picture.src = value; else picture.removeAttribute('src');
       remove.hidden = !value;
     }
-    input.addEventListener('change', () => {
-      const file = input.files && input.files[0];
+    function onPick(source) {
+      const file = source.files && source.files[0];
       if (!file) return;
       shell.setError('');
-      if (!/^image\//.test(file.type)) { shell.setError(I18n.t('ui.photoType')); input.value = ''; return; }
-      if (file.size > PHOTO_MAX_BYTES) { shell.setError(I18n.t('ui.photoSize')); input.value = ''; return; }
+      if (!value && SabhaConnect.DataService && SabhaConnect.DataService.getStorageSize && SabhaConnect.DataService.getStorageSize() > PHOTO_STORAGE_LIMIT) { shell.setError(I18n.t('ui.photoFull')); source.value = ''; return; }
+      if (!/^image\//.test(file.type)) { shell.setError(I18n.t('ui.photoType')); source.value = ''; return; }
+      if (file.size > PHOTO_MAX_BYTES) { shell.setError(I18n.t('ui.photoSize')); source.value = ''; return; }
       busy = true;
       readPhoto(file)
         .then((data) => { value = data; })
         .catch(() => shell.setError(I18n.t('ui.photoType')))
-        .finally(() => { busy = false; input.value = ''; show(); });
-    });
+        .finally(() => { busy = false; source.value = ''; show(); });
+    }
+    input.addEventListener('change', () => onPick(input));
+    cameraInput.addEventListener('change', () => onPick(cameraInput));
     remove.addEventListener('click', () => { value = ''; show(); });
     show();
 
@@ -7542,6 +7552,7 @@ function boot() {
     en: {
       'bd.add': 'Add Bhakt',
       'bd.import': 'Import from Excel',
+      'bd.map': 'Map',
       'bd.search': 'Search by name, mobile or Bhakt ID',
       'bd.searchLabel': 'Search bhakts',
       'bd.filters': 'Filters',
@@ -7629,6 +7640,7 @@ function boot() {
     gu: {
       'bd.add': 'ભક્ત ઉમેરો',
       'bd.import': 'Excel થી ઇમ્પોર્ટ',
+      'bd.map': 'નકશો',
       'bd.search': 'નામ, મોબાઇલ કે ભક્ત ID થી શોધો',
       'bd.searchLabel': 'ભક્તો શોધો',
       'bd.filters': 'ફિલ્ટર',
@@ -8066,6 +8078,7 @@ function boot() {
         cell('actions', el('div', { class: 'row-actions' }, [
           bhakt.mobile ? el('a', { class: 'btn btn--ghost btn--sm row-btn', href: `tel:${bhakt.mobile}`, title: t('wa.call'), 'aria-label': t('wa.call'), dataset: { action: 'call' } }, [icon('phone'), el('span', { class: 'row-btn__text', text: t('wa.call') })]) : null,
           bhakt.mobile && SabhaConnect.WhatsApp ? el('button', { class: 'btn btn--ghost btn--sm row-btn', type: 'button', title: 'WhatsApp', 'aria-label': 'WhatsApp', dataset: { action: 'wa' }, onclick: (event) => { event.stopPropagation(); SabhaConnect.WhatsApp.open('', bhakt.mobile); } }, [icon('message-circle'), el('span', { class: 'row-btn__text', text: 'WhatsApp' })]) : null,
+          mapsUrl(bhakt) ? el('a', { class: 'btn btn--ghost btn--sm row-btn', href: mapsUrl(bhakt), target: '_blank', rel: 'noopener noreferrer', title: t('bd.map'), 'aria-label': t('bd.map'), dataset: { action: 'map' } }, [icon('map-pin'), el('span', { class: 'row-btn__text', text: t('bd.map') })]) : null,
           actionButton('view', bhakt.id, 'eye', 'act.view'),
           actionButton('edit', bhakt.id, 'pencil', 'act.edit'),
           actionButton('history', bhakt.id, 'history', 'act.history'),
@@ -8222,7 +8235,16 @@ function boot() {
     };
   }
 
+  /** Google Maps link for a bhakt: the saved location link, else a search for the address. '' when nothing is known. */
+  function mapsUrl(bhakt) {
+    const link = String((bhakt && bhakt.mapUrl) || '').trim();
+    if (/^https?:\/\//i.test(link)) return link;
+    const place = [bhakt && bhakt.address, bhakt && bhakt.village, bhakt && bhakt.city].filter(Boolean).join(', ');
+    return place ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` : '';
+  }
+
   SabhaConnect.BhaktDirectory = {
+    mapsUrl,
     PAGE_SIZES, UNASSIGNED, COLUMNS,
     buildRows, filterRows, sortRows, paginate, nextCode,
     confirmDelete, avatar, statusBadge, percentBadge,
@@ -8284,6 +8306,7 @@ function boot() {
       'reg.city': 'City / Town',
       'reg.zone': 'Zone',
       'reg.address': 'Address',
+      'reg.mapUrl': 'Location (Google Maps link)', 'reg.mapHint': 'Paste a Google Maps link, or press the button while you are at the house.', 'reg.mapHere': 'Use my current location', 'reg.mapBusy': 'Getting location…', 'reg.mapFail': 'Location could not be read. Allow location permission and try again.', 'reg.err.map': 'Enter a link that starts with http:// or https://',
       'reg.familyName': 'Family name',
       'reg.qualification': 'Highest qualification',
       'reg.occupation': 'Occupation',
@@ -8358,6 +8381,7 @@ function boot() {
       'reg.city': 'શહેર / નગર',
       'reg.zone': 'ઝોન',
       'reg.address': 'સરનામું',
+      'reg.mapUrl': 'લોકેશન (Google Maps લિંક)', 'reg.mapHint': 'Google Maps ની લિંક પેસ્ટ કરો, અથવા ઘરે હો ત્યારે બટન દબાવો.', 'reg.mapHere': 'મારું અત્યારનું લોકેશન વાપરો', 'reg.mapBusy': 'લોકેશન મેળવાય છે…', 'reg.mapFail': 'લોકેશન મળ્યું નહીં. લોકેશનની પરવાનગી આપી ફરી પ્રયત્ન કરો.', 'reg.err.map': 'http:// કે https:// થી શરૂ થતી લિંક લખો',
       'reg.familyName': 'પરિવારનું નામ',
       'reg.qualification': 'ઉચ્ચતમ શિક્ષણ',
       'reg.occupation': 'વ્યવસાય',
@@ -8461,6 +8485,7 @@ function boot() {
       city: values.city,
       zone: values.zone,
       address: values.address,
+      mapUrl: String(values.mapUrl || '').trim(),
       familyName: values.familyName,
       qualification: values.qualification,
       occupation: values.occupation,
@@ -8557,6 +8582,7 @@ function boot() {
       { name: 'city', label: t('reg.city'), value: initial.city || '', suggestions: villageSuggestions('city') },
       { name: 'zone', label: t('reg.zone'), value: initial.zone || '', suggestions: villageSuggestions('zone') },
       { name: 'address', type: 'textarea', label: t('reg.address'), value: initial.address || '', rows: 2 },
+      { name: 'mapUrl', label: t('reg.mapUrl'), value: initial.mapUrl || '', attrs: { inputmode: 'url', placeholder: 'https://maps.google.com/…' }, validate: (v) => (!v || /^https?:\/\/\S+$/i.test(v.trim()) ? '' : t('reg.err.map')) },
       { name: 'familyName', label: t('reg.familyName'), value: initial.familyName || '', suggestions: villageSuggestions('familyName') },
 
       { name: 'qualification', type: 'select', label: t('reg.qualification'), required: true, options: Domain.options('qualification'), value: initial.qualification || '', placeholder: t('ui.chooseOne'), onChange: () => syncVisibility() },
@@ -8630,7 +8656,17 @@ function boot() {
     f.name.input.addEventListener('input', () => f.photo.setInitial(Array.from(f.name.get() || '?')[0]));
 
     /* ---- Layout ---- */
-    ['address', 'notes', 'skills', 'photo'].forEach((n) => f[n].el.classList.add('field--wide'));
+    ['address', 'notes', 'skills', 'photo', 'mapUrl'].forEach((n) => f[n].el.classList.add('field--wide'));
+    const mapHere = el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'map-here' } }, [icon('crosshair'), t('reg.mapHere')]);
+    mapHere.addEventListener('click', () => {
+      if (!global.navigator.geolocation) { f.mapUrl.setError(t('reg.mapFail')); return; }
+      mapHere.disabled = true; mapHere.lastChild.textContent = t('reg.mapBusy'); f.mapUrl.setError('');
+      global.navigator.geolocation.getCurrentPosition((pos) => {
+        f.mapUrl.set(`https://www.google.com/maps?q=${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}`);
+        mapHere.disabled = false; mapHere.lastChild.textContent = t('reg.mapHere');
+      }, () => { f.mapUrl.setError(t('reg.mapFail')); mapHere.disabled = false; mapHere.lastChild.textContent = t('reg.mapHere'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    });
+    f.mapUrl.el.append(mapHere, el('p', { class: 'text-muted reg-hint', text: t('reg.mapHint') }));
     const grid = (names, extra) => el('div', { class: 'reg-grid' }, (extra || []).concat(names.map((n) => f[n].el)));
     const section = (key, iconName, body) =>
       el('section', { class: 'card reg-section', dataset: { section: key } }, [
@@ -8646,7 +8682,7 @@ function boot() {
     const cancelButton = el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'cancel' }, text: t('reg.cancel') });
 
     const form = el('form', { class: 'reg', novalidate: true, 'aria-label': t(editing ? 'reg.editTitle' : 'reg.title') }, [
-      section('personal', 'user', grid(['name', 'nameGu', 'mobile', 'altMobile', 'dob', 'age', 'gender', 'photo', 'city', 'zone', 'village', 'address', 'familyName'], [codeBox])),
+      section('personal', 'user', grid(['name', 'nameGu', 'mobile', 'altMobile', 'dob', 'age', 'gender', 'photo', 'city', 'zone', 'village', 'address', 'mapUrl', 'familyName'], [codeBox])),
       section('qualification', 'graduation-cap', grid(['qualification'])),
       section('occupation', 'briefcase', grid(['occupation'])),
       section('additional', 'clipboard-list', el('div', {}, [
@@ -8794,6 +8830,8 @@ function boot() {
 
       'bp.call': 'Call',
       'bp.whatsapp': 'WhatsApp',
+      'bp.map': 'Open in Maps',
+      'bp.noMap': 'No address or location saved',
       'bp.edit': 'Edit Profile',
       'bp.attendanceHistory': 'Attendance History',
       'bp.followupHistory': 'Follow-up History',
@@ -8918,6 +8956,8 @@ function boot() {
 
       'bp.call': 'કૉલ કરો',
       'bp.whatsapp': 'વોટ્સએપ',
+      'bp.map': 'નકશામાં ખોલો',
+      'bp.noMap': 'સરનામું કે લોકેશન સાચવ્યું નથી',
       'bp.edit': 'પ્રોફાઇલ સુધારો',
       'bp.attendanceHistory': 'હાજરીનો ઇતિહાસ',
       'bp.followupHistory': 'ફોલો-અપ ઇતિહાસ',
@@ -9526,6 +9566,11 @@ function boot() {
         ? action('btn--ghost is-disabled', [icon('message-circle'), t('bp.whatsapp')], { 'aria-disabled': 'true', title: t('bp.noMobile'), dataset: { action: 'whatsapp' } })
         : action('btn--ghost', [icon('message-circle'), t('bp.whatsapp')], { href: whatsappUrl(mobile), target: '_blank', rel: 'noopener noreferrer', dataset: { action: 'whatsapp' }, title: `WhatsApp ${mobile}` });
 
+      const mapLink = SabhaConnect.BhaktDirectory.mapsUrl(b);
+      const mapBtn = mapLink
+        ? action('btn--ghost', [icon('map-pin'), t('bp.map')], { href: mapLink, target: '_blank', rel: 'noopener noreferrer', dataset: { action: 'map' } })
+        : action('btn--ghost is-disabled', [icon('map-pin'), t('bp.map')], { 'aria-disabled': 'true', title: t('bp.noMap'), dataset: { action: 'map' } });
+
       const facts = [
         ['mobile', phoneLink(b.mobile)],
         ['city', dash(b.city)],
@@ -9557,7 +9602,7 @@ function boot() {
             ]),
           ]),
           el('div', { class: 'bp-actions no-print' }, [
-            call, whatsapp,
+            call, whatsapp, mapBtn,
             action('btn--primary', [icon('pencil'), t('bp.edit')], { dataset: { action: 'edit' } }),
             action('btn--ghost', [icon('clipboard-check'), t('bp.attendanceHistory')], { dataset: { action: 'goto-attendance' } }),
             action('btn--ghost', [icon('phone-call'), t('bp.followupHistory')], { dataset: { action: 'goto-followups' } }),
@@ -22710,6 +22755,7 @@ function boot() {
     } finally {
       syncing = false;
     }
+    applyMarks();
   }
 
   /** True when the settings switched this kind of notification off. */
@@ -22744,6 +22790,7 @@ function boot() {
       if (change.type === 'batch' && change.collections && change.collections.every((c) => c === 'notifications' || c === 'activities')) return;
       schedule();
     });
+    startMarkSync();
     const checkDay = () => { if (day !== Utils.todayISO()) { day = Utils.todayISO(); schedule(); } };
     global.setInterval(checkDay, 60 * 1000);
     global.document.addEventListener('visibilitychange', checkDay);
@@ -22753,6 +22800,85 @@ function boot() {
   /* ======================================================================
      Changing notifications (the page and the bell use these)
      ====================================================================== */
+
+  /* ======================================================================
+     Read / archived marks follow the person to every device (cloud userState)
+     ====================================================================== */
+
+  const LEVEL = { r: 1, a: 2 };
+  const KEEP_DAYS = 60;
+  let remoteMarks = {}; // kind -> { s: 'r' | 'a', c: count, t: ISO day }
+  let lastWritten = '';
+  let applyingMarks = false;
+  let pushTimer = null;
+  let gotRemote = false; // nothing is written before the saved marks have arrived, so a new device cannot wipe them
+
+  const levelOf = (n) => (n.archived ? 2 : n.read ? 1 : 0);
+  const realMode = () => DataService.getMode() === DataService.MODES.REAL;
+
+  /** Marks from the notifications on this device. */
+  function localMarks() {
+    const out = {};
+    const day = Utils.todayISO();
+    DataService.list('notifications').forEach((n) => {
+      if (!n.kind || levelOf(n) === 0) return;
+      out[n.kind] = { s: n.archived ? 'a' : 'r', c: n.count || 0, t: day };
+    });
+    return out;
+  }
+
+  /** Put the marks that other devices saved onto the notifications here (read and archived only go upward). */
+  function applyMarks() {
+    if (!realMode() || !Object.keys(remoteMarks).length) return;
+    const changes = DataService.list('notifications').filter((n) => {
+      const m = n.kind && remoteMarks[n.kind];
+      return m && (m.c || 0) === (n.count || 0) && LEVEL[m.s] > levelOf(n);
+    });
+    if (!changes.length) return;
+    applyingMarks = true;
+    try {
+      DataService.batch(() => changes.forEach((n) => DataService.update('notifications', n.id, { read: true, archived: remoteMarks[n.kind].s === 'a' })));
+    } finally { applyingMarks = false; }
+  }
+
+  function pushMarks() {
+    pushTimer = null;
+    const Cloud = SabhaConnect.Cloud;
+    if (!Cloud || !Cloud.writeUserState || !realMode() || !gotRemote) return;
+    const merged = { ...remoteMarks };
+    const mine = localMarks();
+    Object.keys(mine).forEach((k) => {
+      const r = merged[k];
+      if (!r || (r.c || 0) !== mine[k].c || LEVEL[mine[k].s] > LEVEL[r.s]) merged[k] = mine[k];
+    });
+    const cutoff = Utils.addDays(Utils.todayISO(), -KEEP_DAYS);
+    Object.keys(merged).forEach((k) => { if ((merged[k].t || '') < cutoff) delete merged[k]; });
+    const json = JSON.stringify(merged);
+    if (json === lastWritten) return;
+    lastWritten = json;
+    remoteMarks = merged;
+    Cloud.writeUserState(json);
+  }
+
+  function schedulePush() { if (pushTimer === null) pushTimer = global.setTimeout(pushMarks, 1500); }
+
+  function startMarkSync() {
+    const Cloud = SabhaConnect.Cloud;
+    if (!Cloud || !Cloud.watchUserState) return;
+    Cloud.watchUserState((json) => {
+      let parsed = {};
+      try { parsed = json ? JSON.parse(json) : {}; } catch (e) { parsed = {}; }
+      remoteMarks = parsed && typeof parsed === 'object' ? parsed : {};
+      gotRemote = true;
+      lastWritten = JSON.stringify(remoteMarks);
+      applyMarks();
+      schedulePush(); // marks made here before the first answer arrived are added
+    });
+    DataService.subscribe((change) => {
+      if (applyingMarks || change.type === 'preference') return;
+      if (change.collection === 'notifications' || (change.type === 'batch' && change.collections && change.collections.includes('notifications'))) schedulePush();
+    });
+  }
 
   const setRead = (id, read) => DataService.update('notifications', id, { read: Boolean(read) });
   const archive = (id) => DataService.update('notifications', id, { archived: true, read: true });
@@ -26914,7 +27040,7 @@ function boot() {
           'Profile: click a bhakt\'s name. Tabs show details, attendance history with a colour calendar (green present, red absent, yellow late, blue excused, grey no sabha), follow-ups, family and more. Call, WhatsApp, Edit and Print buttons are at the top.',
           'Edit or delete from the directory row or the profile. Deleting asks for confirmation and also removes the bhakt from families and events.',
         ],
-        tips: ['On a phone the table becomes cards. Tap the number to call.', 'Attendance % is worked out from the sabhas held after the bhakt joined.', 'Every row with a mobile number has Call and WhatsApp buttons. Call opens your phone dialer; WhatsApp opens a chat with that bhakt.'],
+        tips: ['On a phone the table becomes cards. Tap the number to call.', 'Attendance % is worked out from the sabhas held after the bhakt joined.', 'Every row with a mobile number has Call and WhatsApp buttons. Call opens your phone dialer; WhatsApp opens a chat with that bhakt.', 'In the bhakt form, "Location (Google Maps link)" can be pasted, or press "Use my current location" while standing at the house. A Map button then appears in the directory and on the profile; without a saved link it searches the address, village and city.', 'Photo: choose a picture or take one with the camera. It is made small (about 6 KB) and saved with the bhakt, so it syncs like other data. If device storage is almost full, new photos are refused until you free space.'],
       },
       gu: {
         title: 'ભક્ત ડિરેક્ટરી, નોંધણી અને પ્રોફાઇલ',
@@ -26926,7 +27052,7 @@ function boot() {
           'પ્રોફાઇલ: ભક્તના નામ પર દબાવો. ટેબમાં વિગત, રંગીન કેલેન્ડર સાથે હાજરીનો ઇતિહાસ (લીલો હાજર, લાલ ગેરહાજર, પીળો મોડા, વાદળી રજા, રાખોડી સભા નહીં), ફોલો-અપ, પરિવાર વગેરે દેખાય છે. ઉપર કૉલ, WhatsApp, સુધારો અને છાપો બટન છે.',
           'ડિરેક્ટરીની હરોળ કે પ્રોફાઇલમાંથી સુધારો કે કાઢો. કાઢતા પહેલાં પુષ્ટિ પૂછાય છે અને ભક્ત પરિવાર અને કાર્યક્રમોમાંથી પણ નીકળી જાય છે.',
         ],
-        tips: ['ફોનમાં ટેબલ કાર્ડ બની જાય છે. કૉલ કરવા નંબર દબાવો.', 'હાજરી % ભક્ત જોડાયા પછી થયેલી સભાઓ પરથી ગણાય છે.', 'મોબાઇલ નંબર હોય તે દરેક હરોળમાં કૉલ અને WhatsApp બટન છે. કૉલ ફોનનું ડાયલર ખોલે; WhatsApp એ ભક્ત સાથે ચેટ ખોલે.'],
+        tips: ['ફોનમાં ટેબલ કાર્ડ બની જાય છે. કૉલ કરવા નંબર દબાવો.', 'હાજરી % ભક્ત જોડાયા પછી થયેલી સભાઓ પરથી ગણાય છે.', 'મોબાઇલ નંબર હોય તે દરેક હરોળમાં કૉલ અને WhatsApp બટન છે. કૉલ ફોનનું ડાયલર ખોલે; WhatsApp એ ભક્ત સાથે ચેટ ખોલે.', 'ભક્ત ફોર્મમાં "લોકેશન (Google Maps લિંક)" પેસ્ટ કરી શકાય, અથવા ઘરે ઊભા રહી "મારું અત્યારનું લોકેશન વાપરો" દબાવો. પછી ડિરેક્ટરી અને પ્રોફાઇલમાં નકશા બટન આવે; લિંક ન હોય તો સરનામું, ગામ અને શહેર શોધે.', 'ફોટો: ચિત્ર પસંદ કરો અથવા કૅમેરાથી પાડો. તે નાનો (લગભગ 6 KB) કરીને ભક્ત સાથે સચવાય છે, એટલે બીજા ડેટાની જેમ સિંક થાય. ડિવાઇસની જગ્યા લગભગ ભરાઈ જાય તો જગ્યા કરો ત્યાં સુધી નવા ફોટા નહીં લેવાય.'],
       },
     },
     {
@@ -27146,7 +27272,7 @@ function boot() {
           'Mark as read or unread, archive (moves to History) or delete a notification. Tap the title to go to the related page.',
           '"Mark all read" and "Archive read" clear the inbox quickly.',
         ],
-        tips: ['Choose which notifications are created in Settings → Reminders.', 'Seva and Mithai: a karyakarta is told when someone else adds one of their bhaktas to a seva, or creates, changes, cancels or readies a mithai order for them, and about orders still pending delivery. These notifications are made on each device and are not pushed to the phone.'],
+        tips: ['Choose which notifications are created in Settings → Reminders.', 'Seva and Mithai: a karyakarta is told when someone else adds one of their bhaktas to a seva, or creates, changes, cancels or readies a mithai order for them, and about orders still pending delivery. These notifications are made on each device and are not pushed to the phone.', 'With cloud login, which notifications you have read or archived follows you to every device you sign in on. It is saved per person: your reading does not mark anything read for others. Karyakartas and viewers need the updated Firestore rules (Settings → Data → Copy rules → Publish) for this.'],
       },
       gu: {
         title: 'સૂચનાઓ',
@@ -27157,7 +27283,7 @@ function boot() {
           'વાંચેલું/ન વાંચેલું કરો, આર્કાઇવ (ઇતિહાસમાં જાય) કરો કે કાઢો. સંબંધિત પાના પર જવા શીર્ષક દબાવો.',
           '"બધા વાંચેલા" અને "વાંચેલા આર્કાઇવ" થી ઇનબૉક્સ ઝડપથી ખાલી થાય.',
         ],
-        tips: ['કઈ સૂચના બને તે સેટિંગ્સ → રિમાઇન્ડરમાં નક્કી કરો.', 'સેવા અને મીઠાઈ: તમારા ભક્તને બીજું કોઈ સેવામાં ઉમેરે, અથવા તમારા માટે મીઠાઈ ઓર્ડર બનાવે, બદલે, રદ કરે કે તૈયાર કરે, તેમજ ડિલિવરી બાકી ઓર્ડર હોય તો કાર્યકર્તાને સૂચના મળે છે. સૂચના દરેક ડિવાઇસ પર બને છે, ફોનમાં પુશ થતી નથી.'],
+        tips: ['કઈ સૂચના બને તે સેટિંગ્સ → રિમાઇન્ડરમાં નક્કી કરો.', 'સેવા અને મીઠાઈ: તમારા ભક્તને બીજું કોઈ સેવામાં ઉમેરે, અથવા તમારા માટે મીઠાઈ ઓર્ડર બનાવે, બદલે, રદ કરે કે તૈયાર કરે, તેમજ ડિલિવરી બાકી ઓર્ડર હોય તો કાર્યકર્તાને સૂચના મળે છે. સૂચના દરેક ડિવાઇસ પર બને છે, ફોનમાં પુશ થતી નથી.', 'ક્લાઉડ લૉગિન સાથે કયા નોટિફિકેશન વાંચ્યા કે આર્કાઇવ કર્યા તે તમે જ્યાં સાઇન ઇન કરો તે દરેક ડિવાઇસમાં સાથે આવે. આ દરેક વ્યક્તિ માટે અલગ સચવાય છે: તમારા વાંચવાથી બીજા માટે કંઈ વંચાયેલું થતું નથી. કાર્યકર્તા અને વ્યૂઅર માટે નવા Firestore નિયમો જોઈએ (Settings → Data → Copy rules → Publish).'],
       },
     },
     {
@@ -27922,6 +28048,13 @@ function boot() {
           await batch.commit(); // eslint-disable-line no-await-in-loop
         }
       },
+      /* Per-person state (which notifications are read): workspaces/main/userState/<uid> = { json, rev }. */
+      async setUserState(uid, json) { await root().collection('userState').doc(uid).set({ json, rev: Date.now() }); },
+      listenUserState(uid, onData, onError) {
+        return root().collection('userState').doc(uid).onSnapshot((snap) => {
+          onData(snap && snap.exists ? (snap.data() || {}).json || null : null, Boolean(snap && snap.metadata && snap.metadata.hasPendingWrites));
+        }, onError);
+      },
       /* members: who may sign in besides the owner */
       async getMember(uid) {
         const snap = await root().collection('members').doc(uid).get();
@@ -28069,7 +28202,24 @@ function boot() {
     return d.getTime();
   }
 
+  /* ---------- per-person state (notification read marks follow the person to every device) ---------- */
+
+  let userStateHandler = null;
+  function startUserState() {
+    if (!backend || !userStateHandler || !state.user || !backend.listenUserState) return;
+    try {
+      unsubscribers.push(backend.listenUserState(state.user.uid, (json, local) => { if (!local && userStateHandler) userStateHandler(json); }, () => { /* rules not updated yet: stays on this device */ }));
+    } catch (e) { /* stays on this device */ }
+  }
+  /** Notifications.js gives a function that receives the saved text (or null) now and whenever it changes elsewhere. */
+  function watchUserState(handler) { userStateHandler = handler; if (ready) startUserState(); }
+  function writeUserState(json) {
+    if (!backend || !ready || !state.user || !backend.setUserState) return Promise.resolve(false);
+    return backend.setUserState(state.user.uid, json).then(() => true, () => false);
+  }
+
   function startListening() {
+    startUserState();
     SYNCED.forEach((name) => {
       unsubscribers.push(backend.listen(name, (changes) => onRemoteChanges(name, changes), (error) => setState({ status: 'error', error: error && error.code ? error.code : 'listen' }), scopeOf(name), sinceOf(name)));
     });
@@ -28427,6 +28577,9 @@ service cloud.firestore {
       allow read: if isOwner() || (signedIn() && request.auth.uid == uid);
       allow write: if isOwner();
     }
+    match /workspaces/main/userState/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid && (isOwner() || isMember());
+    }
     match /workspaces/main/{col}/{id} {
       // A karyakarta reads everything except other karyakartas' seva entries and mithai orders; admin and view-only see all.
       allow read: if isOwner() || (isMember() && col != 'members'
@@ -28485,7 +28638,7 @@ service cloud.firestore {
     isOnline: () => Boolean(backend && state.user && state.status !== 'off' && !(Access() && Access().isLimited())),
     SYNCED, SDK_VERSION, start, signOut, config, isConfigured, parseConfigText, state: () => state,
     onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
-    settingsCard, attendanceMonths, setAttendanceMonths,
+    settingsCard, attendanceMonths, setAttendanceMonths, watchUserState, writeUserState,
     /** For tests: use another adapter instead of Firebase. */
     _useBackend(adapter) { backend = adapter; },
   };
@@ -28626,7 +28779,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.35.1';
+  const APP_VERSION = '0.36.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
