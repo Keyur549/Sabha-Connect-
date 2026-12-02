@@ -6583,6 +6583,7 @@ function boot() {
       'list.followups.empty': 'No follow-ups due',
       'list.followups.emptyText': 'Follow-ups due today will appear here.',
       'list.recent.title': 'Recent Bhakt Registrations',
+      'today.title': 'Today\'s work', 'today.empty': 'Nothing left to do today', 'today.emptyText': 'No sabha, follow-up or pending attendance for today.', 'today.sabha': 'Sabha today', 'today.event': 'Event today', 'today.tomorrow': 'Sabha tomorrow', 'today.mark': 'Mark attendance', 'today.marked': 'Attendance marked', 'today.pending': '{n} past sabha(s) need attendance', 'today.followToday': '{n} follow-up(s) due today', 'today.followOver': '{n} follow-up(s) overdue', 'today.bday': '{n} birthday(s) today', 'today.open': 'Open',
       'list.bday.title': 'Birthdays (next 7 days)', 'list.bday.empty': 'No birthdays this week', 'list.bday.emptyText': 'Birthdays of bhakts with a date of birth appear here.', 'list.bday.turns': 'Turns {n}', 'list.bday.wish': 'Send wishes on WhatsApp',
       'dash.lastBackup': 'Last backup', 'dash.backup.never': 'Never', 'dash.backup.daysAgo': '{n} days ago', 'dash.backup.today': 'Today',
       'list.recent.empty': 'No bhakts registered yet',
@@ -6703,6 +6704,7 @@ function boot() {
       'list.followups.empty': 'કોઈ ફોલો-અપ બાકી નથી',
       'list.followups.emptyText': 'આજના ફોલો-અપ અહીં દેખાશે.',
       'list.recent.title': 'તાજેતરની ભક્ત નોંધણી',
+      'today.title': 'આજનું કામ', 'today.empty': 'આજે કંઈ કામ બાકી નથી', 'today.emptyText': 'આજ માટે કોઈ સભા, ફોલો-અપ કે બાકી હાજરી નથી.', 'today.sabha': 'આજે સભા', 'today.event': 'આજે કાર્યક્રમ', 'today.tomorrow': 'કાલે સભા', 'today.mark': 'હાજરી લો', 'today.marked': 'હાજરી લેવાઈ ગઈ', 'today.pending': '{n} જૂની સભાની હાજરી બાકી', 'today.followToday': '{n} ફોલો-અપ આજે કરવાના', 'today.followOver': '{n} ફોલો-અપ મુદત વીતી', 'today.bday': 'આજે {n} જન્મદિવસ', 'today.open': 'ખોલો',
       'list.bday.title': 'જન્મદિવસ (આગામી 7 દિવસ)', 'list.bday.empty': 'આ અઠવાડિયે કોઈ જન્મદિવસ નથી', 'list.bday.emptyText': 'જન્મ તારીખ ધરાવતા ભક્તોના જન્મદિવસ અહીં દેખાશે.', 'list.bday.turns': '{n} વર્ષના થશે', 'list.bday.wish': 'WhatsApp પર શુભેચ્છા મોકલો',
       'dash.lastBackup': 'છેલ્લું બેકઅપ', 'dash.backup.never': 'ક્યારેય નહીં', 'dash.backup.daysAgo': '{n} દિવસ પહેલાં', 'dash.backup.today': 'આજે',
       'list.recent.empty': 'હજી કોઈ ભક્ત નોંધાયા નથી',
@@ -6970,6 +6972,32 @@ function boot() {
       }
     });
     return out.sort((a, b) => a.diff - b.diff || (a.bhakt.name || '').localeCompare(b.bhakt.name || ''));
+  }
+
+  /** What needs doing today, in order: today's sabhas and events, then the things waiting. */
+  function todayTasks(s) {
+    const tasks = [];
+    const sabhaTime = (x) => [x.time, x.venue].filter(Boolean).join(' · ');
+    const live = (list) => list.filter((x) => x.status !== 'cancelled');
+    const marked = new Set(DataService.list('attendance').map((r) => r.sabhaId));
+    live(DataService.list('sabhas')).filter((x) => x.date === s.today).sort((a, b) => (a.time || '').localeCompare(b.time || '')).forEach((x) => {
+      const done = marked.has(x.id);
+      tasks.push({ icon: 'users-round', tone: done ? 'done' : 'gold', title: `${t('today.sabha')}: ${x.title}`, sub: sabhaTime(x), action: done ? { route: 'attendance', label: t('today.marked') } : { sabhaId: x.id, label: t('today.mark') } });
+    });
+    live(DataService.list('events')).filter((x) => x.date === s.today).forEach((x) => {
+      tasks.push({ icon: 'calendar-days', tone: 'gold', title: `${t('today.event')}: ${x.name}`, sub: [x.time, x.location].filter(Boolean).join(' · '), action: { route: 'events', params: { id: x.id }, label: t('today.open') } });
+    });
+    const tomorrow = Utils.addDays(s.today, 1);
+    live(DataService.list('sabhas')).filter((x) => x.date === tomorrow).forEach((x) => {
+      tasks.push({ icon: 'calendar-clock', tone: 'soft', title: `${t('today.tomorrow')}: ${x.title}`, sub: sabhaTime(x), action: { route: 'sabha-details', params: { id: x.id }, label: t('today.open') } });
+    });
+    const pastPending = s.pendingAttendance.filter((x) => x.date < s.today).length;
+    if (pastPending) tasks.push({ icon: 'clipboard-list', tone: 'warning', title: t('today.pending', { n: fmtNumber(pastPending) }), sub: '', action: { route: 'attendance', label: t('today.open') } });
+    if (s.pendingFollowups.overdue) tasks.push({ icon: 'phone-call', tone: 'danger', title: t('today.followOver', { n: fmtNumber(s.pendingFollowups.overdue) }), sub: '', action: { route: 'followups', params: { view: 'overdue' }, label: t('today.open') } });
+    if (s.pendingFollowups.dueToday) tasks.push({ icon: 'phone-call', tone: 'gold', title: t('today.followToday', { n: fmtNumber(s.pendingFollowups.dueToday) }), sub: '', action: { route: 'followups', params: { view: 'today' }, label: t('today.open') } });
+    const birthdays = upcomingBirthdays(DataService.list('bhakts'), s.today, 0).length;
+    if (birthdays) tasks.push({ icon: 'cake', tone: 'gold', title: t('today.bday', { n: fmtNumber(birthdays) }), sub: '', action: { scroll: 'birthdays', label: t('today.open') } });
+    return tasks;
   }
 
   /** "Today", "Tomorrow", "In 3 days", "Yesterday", "3 days ago" for a calendar date. */
@@ -7370,7 +7398,14 @@ function boot() {
       systemBody,
     ]);
 
-    container.append(hero, onboarding, filterBar, statGrid, fallbackNote, chartGrid, listGrid, systemCard);
+    const todayBody = el('ul', { class: 'list' });
+    const todayCount = el('span', { class: 'badge', hidden: true });
+    const todayCard = el('section', { class: 'card list-card today-card', dataset: { section: 'today' } }, [
+      el('div', { class: 'list-card__head' }, [el('h3', { class: 'card__title' }, [icon('list-checks'), t('today.title')]), todayCount]),
+      todayBody,
+    ]);
+
+    container.append(hero, onboarding, todayCard, filterBar, statGrid, fallbackNote, chartGrid, listGrid, systemCard);
     Utils.renderIcons();
 
     /* --- Refresh: recalculate and update everything in place --- */
@@ -7435,6 +7470,17 @@ function boot() {
         refs.count.textContent = fmtNumber(total);
       });
 
+      const tasks = todayTasks(stats);
+      todayBody.replaceChildren(...(tasks.length ? tasks.map((task) => el('li', { class: `list-item today-task today-task--${task.tone}` }, [
+        el('span', { class: 'avatar avatar--soft' }, [icon(task.icon)]),
+        el('div', { class: 'list-item__main' }, [el('strong', { text: task.title }), task.sub ? el('small', { text: task.sub }) : null]),
+        task.action.sabhaId
+          ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: task.action.label, dataset: { action: 'mark-attendance', sabhaId: task.action.sabhaId } })
+          : el('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: task.action.label, dataset: { action: 'go', route: task.action.route || '', params: JSON.stringify(task.action.params || {}), scroll: task.action.scroll || '' } }),
+      ])) : [emptyBlock('circle-check', t('today.empty'), t('today.emptyText'))]));
+      todayCount.hidden = tasks.length === 0;
+      todayCount.textContent = fmtNumber(tasks.length);
+
       updateSystem();
       Utils.renderIcons();
     }
@@ -7482,6 +7528,12 @@ function boot() {
         case 'create-sabha': QuickActions.createSabha(); break;
         case 'mark-attendance': QuickActions.markAttendance(sabhaId); break;
         case 'add-karyakarta': QuickActions.addKaryakarta(); break;
+        case 'go':
+          if (button.dataset.scroll) { const target = container.querySelector(`[data-list=${button.dataset.scroll}]`); if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' }); } else {
+            let params = {}; try { params = JSON.parse(button.dataset.params || '{}'); } catch (e) { params = {}; }
+            SabhaConnect.Navigation.go(button.dataset.route, params);
+          }
+          break;
         case 'followup-done': QuickActions.completeFollowup(followupId); break;
         case 'preview-sample': DataService.setMode(DataService.MODES.SAMPLE); break;
         case 'apply-range': applyCustomRange(); break;
@@ -24069,10 +24121,12 @@ function boot() {
     { id: 'family', group: 'attendance', icon: 'house', uses: ATT },
     { id: 'newbhakt', group: 'people', icon: 'user-plus', uses: ['range', 'city', 'zone', 'village', 'karyakarta', 'group', 'qualification', 'occupation'] },
     { id: 'inactive', group: 'people', icon: 'user-x', uses: ['city', 'zone', 'village', 'karyakarta', 'group', 'qualification', 'occupation'] },
+    { id: 'irregular', group: 'people', icon: 'user-round-x', uses: ['city', 'zone', 'village', 'karyakarta', 'group', 'qualification', 'occupation'] },
     { id: 'qualification', group: 'people', icon: 'graduation-cap', uses: ATT },
     { id: 'occupation', group: 'people', icon: 'briefcase', uses: ATT },
     { id: 'visitor', group: 'people', icon: 'phone-call', uses: ['range', 'city', 'zone', 'village', 'karyakarta', 'group', 'qualification', 'occupation'] },
   ]);
+  const IRREGULAR_MISSED = 4; // missed this many sabhas in a row = irregular
   const LAPSED_DAYS = 60; // default; the Settings screen can change it (lapsedDays())
   const lapsedDays = () => (SabhaConnect.Settings ? SabhaConnect.Settings.inactiveDays() : LAPSED_DAYS);
 
@@ -24089,6 +24143,7 @@ function boot() {
       'rep.r.family': 'Family Attendance',
       'rep.r.newbhakt': 'New Bhakt Report',
       'rep.r.inactive': 'Inactive Bhakts',
+      'rep.r.irregular': 'Irregular Bhakts', 'rep.c.missedRow': 'Missed in a row', 'rep.s.irregular': 'Irregular bhakts', 'rep.n.irregular': 'This report shows the current state, so the date range and sabha are not used.', 'rep.n.irregularRule': 'Irregular = active bhakt who was absent in the last {n} or more sabhas in a row (excused and unmarked sabhas are skipped).',
       'rep.r.qualification': 'Qualification Report',
       'rep.r.occupation': 'Occupation Report',
       'rep.r.visitor': 'Visitor Follow-up',
@@ -24176,6 +24231,7 @@ function boot() {
       'rep.r.family': 'પરિવારની હાજરી',
       'rep.r.newbhakt': 'નવા ભક્ત રિપોર્ટ',
       'rep.r.inactive': 'નિષ્ક્રિય ભક્તો',
+      'rep.r.irregular': 'અનિયમિત ભક્તો', 'rep.c.missedRow': 'સતત ગેરહાજર', 'rep.s.irregular': 'અનિયમિત ભક્તો', 'rep.n.irregular': 'આ રિપોર્ટ હાલની સ્થિતિ બતાવે છે, એટલે તારીખ શ્રેણી અને સભા વપરાતી નથી.', 'rep.n.irregularRule': 'અનિયમિત = સક્રિય ભક્ત જે છેલ્લી {n} કે વધુ સભામાં સતત ગેરહાજર રહ્યા (રજા અને હાજરી ન લેવાયેલી સભા ગણાતી નથી).',
       'rep.r.qualification': 'લાયકાત રિપોર્ટ',
       'rep.r.occupation': 'વ્યવસાય રિપોર્ટ',
       'rep.r.visitor': 'મુલાકાતી ફોલો-અપ',
@@ -24412,6 +24468,28 @@ function boot() {
     };
   }
 
+  /** Active bhakts who missed the last IRREGULAR_MISSED (or more) counted sabhas in a row. */
+  function irregular(data, f, today) {
+    const index = AttendanceStats.createIndex(data, today);
+    const rows = [];
+    bhaktsOf(data, f).forEach((b) => {
+      if (b.status === 'inactive') return;
+      const history = index.historyFor(b).filter((e) => e.status === 'present' || e.status === 'late' || e.status === 'absent'); // newest first
+      let missed = 0;
+      while (missed < history.length && history[missed].status === 'absent') missed += 1;
+      if (missed < IRREGULAR_MISSED) return;
+      const s = index.summarize(history);
+      rows.push([b.code || '', b.name, b.mobile || '', b.city || '', b.zone || '', b.village || '', kkName(data, b.karyakartaId), missed, s.lastAttended ? s.lastAttended.sabha.date : '', s.percent]);
+    });
+    rows.sort((a, b) => b[7] - a[7] || a[1].localeCompare(b[1], I18n.locale()));
+    return {
+      columns: [col('code'), col('name'), col('mobile'), col('city'), col('zone'), col('village'), col('karyakarta'), col('missedRow', 'number'), { key: 'lastAttended', type: 'date', label: t('rep.c.lastAttended') }, col('percent', 'percent')],
+      rows,
+      summary: [{ label: t('rep.s.irregular'), value: rows.length }],
+      notes: [t('rep.n.irregular'), t('rep.n.irregularRule', { n: IRREGULAR_MISSED })],
+    };
+  }
+
   function visitorFollowup(data, f, today) {
     const visitors = new Map(data.visitors.map((v) => [v.id, v]));
     const rows = data.followups.filter((x) => x.visitorId && visitors.has(x.visitorId)).filter((x) => {
@@ -24487,6 +24565,7 @@ function boot() {
       case 'occupation': return groupedBy(data, f, today, (b) => b.occupation || '', (k) => (k ? t(`occupation.${k}`) : t('rep.v.notSpecified')), 'occupation', 'rep.c.occupation', true);
       case 'newbhakt': return newBhakt(data, f);
       case 'inactive': return inactive(data, f, today);
+      case 'irregular': return irregular(data, f, today);
       case 'visitor': return visitorFollowup(data, f, today);
       case 'family': return familyReport(data, f, today);
       default: return { columns: [], rows: [], summary: [], notes: [] };
@@ -24506,7 +24585,7 @@ function boot() {
     return { name: title, rows: [result.columns.map((c) => c.label)].concat(result.rows.map((r) => r.map((v, i) => (v === null || v === undefined ? '' : v)))) };
   }
 
-  SabhaConnect.Reports = { REPORTS, LAPSED_DAYS, lapsedDays, emptyFilters, bhaktsOf, sabhasOf, tally, build, cellText, toSheet };
+  SabhaConnect.Reports = { REPORTS, IRREGULAR_MISSED, LAPSED_DAYS, lapsedDays, emptyFilters, bhaktsOf, sabhasOf, tally, build, cellText, toSheet };
 })(window);
 
 /**
@@ -26958,7 +27037,7 @@ function boot() {
           'Lists below show recent activity, the upcoming sabha, sabhas whose attendance is still pending, today\'s follow-ups and the latest registrations.',
           'Quick actions: Add Bhakt, Create Sabha, Mark Attendance and Add Karyakarta.',
         ],
-        tips: ['Everything is calculated from your records. If a number looks wrong, check the data on the page it comes from.', 'The Birthdays card shows bhakts whose birthday is in the next 7 days (needs a date of birth). Tap the WhatsApp button to send wishes. The System card shows the date of your last backup; take a new one if it turns orange.'],
+        tips: ['Everything is calculated from your records. If a number looks wrong, check the data on the page it comes from.', 'The Birthdays card shows bhakts whose birthday is in the next 7 days (needs a date of birth). Tap the WhatsApp button to send wishes. The System card shows the date of your last backup; take a new one if it turns orange.', 'The "Today\'s work" card at the top gathers what needs doing now: today\'s sabhas (with a Mark attendance button), today\'s events, tomorrow\'s sabha, past sabhas without attendance, follow-ups due or overdue and today\'s birthdays.'],
       },
       gu: {
         title: 'ડેશબોર્ડ',
@@ -26969,7 +27048,7 @@ function boot() {
           'નીચેની યાદીઓમાં તાજેતરની પ્રવૃત્તિ, આવનારી સભા, જેની હાજરી હજુ બાકી છે તે સભા, આજના ફોલો-અપ અને તાજેતરની નોંધણી દેખાય છે.',
           'ઝડપી ક્રિયાઓ: ભક્ત ઉમેરો, સભા બનાવો, હાજરી લો અને કાર્યકર્તા ઉમેરો.',
         ],
-        tips: ['બધું તમારી નોંધમાંથી ગણાય છે. કોઈ આંકડો ખોટો લાગે તો જે પાનામાંથી આવે છે ત્યાંનો ડેટા તપાસો.', 'જન્મદિવસ કાર્ડમાં આગામી 7 દિવસમાં જન્મદિવસ ધરાવતા ભક્તો દેખાય (જન્મ તારીખ હોવી જોઈએ). WhatsApp બટન દબાવી શુભેચ્છા મોકલો. સિસ્ટમ કાર્ડમાં છેલ્લા બેકઅપની તારીખ દેખાય; નારંગી થાય તો નવું બેકઅપ લો.'],
+        tips: ['બધું તમારી નોંધમાંથી ગણાય છે. કોઈ આંકડો ખોટો લાગે તો જે પાનામાંથી આવે છે ત્યાંનો ડેટા તપાસો.', 'જન્મદિવસ કાર્ડમાં આગામી 7 દિવસમાં જન્મદિવસ ધરાવતા ભક્તો દેખાય (જન્મ તારીખ હોવી જોઈએ). WhatsApp બટન દબાવી શુભેચ્છા મોકલો. સિસ્ટમ કાર્ડમાં છેલ્લા બેકઅપની તારીખ દેખાય; નારંગી થાય તો નવું બેકઅપ લો.', 'ટોચ પરનું "આજનું કામ" કાર્ડ અત્યારે કરવાનું બધું એક જગ્યાએ બતાવે: આજની સભા (હાજરી લો બટન સાથે), આજનો કાર્યક્રમ, કાલની સભા, હાજરી વગરની જૂની સભા, આજના કે મુદત વીતેલા ફોલો-અપ અને આજના જન્મદિવસ.'],
       },
     },
     {
@@ -27315,7 +27394,7 @@ function boot() {
       id: 'reports', icon: 'bar-chart-3', route: 'reports', group: 'pages',
       en: {
         title: 'Reports',
-        about: 'Fifteen ready reports made from your real records: daily, weekly, monthly and yearly attendance; bhakt-wise, karyakarta-wise, city-wise, zone-wise and village-wise; new bhakts; visitor follow-up; inactive bhakts; qualification; occupation; and family attendance.',
+        about: 'Sixteen ready reports made from your real records: daily, weekly, monthly and yearly attendance; bhakt-wise, karyakarta-wise, city-wise, zone-wise and village-wise; new bhakts; visitor follow-up; inactive bhakts; irregular bhakts (absent in the last 4 sabhas in a row); qualification; occupation; and family attendance.',
         steps: [
           'Pick a report from the chips at the top.',
           'Set the filters that apply: date range (or a preset like This month), sabha, city, zone, village, karyakarta, group, qualification and occupation.',
@@ -27326,7 +27405,7 @@ function boot() {
       },
       gu: {
         title: 'અહેવાલો',
-        about: 'તમારી અસલી નોંધમાંથી બનેલા પંદર તૈયાર અહેવાલ: દૈનિક, સાપ્તાહિક, માસિક અને વાર્ષિક હાજરી; ભક્ત પ્રમાણે, કાર્યકર્તા, શહેર, ઝોન અને ગામ પ્રમાણે; નવા ભક્તો; મુલાકાતી ફોલો-અપ; નિષ્ક્રિય ભક્તો; શિક્ષણ; વ્યવસાય; અને પરિવારની હાજરી.',
+        about: 'તમારી અસલી નોંધમાંથી બનેલા સોળ તૈયાર અહેવાલ: દૈનિક, સાપ્તાહિક, માસિક અને વાર્ષિક હાજરી; ભક્ત પ્રમાણે, કાર્યકર્તા, શહેર, ઝોન અને ગામ પ્રમાણે; નવા ભક્તો; મુલાકાતી ફોલો-અપ; નિષ્ક્રિય ભક્તો; અનિયમિત ભક્તો (છેલ્લી 4 સભામાં સતત ગેરહાજર); શિક્ષણ; વ્યવસાય; અને પરિવારની હાજરી.',
         steps: [
           'ઉપરથી અહેવાલ પસંદ કરો.',
           'લાગુ પડતા ફિલ્ટર મૂકો: તારીખ શ્રેણી (કે "આ મહિનો" જેવી તૈયાર), સભા, શહેર, ઝોન, ગામ, કાર્યકર્તા, જૂથ, શિક્ષણ અને વ્યવસાય.',
@@ -28779,7 +28858,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.36.0';
+  const APP_VERSION = '0.37.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
