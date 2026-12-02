@@ -87,8 +87,8 @@
   --radius-pill: 999px;
 
   /* Layout */
-  --sidebar-width: 17rem;
-  --sidebar-width-collapsed: 4.75rem;
+  --sidebar-width: 272px;
+  --sidebar-width-collapsed: 76px;
   --topbar-height: 4rem;
   --content-max-width: 80rem;
 
@@ -177,6 +177,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  font-size: 112.5%; /* a little larger text everywhere (rem based) */
 }
 
 body {
@@ -2005,7 +2006,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: v
 .at-head__meta { font-size: var(--font-size-sm); color: var(--color-text-muted); }
 .at-head__meta svg { width: 0.9rem; height: 0.9rem; vertical-align: -2px; }
 .at-sabha-select { width: 100%; }
-.at-stats { grid-template-columns: repeat(6, 1fr); margin-bottom: var(--space-4); }
+.at-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: var(--space-4); }
 .at-stat .stat__caption { min-height: 1em; }
 .at-stat--present .stat__value { color: var(--att-present-text); }
 .at-stat--absent .stat__value { color: var(--att-absent-text); }
@@ -7676,9 +7677,9 @@ function boot() {
     { key: 'code', label: 'col.code', sortable: true },
     { key: 'name', label: 'col.name', sortable: true },
     { key: 'mobile', label: 'col.mobile', sortable: true },
-    { key: 'village', label: 'col.village', sortable: true },
-    { key: 'zone', label: 'col.zone', sortable: true },
     { key: 'city', label: 'col.city', sortable: true },
+    { key: 'zone', label: 'col.zone', sortable: true },
+    { key: 'village', label: 'col.village', sortable: true },
     { key: 'qualification', label: 'col.qualification', sortable: true },
     { key: 'occupation', label: 'col.occupation', sortable: true },
     { key: 'karyakarta', label: 'col.karyakarta', sortable: true },
@@ -8005,9 +8006,9 @@ function boot() {
         cell('code', el('span', { class: 'code-chip', text: code || '—' })),
         cell('name', el('span', { class: 'dt__person' }, [avatar(bhakt, 'avatar--sm'), el('strong', { class: 'dt__name', text: bhakt.name })])),
         cell('mobile', bhakt.mobile ? el('a', { class: 'dt__tel', href: `tel:${bhakt.mobile}`, text: bhakt.mobile }) : '—'),
-        cell('village', bhakt.village || '—'),
-        cell('zone', bhakt.zone || '—'),
         cell('city', bhakt.city || '—'),
+        cell('zone', bhakt.zone || '—'),
+        cell('village', bhakt.village || '—'),
         cell('qualification', Domain.label('qualification', bhakt.qualification)),
         cell('occupation', Domain.label('occupation', bhakt.occupation)),
         cell('karyakarta', karyakarta ? karyakarta.name : el('span', { class: 'text-muted', text: t('bd.unassigned') })),
@@ -28561,7 +28562,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.34.1';
+  const APP_VERSION = '0.34.2';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
