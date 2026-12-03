@@ -9865,6 +9865,7 @@ function boot() {
       'km.col.status': 'Status',
       'km.col.actions': 'Actions',
       'km.act.assign': 'Assign Bhakts',
+      'km.act.message': 'Message bhakts',
       'km.act.transfer': 'Transfer Bhakts',
       'km.teamBhakts': '+{n} in team',
       'km.noParent': 'Top of hierarchy',
@@ -10047,6 +10048,7 @@ function boot() {
       'km.col.status': 'સ્થિતિ',
       'km.col.actions': 'ક્રિયાઓ',
       'km.act.assign': 'ભક્તો સોંપો',
+      'km.act.message': 'ભક્તોને સંદેશ',
       'km.act.transfer': 'ભક્તો ટ્રાન્સફર કરો',
       'km.teamBhakts': 'ટીમમાં +{n}',
       'km.noParent': 'શ્રેણીમાં સૌથી ઉપર',
@@ -10900,6 +10902,7 @@ function boot() {
         cell('actions', el('div', { class: 'row-actions' }, [
           actionButton('view', k.id, 'eye', 'act.view'),
           actionButton('edit', k.id, 'pencil', 'act.edit'),
+          actionButton('message', k.id, 'message-circle', 'km.act.message'),
           actionButton('assign', k.id, 'user-plus', 'km.act.assign'),
           actionButton('transfer', k.id, 'arrow-left-right', 'km.act.transfer'),
           actionButton('delete', k.id, 'trash-2', 'act.delete', ' row-btn--danger'),
@@ -11022,6 +11025,7 @@ function boot() {
       switch (action) {
         case 'add': openForm(); break;
         case 'view': Navigation.go('karyakarta-profile', { id }); break;
+        case 'message': Navigation.go('messages', { cat: 'sabha', kk: id }); break;
         case 'edit': if (karyakarta) openForm(id); break;
         case 'assign': if (karyakarta) openAssign(id); break;
         case 'transfer': if (karyakarta) openTransfer(id); break;
@@ -11311,6 +11315,7 @@ function boot() {
           el('div', { class: 'bp-actions no-print' }, [
             call, whatsapp,
             action('btn--primary', [icon('pencil'), t('act.edit')], { dataset: { action: 'edit' } }),
+            action('btn--ghost', [icon('message-circle'), t('km.act.message')], { dataset: { action: 'message' } }),
             action('btn--ghost', [icon('user-plus'), t('km.act.assign')], { dataset: { action: 'assign' } }),
             action('btn--ghost', [icon('arrow-left-right'), t('km.act.transfer')], { dataset: { action: 'transfer' } }),
             action('btn--ghost btn--danger', [icon('trash-2'), t('act.delete')], { dataset: { action: 'delete' } }),
@@ -11403,6 +11408,7 @@ function boot() {
       if (!button) return;
       switch (button.dataset.action) {
         case 'edit': openForm(id); break;
+        case 'message': Navigation.go('messages', { cat: 'sabha', kk: id }); break;
         case 'assign': openAssign(id); break;
         case 'transfer': openTransfer(id, Array.from(state.selected)); break;
         case 'transfer-selected': openTransfer(id, Array.from(state.selected)); break;
@@ -11503,6 +11509,7 @@ function boot() {
       'wa.from': 'SABHA CONNECT',
       'wa.bday': '🎂 Happy Birthday, {name}! Wishing you good health and happiness. 🙏',
       'wa.call': 'Call', 'wa.chat': 'WhatsApp',
+      'wa.msgAll': 'Message bhakts',
     },
     gu: {
       'wa.btn': 'WhatsApp પર મોકલો',
@@ -11520,6 +11527,7 @@ function boot() {
       'wa.from': 'SABHA CONNECT',
       'wa.bday': '🎂 જન્મદિવસની હાર્દિક શુભેચ્છા, {name}! આપને સ્વસ્થ અને સુખી જીવનની શુભકામના. 🙏',
       'wa.call': 'કૉલ', 'wa.chat': 'WhatsApp',
+      'wa.msgAll': 'ભક્તોને સંદેશ',
     },
   });
 
@@ -11574,11 +11582,16 @@ function boot() {
     ]);
   }
 
+  /** Button that opens the Messages page ready for this sabha / event (the person's own bhakts are the recipients). */
+  function messageAllButton(params) {
+    return el('button', { class: 'btn btn--primary btn--sm', type: 'button', dataset: { action: 'msg-all' }, onclick: () => SabhaConnect.Navigation.go('messages', params) }, [icon('send'), t('wa.msgAll')]);
+  }
+
   function button(label, getText, action = 'whatsapp') {
     return el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action }, onclick: () => open(getText()) }, [icon('message-circle'), label]);
   }
 
-  SabhaConnect.WhatsApp = { url, open, sabhaReminder, attendanceSummary, eventInvite, birthdayWish, button };
+  SabhaConnect.WhatsApp = { url, open, sabhaReminder, attendanceSummary, eventInvite, birthdayWish, button, messageAllButton };
 })(window);
 
 /**
@@ -12966,6 +12979,7 @@ function boot() {
             c.status === 'cancelled'
               ? action('btn--ghost', [icon('rotate-ccw'), t('sb.act.restore')], { dataset: { action: 'restore' } })
               : action('btn--ghost', [icon('calendar-x'), t('sb.act.cancel')], { dataset: { action: 'cancel' } }),
+            SabhaConnect.WhatsApp ? SabhaConnect.WhatsApp.messageAllButton({ cat: 'sabha', sabha: s.id }) : null,
             SabhaConnect.WhatsApp ? SabhaConnect.WhatsApp.button(t('wa.btn'), () => SabhaConnect.WhatsApp.sabhaReminder(s), 'wa-reminder') : null,
             SabhaConnect.WhatsApp && sm.marked ? SabhaConnect.WhatsApp.button(t('wa.btn.summary'), () => SabhaConnect.WhatsApp.attendanceSummary(s, sm), 'wa-summary') : null,
             action('btn--ghost btn--danger', [icon('trash-2'), t('sb.act.delete')], { dataset: { action: 'delete' } }),
@@ -19696,6 +19710,7 @@ function boot() {
           status === 'cancelled'
             ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'restore' } }, [icon('calendar-check'), t('evp.act.restore')])
             : el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'cancel' } }, [icon('calendar-x'), t('evp.act.cancel')]),
+          SabhaConnect.WhatsApp ? SabhaConnect.WhatsApp.messageAllButton({ cat: 'event', event: event.id }) : null,
           SabhaConnect.WhatsApp ? SabhaConnect.WhatsApp.button(t('wa.btn'), () => SabhaConnect.WhatsApp.eventInvite(event), 'wa-invite') : null,
           el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'export' } }, [icon('file-spreadsheet'), t('evp.act.export')]),
           el('button', { class: 'btn btn--ghost btn--sm btn--danger-text', type: 'button', dataset: { action: 'delete' } }, [icon('trash-2'), t('evp.act.delete')]),
@@ -23489,6 +23504,7 @@ function boot() {
       'msgp.copied': 'Message copied.',
       'msgp.prev': 'Previous',
       'msgp.next': 'Next',
+      'msgp.sendNext': 'Send to next', 'msgp.sentOf': 'Opened {done} of {total}', 'msgp.allDone': 'WhatsApp has been opened for everyone selected.', 'msgp.sendHint': 'Press "Send to next": WhatsApp opens with the message ready, press Send there, come back and press again. Each person you already opened is skipped.',
       'msgp.recipients': 'Recipient Filters',
       'msgp.allBhakts': 'All Bhakts',
       'msgp.clearFilters': 'Clear filters',
@@ -23560,6 +23576,7 @@ function boot() {
       'msgp.copied': 'સંદેશ કૉપિ થયો.',
       'msgp.prev': 'પાછળ',
       'msgp.next': 'આગળ',
+      'msgp.sendNext': 'આગળનાને મોકલો', 'msgp.sentOf': '{total} માંથી {done} ખૂલ્યા', 'msgp.allDone': 'પસંદ કરેલા બધા માટે WhatsApp ખોલાઈ ગયું.', 'msgp.sendHint': '"આગળનાને મોકલો" દબાવો: સંદેશ તૈયાર સાથે WhatsApp ખૂલે, ત્યાં Send દબાવી પાછા આવી ફરી દબાવો. જેમને ખોલી દીધા તે છૂટી જાય છે.',
       'msgp.recipients': 'પ્રાપ્તકર્તા ફિલ્ટર',
       'msgp.allBhakts': 'બધા ભક્તો',
       'msgp.clearFilters': 'ફિલ્ટર સાફ કરો',
@@ -23795,6 +23812,11 @@ function boot() {
     function updateCounts() {
       const counter = contactsHost.querySelector('[data-view=selected-count]');
       if (counter) counter.textContent = t('msgp.count', { selected: fmtNumber(chosen().length), total: fmtNumber(recipients.length) });
+      const progress = contactsHost.querySelector('[data-view=sent-progress]');
+      if (progress) {
+        const sendable = chosen().filter((r) => r.dialable);
+        progress.textContent = t('msgp.sentOf', { done: fmtNumber(sendable.filter((r) => ui.opened.has(r.key)).length), total: fmtNumber(sendable.length) });
+      }
     }
 
     function drawContacts() {
@@ -23802,11 +23824,13 @@ function boot() {
         el('h2', { class: 'msgp-title' }, [icon('contact'), t('msgp.contacts')]),
         el('span', { class: 'msgp-foot__actions' }, [
           el('strong', { dataset: { view: 'selected-count' } }),
+          el('span', { class: 'badge badge--muted', dataset: { view: 'sent-progress' } }),
+          el('button', { class: 'btn btn--primary btn--sm', type: 'button', dataset: { action: 'send-next' } }, [icon('send'), t('msgp.sendNext')]),
           el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'select-all' }, text: t('msgp.selectAll') }),
           el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'select-none' }, text: t('msgp.selectNone') }),
         ]),
       ]);
-      const hint = el('p', { class: 'fx-empty', text: t('msgp.hint') });
+      const hint = el('p', { class: 'fx-empty', text: `${t('msgp.hint')} ${t('msgp.sendHint')}` });
       if (!recipients.length) {
         contactsHost.replaceChildren(head, hint, el('div', { class: 'empty-state', dataset: { empty: 'contacts' } }, [icon('users'), el('strong', { text: t('msgp.emptyContacts') }), el('p', { text: t('msgp.emptyContactsText') })]));
       } else {
@@ -23963,6 +23987,20 @@ function boot() {
         case 'clear-filters': ui.filters = Messages.emptyFilters(); ui.eventResponse = ''; ui.auto = {}; recompute(true); break;
         case 'select-all': ui.selected = new Set(recipients.filter((r) => r.dialable).map((r) => r.key)); drawContacts(); drawPreview(); break;
         case 'select-none': ui.selected = new Set(); drawContacts(); drawPreview(); break;
+        case 'send-next': {
+          if (!ui.text.trim()) { Utils.toast(t('msg.err.empty'), 'error'); break; }
+          const next = chosen().filter((r) => r.dialable).find((r) => !ui.opened.has(r.key));
+          if (!next) { Utils.toast(t('msgp.allDone'), 'success'); break; }
+          ui.opened.add(next.key);
+          Messages.markOpened(ensureLog(), next.key);
+          ui.previewKey = next.key;
+          const row = contactsHost.querySelector(`tr[data-key="${next.key.replace(/"/g, '\\"')}"] [data-state]`);
+          if (row) { row.dataset.state = 'opened'; row.className = 'badge badge--success'; row.textContent = t('msgp.opened'); }
+          updateCounts(); drawPreview();
+          const w = global.open(Messages.waLink(next.mobile, textFor(next).text), '_blank', 'noopener');
+          if (!w) global.location.href = Messages.waLink(next.mobile, textFor(next).text);
+          break;
+        }
         case 'preview': ui.previewKey = key; drawPreview(); break;
         case 'prev': case 'next': {
           const list = chosen();
@@ -24070,6 +24108,11 @@ function boot() {
     recompute(true);
     drawHistory();
     const params = Navigation_params();
+    let preset = false;
+    if (params.sabha && data.sabhas.some((s) => s.id === params.sabha)) { ui.sabhaId = params.sabha; preset = true; }
+    if (params.event && data.events.some((e) => e.id === params.event)) { ui.eventId = params.event; ui.eventResponse = 'invited'; preset = true; }
+    if (params.kk) { ui.filters.karyakartaIds = [params.kk]; preset = true; }
+    if (preset) { if (params.cat && Messages.CATEGORIES.includes(params.cat)) ui.category = params.cat; applyTemplate(''); drawComposer(); recompute(true); drawPreview(); }
     if (params.cat && Messages.CATEGORIES.includes(params.cat) && params.cat !== ui.category) changeCategory(params.cat);
 
     return function cleanup() {
@@ -27325,7 +27368,7 @@ function boot() {
           'Check the preview and the selected contact list. Remove anyone you do not want.',
           'Tap the WhatsApp button next to a name to open that chat with the message ready. Press Send in WhatsApp yourself.',
         ],
-        tips: ['Messages you opened are listed in the history so you know who is done.', 'Numbers are sent with the India code (+91) automatically.'],
+        tips: ['Messages you opened are listed in the history so you know who is done.', 'Numbers are sent with the India code (+91) automatically.', 'Message all bhakts of a karyakarta at once: press "Message bhakts" on a sabha, an event or a karyakarta. The message and the people are ready. Then press "Send to next" again and again: WhatsApp opens for one person each time, you press Send there and come back. Each person is opened once, and the progress counter shows how many are done. WhatsApp itself does not allow one tap to send to many people, so this is the fastest safe way. A karyakarta login sees only their own bhakts.'],
       },
       gu: {
         title: 'WhatsApp / સંદેશ',
@@ -27337,7 +27380,7 @@ function boot() {
           'પૂર્વદર્શન અને પસંદ કરેલા સંપર્કોની યાદી તપાસો. જે નથી જોઈતા તેને કાઢો.',
           'નામ પાસેનું WhatsApp બટન દબાવો તો સંદેશ સાથે એ ચેટ ખુલે. WhatsApp માં સેન્ડ તમારે જાતે દબાવવું.',
         ],
-        tips: ['ખોલેલા સંદેશ ઇતિહાસમાં દેખાય છે, એટલે કોનું બાકી છે તે ખબર પડે.', 'નંબર સાથે ભારતનો કોડ (+91) આપમેળે લાગે છે.'],
+        tips: ['ખોલેલા સંદેશ ઇતિહાસમાં દેખાય છે, એટલે કોનું બાકી છે તે ખબર પડે.', 'નંબર સાથે ભારતનો કોડ (+91) આપમેળે લાગે છે.', 'કાર્યકર્તાના બધા ભક્તોને એકસાથે સંદેશ: સભા, કાર્યક્રમ કે કાર્યકર્તા પર "ભક્તોને સંદેશ" દબાવો. સંદેશ અને લોકો તૈયાર હશે. પછી "આગળનાને મોકલો" વારંવાર દબાવો: દર વખતે એક વ્યક્તિ માટે WhatsApp ખૂલે, ત્યાં Send દબાવી પાછા આવો. દરેક વ્યક્તિ એક જ વાર ખૂલે અને કેટલા થયા તે ગણતરી દેખાય. WhatsApp એક ટેપમાં ઘણાને મોકલવા દેતું નથી, એટલે આ સૌથી ઝડપી સલામત રસ્તો છે. કાર્યકર્તાના લૉગિનમાં ફક્ત પોતાના ભક્તો દેખાય.'],
       },
     },
     {
@@ -28858,7 +28901,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.37.0';
+  const APP_VERSION = '0.38.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
