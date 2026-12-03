@@ -8013,6 +8013,7 @@ function boot() {
     });
     const addButton = el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'add' } }, [icon('user-plus'), t('bd.add')]);
     const isAdmin = !(SabhaConnect.Access && SabhaConnect.Access.isLimited());
+    const canEdit = (b) => !SabhaConnect.Access || SabhaConnect.Access.canEditBhakt(b);
     const importButton = isAdmin ? el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'import' } }, [icon('file-up'), t('bd.import')]) : null;
     const searchBox = el('div', { class: 'search-field' }, [icon('search'), searchInput]);
 
@@ -8141,9 +8142,9 @@ function boot() {
           bhakt.mobile && SabhaConnect.WhatsApp ? el('button', { class: 'btn btn--ghost btn--sm row-btn', type: 'button', title: 'WhatsApp', 'aria-label': 'WhatsApp', dataset: { action: 'wa' }, onclick: (event) => { event.stopPropagation(); SabhaConnect.WhatsApp.open('', bhakt.mobile); } }, [icon('message-circle'), el('span', { class: 'row-btn__text', text: 'WhatsApp' })]) : null,
           mapsUrl(bhakt) ? el('a', { class: 'btn btn--ghost btn--sm row-btn', href: mapsUrl(bhakt), target: '_blank', rel: 'noopener noreferrer', title: t('bd.map'), 'aria-label': t('bd.map'), dataset: { action: 'map' } }, [icon('map-pin'), el('span', { class: 'row-btn__text', text: t('bd.map') })]) : null,
           actionButton('view', bhakt.id, 'eye', 'act.view'),
-          actionButton('edit', bhakt.id, 'pencil', 'act.edit'),
+          canEdit(bhakt) ? actionButton('edit', bhakt.id, 'pencil', 'act.edit') : null,
           actionButton('history', bhakt.id, 'history', 'act.history'),
-          actionButton('delete', bhakt.id, 'trash-2', 'act.delete', ' row-btn--danger'),
+          isAdmin ? actionButton('delete', bhakt.id, 'trash-2', 'act.delete', ' row-btn--danger') : null,
         ])),
       ]);
     }
@@ -9575,9 +9576,9 @@ function boot() {
     /* Family tab */
     function familyPanel(p) {
       if (!p.family.name) {
-        return [emptyBlock('users', t('fam.none'), t('fam.noneText'), el('button', {
+        return [emptyBlock('users', t('fam.none'), t('fam.noneText'), (!SabhaConnect.Access || SabhaConnect.Access.canEditBhakt(p.bhakt)) ? el('button', {
           class: 'btn btn--primary btn--sm no-print', type: 'button', dataset: { action: 'edit' }, text: t('bp.edit'),
-        }))];
+        }) : null)];
       }
       const members = p.family.members;
       return [
@@ -9664,7 +9665,7 @@ function boot() {
           ]),
           el('div', { class: 'bp-actions no-print' }, [
             call, whatsapp, mapBtn,
-            action('btn--primary', [icon('pencil'), t('bp.edit')], { dataset: { action: 'edit' } }),
+            (!SabhaConnect.Access || SabhaConnect.Access.canEditBhakt(b)) ? action('btn--primary', [icon('pencil'), t('bp.edit')], { dataset: { action: 'edit' } }) : null,
             action('btn--ghost', [icon('clipboard-check'), t('bp.attendanceHistory')], { dataset: { action: 'goto-attendance' } }),
             action('btn--ghost', [icon('phone-call'), t('bp.followupHistory')], { dataset: { action: 'goto-followups' } }),
             action('btn--ghost', [icon('printer'), t('bp.print')], { dataset: { action: 'print' } }),
@@ -14363,7 +14364,7 @@ function boot() {
     { key: 'nameGu', aliases: ['gujaratiname', 'nameingujarati', 'namegu', 'ગુજરાતીનામ'] },
     { key: 'mapUrl', aliases: ['location', 'locationgooglemaplink', 'googlemaplink', 'googlemaps', 'maplink', 'maplocation', 'mapurl', 'લોકેશન'] },
     { key: 'gender', aliases: ['gender', 'sex', 'જાતિ', 'લિંગ'] },
-    { key: 'name', required: true, aliases: ['name', 'fullname', 'bhaktname', 'naam', 'નામ', 'ભક્તનુંનામ'] },
+    { key: 'name', required: true, aliases: ['name', 'englishname', 'fullname', 'bhaktname', 'naam', 'નામ', 'ભક્તનુંનામ'] },
     { key: 'mobile', required: true, aliases: ['mobile', 'mobileno', 'mobilenumber', 'phone', 'phoneno', 'contact', 'contactno', 'cell', 'whatsapp', 'મોબાઇલ', 'મોબાઈલ', 'ફોન'] },
     { key: 'village', required: true, aliases: ['village', 'gam', 'gaam', 'town', 'ગામ'] },
     { key: 'city', aliases: ['city', 'citytown', 'town', 'શહેર'] },
@@ -14376,9 +14377,9 @@ function boot() {
     { key: 'family', aliases: ['family', 'familyname', 'familyhead', 'parivar', 'પરિવાર'] },
     { key: 'dob', aliases: ['dateofbirth', 'dob', 'birthdate', 'birthday', 'bornon', 'જન્મતારીખ'] },
   ]);
-  const FIELD_ORDER = Object.freeze(['name', 'mobile', 'city', 'zone', 'village', 'qualification', 'occupation', 'address', 'karyakarta', 'introducedBy', 'family', 'dob', 'gender', 'nameGu', 'mapUrl']);
+  const FIELD_ORDER = Object.freeze(['name', 'nameGu', 'gender', 'dob', 'mobile', 'city', 'zone', 'village', 'address', 'mapUrl', 'qualification', 'occupation', 'karyakarta', 'introducedBy', 'family']);
   const REQUIRED = Object.freeze(FIELDS.filter((f) => f.required).map((f) => f.key));
-  const TEMPLATE_HEADERS = Object.freeze(['Name', 'Mobile', 'City', 'Zone', 'Village', 'Qualification', 'Occupation', 'Address', 'Karyakarta', 'Introduced By', 'Family', 'Date of Birth', 'Gender', 'Gujarati Name', 'Location (Google Map link)']);
+  const TEMPLATE_HEADERS = Object.freeze(['English Name', 'Gujarati Name', 'Gender', 'Date of Birth', 'Mobile Number', 'City', 'Zone', 'Village', 'Address', 'Location (Google Map Link)', 'Qualification', 'Occupation', 'Assigned Karyakarta', 'Introduced By', 'Family']);
 
   /* ======================================================================
      CSV (own parser: works without SheetJS) and cell helpers
@@ -14813,9 +14814,9 @@ function boot() {
         name: t('xl.tpl.sheet'),
         rows: [
           TEMPLATE_HEADERS.slice(),
-          ['રમેશભાઈ પટેલ', '9876543210', 'કડી', 'ઝોન-1', 'કડી', 'Graduate', 'Farmer', '12, શાંતિ સોસાયટી', '', '', 'પટેલ પરિવાર', '15/08/1985', 'Male', 'રમેશભાઈ પટેલ', 'https://maps.google.com/?q=23.2,72.3'],
-          ['Hiral Shah', '9123456780', 'Ahmedabad', 'Zone-2', 'Ahmedabad', 'Postgraduate', 'Private Job', '45 Green Park', '', '', 'Shah Family', '1992-03-21', 'Female', 'હિરલ શાહ', ''],
-          ['Jayesh Desai', '9988776655', '', '', 'Mehsana', 'Higher Secondary', 'Business', '', '', '', '', '', '', '', ''],
+          ['Ramesh Patel', 'રમેશભાઈ પટેલ', 'Male', '15/08/1985', '9876543210', 'Kadi', 'Zone-1', 'Kadi', '12, Shanti Society', 'https://maps.google.com/?q=23.2,72.3', 'Graduate', 'Farmer', '', '', 'Patel Family'],
+          ['Hiral Shah', 'હિરલ શાહ', 'Female', '1992-03-21', '9123456780', 'Ahmedabad', 'Zone-2', 'Ahmedabad', '45 Green Park', '', 'Postgraduate', 'Private Job', '', '', 'Shah Family'],
+          ['Jayesh Desai', '', 'Male', '', '9988776655', '', '', 'Mehsana', '', '', 'Higher Secondary', 'Business', '', '', ''],
         ],
       },
       { name: t('xl.tpl.help'), rows: [[t('xl.tpl.help')]].concat([1, 2, 3, 4, 5, 6, 7].map((n) => [t(`xl.tpl.line${n}`)])) },
@@ -14833,10 +14834,9 @@ function boot() {
     const rows = data.bhakts.slice().sort((a, b) => String(a.code || '').localeCompare(String(b.code || ''), 'en', { numeric: true })).map((b) => {
       const s = index.summaryFor(b);
       return [
-        b.name, b.mobile, b.city || '', b.zone || '', b.village || '',
-        b.qualification ? Domain.label('qualification', b.qualification) : '', b.occupation ? Domain.label('occupation', b.occupation) : '',
-        b.address || '', nameOf(b.karyakartaId), nameOf(b.introducedById) || b.introducedByName || '', b.familyName || '', b.dob || '',
-        b.gender ? Domain.label('gender', b.gender) : '', b.nameGu || '', b.mapUrl || '',
+        b.name, b.nameGu || '', b.gender ? Domain.label('gender', b.gender) : '', b.dob || '', b.mobile, b.city || '', b.zone || '', b.village || '',
+        b.address || '', b.mapUrl || '', b.qualification ? Domain.label('qualification', b.qualification) : '', b.occupation ? Domain.label('occupation', b.occupation) : '',
+        nameOf(b.karyakartaId), nameOf(b.introducedById) || b.introducedByName || '', b.familyName || '',
         b.code || '', b.altMobile || '', b.category ? Domain.label('category', b.category) : '',
         b.sabhaGroup ? Domain.label('sgroup', b.sabhaGroup) : '', b.joinedOn || '', b.status || 'active', s.percent === null ? '' : s.percent,
       ];
@@ -27215,7 +27215,7 @@ function boot() {
           'Profile: click a bhakt\'s name. Tabs show details, attendance history with a colour calendar (green present, red absent, yellow late, blue excused, grey no sabha), follow-ups, family and more. Call, WhatsApp, Edit and Print buttons are at the top.',
           'Edit or delete from the directory row or the profile. Deleting asks for confirmation and also removes the bhakt from families and events.',
         ],
-        tips: ['On a phone the table becomes cards. Tap the number to call.', 'Attendance % is worked out from the sabhas held after the bhakt joined.', 'Every row with a mobile number has Call and WhatsApp buttons. Call opens your phone dialer; WhatsApp opens a chat with that bhakt.', 'In the bhakt form, "Location (Google Maps link)" can be pasted, or press "Use my current location" while standing at the house. A Map button then appears in the directory and on the profile; without a saved link it searches the address, village and city.', 'Photo: choose a picture or take one with the camera. It is made small (about 6 KB) and saved with the bhakt, so it syncs like other data. If device storage is almost full, new photos are refused until you free space.', 'Each bhakt card now starts with the profile photo, so you can recognise people at a glance.'],
+        tips: ['On a phone the table becomes cards. Tap the number to call.', 'Attendance % is worked out from the sabhas held after the bhakt joined.', 'Every row with a mobile number has Call and WhatsApp buttons. Call opens your phone dialer; WhatsApp opens a chat with that bhakt.', 'In the bhakt form, "Location (Google Maps link)" can be pasted, or press "Use my current location" while standing at the house. A Map button then appears in the directory and on the profile; without a saved link it searches the address, village and city.', 'Photo: choose a picture or take one with the camera. It is made small (about 6 KB) and saved with the bhakt, so it syncs like other data. If device storage is almost full, new photos are refused until you free space.', 'Each bhakt card now starts with the profile photo, so you can recognise people at a glance.', 'A karyakarta login can see all bhakts and open their location (Map button), call or WhatsApp them, but the Edit button appears only on their own bhakts. Delete is for admin only.'],
       },
       gu: {
         title: 'ભક્ત ડિરેક્ટરી, નોંધણી અને પ્રોફાઇલ',
@@ -27227,7 +27227,7 @@ function boot() {
           'પ્રોફાઇલ: ભક્તના નામ પર દબાવો. ટેબમાં વિગત, રંગીન કેલેન્ડર સાથે હાજરીનો ઇતિહાસ (લીલો હાજર, લાલ ગેરહાજર, પીળો મોડા, વાદળી રજા, રાખોડી સભા નહીં), ફોલો-અપ, પરિવાર વગેરે દેખાય છે. ઉપર કૉલ, WhatsApp, સુધારો અને છાપો બટન છે.',
           'ડિરેક્ટરીની હરોળ કે પ્રોફાઇલમાંથી સુધારો કે કાઢો. કાઢતા પહેલાં પુષ્ટિ પૂછાય છે અને ભક્ત પરિવાર અને કાર્યક્રમોમાંથી પણ નીકળી જાય છે.',
         ],
-        tips: ['ફોનમાં ટેબલ કાર્ડ બની જાય છે. કૉલ કરવા નંબર દબાવો.', 'હાજરી % ભક્ત જોડાયા પછી થયેલી સભાઓ પરથી ગણાય છે.', 'મોબાઇલ નંબર હોય તે દરેક હરોળમાં કૉલ અને WhatsApp બટન છે. કૉલ ફોનનું ડાયલર ખોલે; WhatsApp એ ભક્ત સાથે ચેટ ખોલે.', 'ભક્ત ફોર્મમાં "લોકેશન (Google Maps લિંક)" પેસ્ટ કરી શકાય, અથવા ઘરે ઊભા રહી "મારું અત્યારનું લોકેશન વાપરો" દબાવો. પછી ડિરેક્ટરી અને પ્રોફાઇલમાં નકશા બટન આવે; લિંક ન હોય તો સરનામું, ગામ અને શહેર શોધે.', 'ફોટો: ચિત્ર પસંદ કરો અથવા કૅમેરાથી પાડો. તે નાનો (લગભગ 6 KB) કરીને ભક્ત સાથે સચવાય છે, એટલે બીજા ડેટાની જેમ સિંક થાય. ડિવાઇસની જગ્યા લગભગ ભરાઈ જાય તો જગ્યા કરો ત્યાં સુધી નવા ફોટા નહીં લેવાય.', 'દરેક ભક્તના કાર્ડમાં હવે સૌથી ઉપર પ્રોફાઇલ ફોટો દેખાય છે, એટલે ઝટ ઓળખાય.'],
+        tips: ['ફોનમાં ટેબલ કાર્ડ બની જાય છે. કૉલ કરવા નંબર દબાવો.', 'હાજરી % ભક્ત જોડાયા પછી થયેલી સભાઓ પરથી ગણાય છે.', 'મોબાઇલ નંબર હોય તે દરેક હરોળમાં કૉલ અને WhatsApp બટન છે. કૉલ ફોનનું ડાયલર ખોલે; WhatsApp એ ભક્ત સાથે ચેટ ખોલે.', 'ભક્ત ફોર્મમાં "લોકેશન (Google Maps લિંક)" પેસ્ટ કરી શકાય, અથવા ઘરે ઊભા રહી "મારું અત્યારનું લોકેશન વાપરો" દબાવો. પછી ડિરેક્ટરી અને પ્રોફાઇલમાં નકશા બટન આવે; લિંક ન હોય તો સરનામું, ગામ અને શહેર શોધે.', 'ફોટો: ચિત્ર પસંદ કરો અથવા કૅમેરાથી પાડો. તે નાનો (લગભગ 6 KB) કરીને ભક્ત સાથે સચવાય છે, એટલે બીજા ડેટાની જેમ સિંક થાય. ડિવાઇસની જગ્યા લગભગ ભરાઈ જાય તો જગ્યા કરો ત્યાં સુધી નવા ફોટા નહીં લેવાય.', 'દરેક ભક્તના કાર્ડમાં હવે સૌથી ઉપર પ્રોફાઇલ ફોટો દેખાય છે, એટલે ઝટ ઓળખાય.', 'કાર્યકર્તાના લૉગિનમાં બધા ભક્તો દેખાય છે અને તેમનું લોકેશન (નકશો બટન), કૉલ કે WhatsApp કરી શકાય છે, પણ Edit બટન ફક્ત પોતાના ભક્તો પર દેખાય છે. Delete ફક્ત એડમિન માટે છે.'],
       },
     },
     {
@@ -27999,6 +27999,7 @@ function boot() {
 
   SabhaConnect.Access = {
     LEVELS, BASE_HIDDEN, NEVER_HIDE, menuHidden, hiddenRoutes, setMenuHidden, ForbiddenError, start, setMember, applyScreens, can,
+    canEditBhakt: (bhakt) => !isLimited() || (level() === 'karyakarta' && ownsBhakt(bhakt)),
     level, isLimited, myKaryakartaId: myId, canCreateSevaNames: () => !isLimited() || Boolean(member && member.sevaAdmin), member: () => (member ? { ...member } : null),
     _guard: guard, // for tests
   };
@@ -28954,7 +28955,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.39.0';
+  const APP_VERSION = '0.39.2';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
