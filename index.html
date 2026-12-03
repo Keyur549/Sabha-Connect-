@@ -1681,6 +1681,9 @@ html:not(.icons-fallback) .row-btn__text { position: absolute; width: 1px; heigh
 .avatar[data-initial]::before { content: attr(data-initial); }
 .avatar--photo { display: block; object-fit: cover; flex: none; border-radius: 50%; width: 2.25rem; height: 2.25rem; }
 .avatar--sm { width: 2rem; height: 2rem; font-size: var(--font-size-xs); }
+.avatar--md { width: 2.5rem; height: 2.5rem; font-size: var(--font-size-sm); }
+.avatar--md.avatar--photo { width: 2.5rem; height: 2.5rem; }
+.dt th[data-col="photo"], .dt td[data-col="photo"] { width: 1%; padding-inline-end: 0; }
 .avatar--lg.avatar--photo { width: 3.25rem; height: 3.25rem; }
 .dt__person { display: inline-flex; align-items: center; gap: var(--space-2); }
 
@@ -2662,6 +2665,9 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
   .dt tbody tr:hover { background: var(--color-surface); }
   .dt td { display: flex; flex-direction: column; gap: 2px; padding: 0; border: 0; min-width: 0; overflow-wrap: anywhere; }
   .dt td::before { content: attr(data-label); font-size: var(--font-size-xs); color: var(--color-text-muted); font-weight: 600; }
+  .dt td[data-col="photo"] { grid-column: 1 / -1; order: -3; width: auto; flex-direction: row; align-items: center; }
+  .dt td[data-col="photo"]::before { display: none; }
+  .dt td[data-col="photo"] .avatar, .dt td[data-col="photo"] .avatar--photo { width: 4rem; height: 4rem; font-size: var(--font-size-xl, 1.5rem); }
   .dt td[data-col="name"] { grid-column: 1 / -1; order: -2; font-size: var(--font-size-base); }
   .dt td[data-col="name"]::before, .dt td[data-col="actions"]::before { display: none; }
   .dt td[data-col="code"] { order: -1; align-items: flex-start; }
@@ -7605,6 +7611,7 @@ function boot() {
       'bd.add': 'Add Bhakt',
       'bd.import': 'Import from Excel',
       'bd.map': 'Map',
+      'bd.photo': 'Photo',
       'bd.search': 'Search by name, mobile or Bhakt ID',
       'bd.searchLabel': 'Search bhakts',
       'bd.filters': 'Filters',
@@ -7693,6 +7700,7 @@ function boot() {
       'bd.add': 'ભક્ત ઉમેરો',
       'bd.import': 'Excel થી ઇમ્પોર્ટ',
       'bd.map': 'નકશો',
+      'bd.photo': 'ફોટો',
       'bd.search': 'નામ, મોબાઇલ કે ભક્ત ID થી શોધો',
       'bd.searchLabel': 'ભક્તો શોધો',
       'bd.filters': 'ફિલ્ટર',
@@ -8039,7 +8047,7 @@ function boot() {
     const toolbar = el('section', { class: 'bd-toolbar' }, [searchBox, addButton, importButton]);
 
     /* --- Table --- */
-    const headCells = COLUMNS.map((column) => {
+    const headCells = [el('th', { scope: 'col', class: 'dt__photo-th', dataset: { col: 'photo' }, 'aria-label': t('bd.photo') })].concat(COLUMNS.map((column) => {
       const th = el('th', { scope: 'col', dataset: { col: column.key } });
       if (column.sortable) {
         th.append(el('button', { class: 'th-sort', type: 'button', dataset: { sort: column.key } }, [
@@ -8050,7 +8058,7 @@ function boot() {
         th.append(t(column.label));
       }
       return th;
-    });
+    }));
     const tbody = el('tbody');
     const table = el('table', { class: 'dt' }, [el('thead', {}, [el('tr', {}, headCells)]), tbody]);
     const tableWrap = el('div', { class: 'card dt-wrap' }, [table]);
@@ -8116,8 +8124,9 @@ function boot() {
     function rowNode({ bhakt, code, karyakarta, percent, eligible, present }) {
       const cell = (key, children) => el('td', { dataset: { col: key, label: t(COLUMNS.find((c) => c.key === key).label) } }, [].concat(children));
       return el('tr', { dataset: { id: bhakt.id } }, [
+        el('td', { class: 'dt__photo', dataset: { col: 'photo' } }, [avatar(bhakt, 'avatar--md')]),
         cell('code', el('span', { class: 'code-chip', text: code || '—' })),
-        cell('name', el('span', { class: 'dt__person' }, [avatar(bhakt, 'avatar--sm'), el('strong', { class: 'dt__name', text: bhakt.name })])),
+        cell('name', el('span', { class: 'dt__person' }, [el('strong', { class: 'dt__name', text: bhakt.name })])),
         cell('mobile', bhakt.mobile ? el('a', { class: 'dt__tel', href: `tel:${bhakt.mobile}`, text: bhakt.mobile }) : '—'),
         cell('city', bhakt.city || '—'),
         cell('zone', bhakt.zone || '—'),
@@ -13959,6 +13968,9 @@ function boot() {
       'xl.f.introducedBy': 'Introduced By',
       'xl.f.family': 'Family',
       'xl.f.dob': 'Date of Birth',
+      'xl.f.gender': 'Gender',
+      'xl.f.nameGu': 'Gujarati Name',
+      'xl.f.mapUrl': 'Location (Google Map link)',
 
       'xl.val.title': 'Validation',
       'xl.val.total': 'Total Rows',
@@ -13973,6 +13985,8 @@ function boot() {
       'xl.val.unknownOccupation': 'Occupation not recognised (saved as Other)',
       'xl.val.karyakartaNotFound': 'Karyakarta not found (left unassigned)',
       'xl.val.introducerNotFound': 'Introduced By not found (kept as text)',
+      'xl.val.unknownGender': 'Gender not recognised (left blank)',
+      'xl.val.invalidMap': 'Location is not a link (left blank)',
       'xl.val.none': 'No problems found.',
       'xl.val.listTitle': 'Rows with problems',
       'xl.val.capped': 'Showing the first {n} rows. The error report has all of them.',
@@ -14106,7 +14120,8 @@ function boot() {
       'xl.tpl.line3': 'Date of Birth: write as DD/MM/YYYY or YYYY-MM-DD. Leave blank if unknown.',
       'xl.tpl.line4': 'Qualification: Primary, Secondary, Higher Secondary, ITI, Diploma, Graduate, Postgraduate, Doctorate or Other.',
       'xl.tpl.line5': 'Occupation: Student, Private Job, Government Job, Business, Farmer, Professional, Homemaker, Retired or Other.',
-      'xl.tpl.line6': 'Karyakarta / Introduced By: write the karyakarta name (or ID or mobile) exactly as in the Karyakarta list.',
+      'xl.tpl.line6': 'Karyakarta / Introduced By: write the karyakarta name (or ID or mobile) exactly as in the Karyakarta list. They are assigned automatically on import.',
+      'xl.tpl.line7': 'Gender: Male or Female (M / F also works). Gujarati Name: the name in Gujarati. Location: paste the Google Maps link of the house.',
       'activity.bhakt-imported': 'Excel import: {subject}',
     },
     gu: {
@@ -14171,6 +14186,9 @@ function boot() {
       'xl.f.introducedBy': 'પરિચય કરાવનાર',
       'xl.f.family': 'પરિવાર',
       'xl.f.dob': 'જન્મ તારીખ',
+      'xl.f.gender': 'જાતિ',
+      'xl.f.nameGu': 'ગુજરાતી નામ',
+      'xl.f.mapUrl': 'લોકેશન (Google Map લિંક)',
 
       'xl.val.title': 'ચકાસણી',
       'xl.val.total': 'કુલ લાઇન',
@@ -14185,6 +14203,8 @@ function boot() {
       'xl.val.unknownOccupation': 'વ્યવસાય ઓળખાયો નહીં (અન્ય તરીકે સચવાશે)',
       'xl.val.karyakartaNotFound': 'કાર્યકર્તા મળ્યા નથી (સોંપ્યા વગર રહેશે)',
       'xl.val.introducerNotFound': 'પરિચય કરાવનાર મળ્યા નથી (લખાણ તરીકે સચવાશે)',
+      'xl.val.unknownGender': 'જાતિ ઓળખાઈ નહીં (ખાલી રહેશે)',
+      'xl.val.invalidMap': 'લોકેશન લિંક નથી (ખાલી રહેશે)',
       'xl.val.none': 'કોઈ સમસ્યા મળી નથી.',
       'xl.val.listTitle': 'સમસ્યાવાળી લાઇન',
       'xl.val.capped': 'પહેલી {n} લાઇન બતાવી. એરર રિપોર્ટમાં બધી છે.',
@@ -14318,7 +14338,8 @@ function boot() {
       'xl.tpl.line3': 'જન્મ તારીખ: DD/MM/YYYY કે YYYY-MM-DD લખો. ખબર ન હોય તો ખાલી રાખો.',
       'xl.tpl.line4': 'અભ્યાસ: Primary, Secondary, Higher Secondary, ITI, Diploma, Graduate, Postgraduate, Doctorate અથવા Other.',
       'xl.tpl.line5': 'વ્યવસાય: Student, Private Job, Government Job, Business, Farmer, Professional, Homemaker, Retired અથવા Other.',
-      'xl.tpl.line6': 'કાર્યકર્તા / પરિચય કરાવનાર: કાર્યકર્તા યાદીમાં છે તેવું જ નામ (કે ID કે મોબાઇલ) લખો.',
+      'xl.tpl.line6': 'કાર્યકર્તા / પરિચય કરાવનાર: કાર્યકર્તા યાદીમાં છે તેવું જ નામ (કે ID કે મોબાઇલ) લખો. ઇમ્પોર્ટ વખતે આપમેળે સોંપાઈ જશે.',
+      'xl.tpl.line7': 'જાતિ: પુરુષ/સ્ત્રી (Male/Female કે M/F પણ ચાલે). ગુજરાતી નામ: ગુજરાતીમાં નામ. લોકેશન: ઘરની Google Maps લિંક પેસ્ટ કરો.',
       'activity.bhakt-imported': 'એક્સેલ ઇમ્પોર્ટ: {subject}',
     },
   });
@@ -14339,6 +14360,9 @@ function boot() {
    * Order matters for the "contains" pass: introducedBy comes before karyakarta.
    */
   const FIELDS = Object.freeze([
+    { key: 'nameGu', aliases: ['gujaratiname', 'nameingujarati', 'namegu', 'ગુજરાતીનામ'] },
+    { key: 'mapUrl', aliases: ['location', 'locationgooglemaplink', 'googlemaplink', 'googlemaps', 'maplink', 'maplocation', 'mapurl', 'લોકેશન'] },
+    { key: 'gender', aliases: ['gender', 'sex', 'જાતિ', 'લિંગ'] },
     { key: 'name', required: true, aliases: ['name', 'fullname', 'bhaktname', 'naam', 'નામ', 'ભક્તનુંનામ'] },
     { key: 'mobile', required: true, aliases: ['mobile', 'mobileno', 'mobilenumber', 'phone', 'phoneno', 'contact', 'contactno', 'cell', 'whatsapp', 'મોબાઇલ', 'મોબાઈલ', 'ફોન'] },
     { key: 'village', required: true, aliases: ['village', 'gam', 'gaam', 'town', 'ગામ'] },
@@ -14352,9 +14376,9 @@ function boot() {
     { key: 'family', aliases: ['family', 'familyname', 'familyhead', 'parivar', 'પરિવાર'] },
     { key: 'dob', aliases: ['dateofbirth', 'dob', 'birthdate', 'birthday', 'bornon', 'જન્મતારીખ'] },
   ]);
-  const FIELD_ORDER = Object.freeze(['name', 'mobile', 'city', 'zone', 'village', 'qualification', 'occupation', 'address', 'karyakarta', 'introducedBy', 'family', 'dob']);
+  const FIELD_ORDER = Object.freeze(['name', 'mobile', 'city', 'zone', 'village', 'qualification', 'occupation', 'address', 'karyakarta', 'introducedBy', 'family', 'dob', 'gender', 'nameGu', 'mapUrl']);
   const REQUIRED = Object.freeze(FIELDS.filter((f) => f.required).map((f) => f.key));
-  const TEMPLATE_HEADERS = Object.freeze(['Name', 'Mobile', 'City', 'Zone', 'Village', 'Qualification', 'Occupation', 'Address', 'Karyakarta', 'Introduced By', 'Family', 'Date of Birth']);
+  const TEMPLATE_HEADERS = Object.freeze(['Name', 'Mobile', 'City', 'Zone', 'Village', 'Qualification', 'Occupation', 'Address', 'Karyakarta', 'Introduced By', 'Family', 'Date of Birth', 'Gender', 'Gujarati Name', 'Location (Google Map link)']);
 
   /* ======================================================================
      CSV (own parser: works without SheetJS) and cell helpers
@@ -14546,7 +14570,22 @@ function boot() {
     if (!text) return null;
     const key = norm(text);
     const digits = Domain.normalizeMobile(text);
-    return karyakartas.find((k) => norm(k.name) === key || (k.code && norm(k.code) === key) || (digits.length === 10 && Domain.normalizeMobile(k.mobile) === digits)) || null;
+    const exact = karyakartas.find((k) => norm(k.name) === key || (k.code && norm(k.code) === key) || (digits.length === 10 && Domain.normalizeMobile(k.mobile) === digits));
+    if (exact) return exact;
+    const plain = (v) => norm(v).replace(/bhai|ben|ભાઈ|બેન/g, '');
+    const pk = plain(text);
+    if (pk.length < 5) return null;
+    const loose = karyakartas.filter((k) => { const n = plain(k.name); return n.length >= 5 && (n.includes(pk) || pk.includes(n)); });
+    return loose.length === 1 ? loose[0] : null;
+  }
+
+  /** A Google Maps link as typed, or "lat,lng" turned into a link. Anything else -> ''. */
+  function mapLinkFrom(text) {
+    const v = String(text || '').trim();
+    if (/^https?:\/\/\S+$/i.test(v)) return v;
+    if (/^(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps)\S*$/i.test(v)) return `https://${v}`;
+    const m = v.match(/^(-?\d{1,3}(?:\.\d+)?)\s*[,\s]\s*(-?\d{1,3}(?:\.\d+)?)$/);
+    return m ? `https://www.google.com/maps?q=${m[1]},${m[2]}` : '';
   }
 
   const BLOCKING = Object.freeze(['missingName', 'invalidMobile', 'invalidDate', 'missingVillage']);
@@ -14573,6 +14612,13 @@ function boot() {
       values.mobile = mobileFrom(at(row.cells, 'mobile'));
       values.village = cellText(at(row.cells, 'village'));
       ['city', 'zone', 'address', 'family'].forEach((key) => { values[key] = cellText(at(row.cells, key)); });
+      values.nameGu = cellText(at(row.cells, 'nameGu'));
+      const gText = cellText(at(row.cells, 'gender'));
+      const gCode = matchCode('gender', gText) || ({ male: 'M', boy: 'M', purush: 'M', female: 'F', girl: 'F', woman: 'F', stri: 'F' })[norm(gText)] || null;
+      values.gender = gCode || '';
+      if (gText && !gCode) warnings.push('unknownGender');
+      values.mapUrl = mapLinkFrom(cellText(at(row.cells, 'mapUrl')));
+      if (cellText(at(row.cells, 'mapUrl')) && !values.mapUrl) warnings.push('invalidMap');
       if (!values.name) issues.push('missingName');
       if (!Domain.isValidMobile(values.mobile)) issues.push('invalidMobile');
       if (!values.village) issues.push('missingVillage');
@@ -14621,6 +14667,8 @@ function boot() {
       unknownOccupation: warn('unknownOccupation'),
       karyakartaNotFound: warn('karyakartaNotFound'),
       introducerNotFound: warn('introducerNotFound'),
+      unknownGender: warn('unknownGender'),
+      invalidMap: warn('invalidMap'),
       withProblems: validated.filter((r) => r.issues.length).length,
       valid: validated.filter((r) => !r.issues.length).length,
     };
@@ -14630,7 +14678,7 @@ function boot() {
      Planning and applying the import (pure except applyImport)
      ====================================================================== */
 
-  const TEXT_FIELDS = ['name', 'city', 'zone', 'village', 'address'];
+  const TEXT_FIELDS = ['name', 'nameGu', 'gender', 'mapUrl', 'city', 'zone', 'village', 'address'];
 
   /**
    * What would change on an existing bhakt. mode: 'update' (overwrite with non-empty file values) or
@@ -14654,10 +14702,14 @@ function boot() {
       take('dob', values.dob);
       if (patch.dob && patch.dob !== before) patch.age = '';
     }
-    if (mapped.karyakarta) take('karyakartaId', values.karyakartaId);
-    if (mapped.introducedBy && !existing.introducedById && !existing.introducedByName) {
-      if (values.introducedById) patch.introducedById = values.introducedById;
-      else if (values.introducedByName) patch.introducedByName = values.introducedByName;
+    if (mapped.karyakarta) {
+      take('karyakartaId', values.karyakartaId);
+      if (patch.karyakartaId && (!existing.followupKaryakartaId || existing.followupKaryakartaId === existing.karyakartaId)) patch.followupKaryakartaId = patch.karyakartaId;
+    }
+    if (mapped.introducedBy) {
+      if (values.introducedById) take('introducedById', values.introducedById);
+      else if (values.introducedByName && !existing.introducedById) take('introducedByName', values.introducedByName);
+      if (patch.introducedById && existing.introducedByName) patch.introducedByName = '';
     }
     return patch;
   }
@@ -14694,8 +14746,8 @@ function boot() {
 
   const fullRecord = (values, code, today) => ({
     code,
-    name: values.name, nameGu: '', mobile: values.mobile, altMobile: '',
-    dob: values.dob || '', age: '', gender: '', photo: '',
+    name: values.name, nameGu: values.nameGu || '', mobile: values.mobile, altMobile: '',
+    dob: values.dob || '', age: '', gender: values.gender || '', photo: '', mapUrl: values.mapUrl || '',
     village: values.village, city: values.city || '', zone: values.zone || '', address: values.address || '',
     familyName: values.family || '',
     qualification: values.qualification || '', occupation: values.occupation || '',
@@ -14761,22 +14813,22 @@ function boot() {
         name: t('xl.tpl.sheet'),
         rows: [
           TEMPLATE_HEADERS.slice(),
-          ['રમેશભાઈ પટેલ', '9876543210', 'કડી', 'ઝોન-1', 'કડી', 'Graduate', 'Farmer', '12, શાંતિ સોસાયટી', '', '', 'પટેલ પરિવાર', '15/08/1985'],
-          ['Hiral Shah', '9123456780', 'Ahmedabad', 'Zone-2', 'Ahmedabad', 'Postgraduate', 'Private Job', '45 Green Park', '', '', 'Shah Family', '1992-03-21'],
-          ['Jayesh Desai', '9988776655', '', '', 'Mehsana', 'Higher Secondary', 'Business', '', '', '', '', ''],
+          ['રમેશભાઈ પટેલ', '9876543210', 'કડી', 'ઝોન-1', 'કડી', 'Graduate', 'Farmer', '12, શાંતિ સોસાયટી', '', '', 'પટેલ પરિવાર', '15/08/1985', 'Male', 'રમેશભાઈ પટેલ', 'https://maps.google.com/?q=23.2,72.3'],
+          ['Hiral Shah', '9123456780', 'Ahmedabad', 'Zone-2', 'Ahmedabad', 'Postgraduate', 'Private Job', '45 Green Park', '', '', 'Shah Family', '1992-03-21', 'Female', 'હિરલ શાહ', ''],
+          ['Jayesh Desai', '9988776655', '', '', 'Mehsana', 'Higher Secondary', 'Business', '', '', '', '', '', '', '', ''],
         ],
       },
-      { name: t('xl.tpl.help'), rows: [[t('xl.tpl.help')]].concat([1, 2, 3, 4, 5, 6].map((n) => [t(`xl.tpl.line${n}`)])) },
+      { name: t('xl.tpl.help'), rows: [[t('xl.tpl.help')]].concat([1, 2, 3, 4, 5, 6, 7].map((n) => [t(`xl.tpl.line${n}`)])) },
     ];
   }
 
   const karyakartaName = (data) => { const map = new Map(data.karyakartas.map((k) => [k.id, k.name])); return (id) => map.get(id) || ''; };
 
-  /** Bhakt list. The first 13 columns are the same as the import template, so an export can be imported again. */
+  /** Bhakt list. The first 15 columns are the same as the import template, so an export can be imported again. */
   function exportBhakts(data, now) {
     const nameOf = karyakartaName(data);
     const index = AttendanceStats.createIndex(data, now.date);
-    const header = TEMPLATE_HEADERS.concat([t('xl.col.id'), t('xl.col.nameGu'), t('xl.col.altMobile'), t('xl.col.gender'), t('xl.col.category'),
+    const header = TEMPLATE_HEADERS.concat([t('xl.col.id'), t('xl.col.altMobile'), t('xl.col.category'),
       t('xl.col.group'), t('xl.col.joinedOn'), t('xl.col.status'), t('xl.col.attendance')]);
     const rows = data.bhakts.slice().sort((a, b) => String(a.code || '').localeCompare(String(b.code || ''), 'en', { numeric: true })).map((b) => {
       const s = index.summaryFor(b);
@@ -14784,7 +14836,8 @@ function boot() {
         b.name, b.mobile, b.city || '', b.zone || '', b.village || '',
         b.qualification ? Domain.label('qualification', b.qualification) : '', b.occupation ? Domain.label('occupation', b.occupation) : '',
         b.address || '', nameOf(b.karyakartaId), nameOf(b.introducedById) || b.introducedByName || '', b.familyName || '', b.dob || '',
-        b.code || '', b.nameGu || '', b.altMobile || '', b.gender ? Domain.label('gender', b.gender) : '', b.category ? Domain.label('category', b.category) : '',
+        b.gender ? Domain.label('gender', b.gender) : '', b.nameGu || '', b.mapUrl || '',
+        b.code || '', b.altMobile || '', b.category ? Domain.label('category', b.category) : '',
         b.sabhaGroup ? Domain.label('sgroup', b.sabhaGroup) : '', b.joinedOn || '', b.status || 'active', s.percent === null ? '' : s.percent,
       ];
     });
@@ -27162,7 +27215,7 @@ function boot() {
           'Profile: click a bhakt\'s name. Tabs show details, attendance history with a colour calendar (green present, red absent, yellow late, blue excused, grey no sabha), follow-ups, family and more. Call, WhatsApp, Edit and Print buttons are at the top.',
           'Edit or delete from the directory row or the profile. Deleting asks for confirmation and also removes the bhakt from families and events.',
         ],
-        tips: ['On a phone the table becomes cards. Tap the number to call.', 'Attendance % is worked out from the sabhas held after the bhakt joined.', 'Every row with a mobile number has Call and WhatsApp buttons. Call opens your phone dialer; WhatsApp opens a chat with that bhakt.', 'In the bhakt form, "Location (Google Maps link)" can be pasted, or press "Use my current location" while standing at the house. A Map button then appears in the directory and on the profile; without a saved link it searches the address, village and city.', 'Photo: choose a picture or take one with the camera. It is made small (about 6 KB) and saved with the bhakt, so it syncs like other data. If device storage is almost full, new photos are refused until you free space.'],
+        tips: ['On a phone the table becomes cards. Tap the number to call.', 'Attendance % is worked out from the sabhas held after the bhakt joined.', 'Every row with a mobile number has Call and WhatsApp buttons. Call opens your phone dialer; WhatsApp opens a chat with that bhakt.', 'In the bhakt form, "Location (Google Maps link)" can be pasted, or press "Use my current location" while standing at the house. A Map button then appears in the directory and on the profile; without a saved link it searches the address, village and city.', 'Photo: choose a picture or take one with the camera. It is made small (about 6 KB) and saved with the bhakt, so it syncs like other data. If device storage is almost full, new photos are refused until you free space.', 'Each bhakt card now starts with the profile photo, so you can recognise people at a glance.'],
       },
       gu: {
         title: 'ભક્ત ડિરેક્ટરી, નોંધણી અને પ્રોફાઇલ',
@@ -27174,7 +27227,7 @@ function boot() {
           'પ્રોફાઇલ: ભક્તના નામ પર દબાવો. ટેબમાં વિગત, રંગીન કેલેન્ડર સાથે હાજરીનો ઇતિહાસ (લીલો હાજર, લાલ ગેરહાજર, પીળો મોડા, વાદળી રજા, રાખોડી સભા નહીં), ફોલો-અપ, પરિવાર વગેરે દેખાય છે. ઉપર કૉલ, WhatsApp, સુધારો અને છાપો બટન છે.',
           'ડિરેક્ટરીની હરોળ કે પ્રોફાઇલમાંથી સુધારો કે કાઢો. કાઢતા પહેલાં પુષ્ટિ પૂછાય છે અને ભક્ત પરિવાર અને કાર્યક્રમોમાંથી પણ નીકળી જાય છે.',
         ],
-        tips: ['ફોનમાં ટેબલ કાર્ડ બની જાય છે. કૉલ કરવા નંબર દબાવો.', 'હાજરી % ભક્ત જોડાયા પછી થયેલી સભાઓ પરથી ગણાય છે.', 'મોબાઇલ નંબર હોય તે દરેક હરોળમાં કૉલ અને WhatsApp બટન છે. કૉલ ફોનનું ડાયલર ખોલે; WhatsApp એ ભક્ત સાથે ચેટ ખોલે.', 'ભક્ત ફોર્મમાં "લોકેશન (Google Maps લિંક)" પેસ્ટ કરી શકાય, અથવા ઘરે ઊભા રહી "મારું અત્યારનું લોકેશન વાપરો" દબાવો. પછી ડિરેક્ટરી અને પ્રોફાઇલમાં નકશા બટન આવે; લિંક ન હોય તો સરનામું, ગામ અને શહેર શોધે.', 'ફોટો: ચિત્ર પસંદ કરો અથવા કૅમેરાથી પાડો. તે નાનો (લગભગ 6 KB) કરીને ભક્ત સાથે સચવાય છે, એટલે બીજા ડેટાની જેમ સિંક થાય. ડિવાઇસની જગ્યા લગભગ ભરાઈ જાય તો જગ્યા કરો ત્યાં સુધી નવા ફોટા નહીં લેવાય.'],
+        tips: ['ફોનમાં ટેબલ કાર્ડ બની જાય છે. કૉલ કરવા નંબર દબાવો.', 'હાજરી % ભક્ત જોડાયા પછી થયેલી સભાઓ પરથી ગણાય છે.', 'મોબાઇલ નંબર હોય તે દરેક હરોળમાં કૉલ અને WhatsApp બટન છે. કૉલ ફોનનું ડાયલર ખોલે; WhatsApp એ ભક્ત સાથે ચેટ ખોલે.', 'ભક્ત ફોર્મમાં "લોકેશન (Google Maps લિંક)" પેસ્ટ કરી શકાય, અથવા ઘરે ઊભા રહી "મારું અત્યારનું લોકેશન વાપરો" દબાવો. પછી ડિરેક્ટરી અને પ્રોફાઇલમાં નકશા બટન આવે; લિંક ન હોય તો સરનામું, ગામ અને શહેર શોધે.', 'ફોટો: ચિત્ર પસંદ કરો અથવા કૅમેરાથી પાડો. તે નાનો (લગભગ 6 KB) કરીને ભક્ત સાથે સચવાય છે, એટલે બીજા ડેટાની જેમ સિંક થાય. ડિવાઇસની જગ્યા લગભગ ભરાઈ જાય તો જગ્યા કરો ત્યાં સુધી નવા ફોટા નહીં લેવાય.', 'દરેક ભક્તના કાર્ડમાં હવે સૌથી ઉપર પ્રોફાઇલ ફોટો દેખાય છે, એટલે ઝટ ઓળખાય.'],
       },
     },
     {
@@ -27419,7 +27472,7 @@ function boot() {
           'Export: choose Bhakts, Attendance, Karyakartas or a Report and download as Excel (.xlsx) or CSV.',
           'Masters tab (admin): import Karyakartas, Families, Events, Other Seva names, Mithai Items, Mithai Team and Visitors. Choose the master, download its template (or one template with all masters), fill it, upload it, check the preview and press Import.',
         ],
-        tips: ['Suggested order: Karyakartas → Bhakts → Families → Events → Other Seva → Mithai Items → Mithai Team → Visitors. Existing records are never duplicated; wrong rows are shown with the reason and are not imported.', 'Import into Sample data first to practise.', 'If Excel files do not open on your device, use CSV. It works everywhere.', 'Bhakt Directory has an "Import from Excel" button (admin) that opens this Import tab directly.'],
+        tips: ['Suggested order: Karyakartas → Bhakts → Families → Events → Other Seva → Mithai Items → Mithai Team → Visitors. Existing records are never duplicated; wrong rows are shown with the reason and are not imported.', 'Import into Sample data first to practise.', 'If Excel files do not open on your device, use CSV. It works everywhere.', 'Bhakt Directory has an "Import from Excel" button (admin) that opens this Import tab directly.', 'The Excel file now also has Gender, Gujarati Name and Location (Google Map link) columns, so you can fill everything in Excel and import it. Karyakarta and Introduced By are matched by name, ID or mobile (small differences like bhai/ben are tolerated) and assigned automatically. When you choose "update existing", the file values replace the app values.'],
       },
       gu: {
         title: 'Excel ઇમ્પોર્ટ / એક્સપોર્ટ',
@@ -27430,7 +27483,7 @@ function boot() {
           'એક્સપોર્ટ: ભક્તો, હાજરી, કાર્યકર્તા કે રિપોર્ટ પસંદ કરી Excel (.xlsx) કે CSV માં ડાઉનલોડ કરો.',
           'માસ્ટર ડેટા ટૅબ (એડમિન): કાર્યકર્તા, પરિવાર, કાર્યક્રમ, અન્ય સેવાના નામ, મીઠાઈ આઇટમ, મીઠાઈ ટીમ અને મુલાકાતી ઇમ્પોર્ટ કરો. માસ્ટર પસંદ કરો, તેનું ટેમ્પલેટ (કે બધા માસ્ટરનું એક ટેમ્પલેટ) ડાઉનલોડ કરી ભરો, અપલોડ કરો, પૂર્વદર્શન તપાસો અને ઇમ્પોર્ટ દબાવો.',
         ],
-        tips: ['ભલામણ ક્રમ: કાર્યકર્તા → ભક્તો → પરિવાર → કાર્યક્રમ → અન્ય સેવા → મીઠાઈ આઇટમ → મીઠાઈ ટીમ → મુલાકાતી. પહેલેથી હોય તેવી નોંધ બેવડાતી નથી; ખોટી હરોળ કારણ સાથે બતાવાય છે અને ઇમ્પોર્ટ થતી નથી.', 'પ્રેક્ટિસ માટે પહેલાં નમૂનાના ડેટામાં ઇમ્પોર્ટ કરો.', 'તમારા ડિવાઇસમાં Excel ફાઇલ ન ખુલે તો CSV વાપરો. તે બધે ચાલે.', 'ભક્ત ડિરેક્ટરીમાં "Excel થી ઇમ્પોર્ટ" બટન (એડમિન) છે, જે સીધું આ ઇમ્પોર્ટ ટૅબ ખોલે છે.'],
+        tips: ['ભલામણ ક્રમ: કાર્યકર્તા → ભક્તો → પરિવાર → કાર્યક્રમ → અન્ય સેવા → મીઠાઈ આઇટમ → મીઠાઈ ટીમ → મુલાકાતી. પહેલેથી હોય તેવી નોંધ બેવડાતી નથી; ખોટી હરોળ કારણ સાથે બતાવાય છે અને ઇમ્પોર્ટ થતી નથી.', 'પ્રેક્ટિસ માટે પહેલાં નમૂનાના ડેટામાં ઇમ્પોર્ટ કરો.', 'તમારા ડિવાઇસમાં Excel ફાઇલ ન ખુલે તો CSV વાપરો. તે બધે ચાલે.', 'ભક્ત ડિરેક્ટરીમાં "Excel થી ઇમ્પોર્ટ" બટન (એડમિન) છે, જે સીધું આ ઇમ્પોર્ટ ટૅબ ખોલે છે.', 'એક્સેલ ફાઇલમાં હવે જાતિ, ગુજરાતી નામ અને લોકેશન (Google Map લિંક) કૉલમ પણ છે, એટલે બધું એક્સેલમાં ભરીને ઇમ્પોર્ટ કરી શકાય. કાર્યકર્તા અને પરિચય કરાવનાર નામ, ID કે મોબાઇલથી મળી જાય છે (ભાઈ/બેન જેવો નાનો ફરક ચાલે) અને આપમેળે સોંપાઈ જાય છે. "હાજર ભક્તો અપડેટ કરો" પસંદ કરો ત્યારે ફાઇલની કિંમત એપની કિંમતની જગ્યાએ આવે છે.'],
       },
     },
     {
@@ -28901,7 +28954,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.38.0';
+  const APP_VERSION = '0.39.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
