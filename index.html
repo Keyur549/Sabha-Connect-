@@ -19300,7 +19300,7 @@ function boot() {
   const norm = (v) => String(v === undefined || v === null ? '' : v).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
   const HEADERS = Object.freeze([
-    'Family Name', 'Relation', 'Register Number (if already registered)', 'English Name', 'Gujarati Name', 'Gender', 'Date of Birth',
+    'Family Name', 'Family Number (optional)', 'Relation', 'Register Number (if already registered)', 'English Name', 'Gujarati Name', 'Gender', 'Date of Birth',
     'Mobile Number', 'City', 'Zone', 'Village', 'Address', 'Location (Google Map Link)', 'Qualification', 'Occupation',
     'Assigned Karyakarta', 'Introduced By',
   ]);
@@ -19309,6 +19309,7 @@ function boot() {
   const FIELDS = Object.freeze([
     { key: 'nameGu', exact: ['gujaratiname', 'namegu', 'nameingujarati', 'ગુજરાતીનામ'] },
     { key: 'code', exact: ['registernumber', 'registerno', 'regno', 'bhaktid', 'id', 'code', 'registernumberifalreadyregistered'], contains: ['registernumber', 'bhaktid'] },
+    { key: 'familyNo', exact: ['familynumber', 'familyno', 'familycode', 'familyid', 'parivarno', 'familynumberoptional'], contains: ['familynumber', 'familycode'] },
     { key: 'family', exact: ['familyname', 'family', 'parivar', 'પરિવાર', 'પરિવારનુંનામ'], contains: ['familyname'] },
     { key: 'relation', exact: ['relation', 'relationship', 'sambandh', 'સંબંધ'] },
     { key: 'name', exact: ['englishname', 'name', 'fullname', 'naam', 'નામ'], contains: ['englishname'] },
@@ -19367,10 +19368,10 @@ function boot() {
       'fi.nothing': 'Nothing to import from this file.',
       'fi.sheet': 'Families', 'fi.sheet.help': 'Instructions', 'fi.sheet.result': 'Result',
       'fi.help1': 'One row per person. Put the head of the family first and write "Head" in Relation; the others can be Spouse, Son, Daughter, Father, Mother, Brother, Sister, Grandfather, Grandmother, Grandchild, Member or Other.',
-      'fi.help2': 'Write the same Family Name on every row of the family. Address, village, city, zone, karyakarta and introduced-by can be written once on the head row; the other rows take them from the head.',
+      'fi.help2': 'A new family starts at every "Head" row, so two different families can have the same surname (like two Patel families above). Write the Family Name on the head row; the other rows of that family can leave it empty. Address, village, city, zone, karyakarta and introduced-by can be written once on the head row; the other rows take them from the head.',
       'fi.help3': 'If a person is already a registered bhakt, write the Register Number (like BH-0012) or the same mobile number: the person is linked, never registered again.',
       'fi.help4': 'A person with a mobile number is registered as a bhakt. A small child or someone without their own mobile number can be left without a mobile: he stays only as a family member.',
-      'fi.help5': 'A family name that already exists gets only the missing members. A person who already belongs to another family is skipped.',
+      'fi.help5': 'If the head (or any member) is already in a family in the app, the others are added to that family and only the missing members are added. You can also write the Family Number of an existing family (like FM-0003) to add members to it. A person who already belongs to another family is skipped.',
       'fi.help6': 'Gender: Male / Female. Date of birth: 15/08/1985 or 1985-08-15. Location: Google Maps link.',
       'fi.status.new': 'New', 'fi.status.existing': 'Existing family',
       'fi.log': 'Families imported: {file}',
@@ -19402,10 +19403,10 @@ function boot() {
       'fi.nothing': 'આ ફાઇલમાંથી ઇમ્પોર્ટ કરવા જેવું કંઈ નથી.',
       'fi.sheet': 'પરિવાર', 'fi.sheet.help': 'સૂચનાઓ', 'fi.sheet.result': 'પરિણામ',
       'fi.help1': 'દરેક વ્યક્તિની એક લાઇન. પરિવારના મુખ્ય સભ્યને પહેલા મૂકો અને Relation માં "Head" લખો; બીજા Spouse, Son, Daughter, Father, Mother, Brother, Sister, Grandfather, Grandmother, Grandchild, Member કે Other હોઈ શકે.',
-      'fi.help2': 'પરિવારની દરેક લાઇનમાં Family Name સરખું લખો. સરનામું, ગામ, શહેર, ઝોન, કાર્યકર્તા અને પરિચય કરાવનાર મુખ્ય સભ્યની લાઇનમાં એકવાર લખો; બીજી લાઇનો તે મુખ્ય સભ્યમાંથી લઈ લેશે.',
+      'fi.help2': 'દરેક "Head" લાઇનથી નવો પરિવાર શરૂ થાય છે, એટલે એક જ અટકવાળા બે અલગ પરિવાર (ઉપર બે પટેલ પરિવાર જેવા) હોઈ શકે. Family Name મુખ્ય સભ્યની લાઇનમાં લખો; તે પરિવારની બીજી લાઇનમાં ખાલી રાખી શકાય. સરનામું, ગામ, શહેર, ઝોન, કાર્યકર્તા અને પરિચય કરાવનાર મુખ્ય સભ્યની લાઇનમાં એકવાર લખો; બીજી લાઇનો તે મુખ્ય સભ્યમાંથી લઈ લેશે.',
       'fi.help3': 'જો વ્યક્તિ પહેલેથી નોંધાયેલ ભક્ત હોય તો Register Number (જેમ કે BH-0012) અથવા એ જ મોબાઇલ નંબર લખો: વ્યક્તિ જોડાઈ જશે, ફરી નોંધાશે નહીં.',
       'fi.help4': 'મોબાઇલ નંબર હોય તો વ્યક્તિ ભક્ત તરીકે નોંધાશે. નાનું બાળક કે જેનો પોતાનો મોબાઇલ નથી તેને મોબાઇલ વગર રાખી શકાય: તે ફક્ત પરિવારના સભ્ય તરીકે રહેશે.',
-      'fi.help5': 'જે પરિવારનું નામ પહેલેથી છે તેમાં ફક્ત ખૂટતા સભ્યો ઉમેરાશે. જે વ્યક્તિ બીજા પરિવારમાં છે તેને છોડી દેવાશે.',
+      'fi.help5': 'જો મુખ્ય સભ્ય (કે કોઈ સભ્ય) એપમાં પહેલેથી કોઈ પરિવારમાં હોય, તો બીજા તે જ પરિવારમાં ઉમેરાશે અને ફક્ત ખૂટતા સભ્યો ઉમેરાશે. હાલના પરિવારનો Family Number (જેમ કે FM-0003) લખીને પણ તેમાં સભ્યો ઉમેરી શકાય. જે વ્યક્તિ બીજા પરિવારમાં છે તેને છોડી દેવાશે.',
       'fi.help6': 'જાતિ: Male / Female. જન્મ તારીખ: 15/08/1985 કે 1985-08-15. લોકેશન: Google Maps લિંક.',
       'fi.status.new': 'નવો', 'fi.status.existing': 'પરિવાર પહેલેથી છે',
       'fi.log': 'પરિવાર ઇમ્પોર્ટ: {file}',
@@ -19483,6 +19484,8 @@ function boot() {
       const notes = [];
       const family = text(c, 'family') || lastFamily;
       if (text(c, 'family')) lastFamily = text(c, 'family');
+      const familyRaw = text(c, 'family');
+      const familyNo = text(c, 'familyNo');
       const gText = text(c, 'gender');
       const gender = gText ? (ExcelIO.matchCode('gender', gText) || ({ male: 'M', boy: 'M', female: 'F', girl: 'F', woman: 'F' })[norm(gText)] || '') : '';
       if (gText && !gender) notes.push({ key: 'unknownGender' });
@@ -19492,7 +19495,7 @@ function boot() {
       const qual = ExcelIO.matchCode('qualification', at(c, 'qualification'));
       const occ = ExcelIO.matchCode('occupation', at(c, 'occupation'));
       return {
-        rowNo: row.rowNo, family, relation: rel, name: text(c, 'name'), nameGu: text(c, 'nameGu'), codeText: text(c, 'code'),
+        rowNo: row.rowNo, family, familyRaw, familyNo, relation: rel, name: text(c, 'name'), nameGu: text(c, 'nameGu'), codeText: text(c, 'code'),
         gender, dob: dob || '', mobile: ExcelIO.mobileFrom(at(c, 'mobile')),
         city: text(c, 'city'), zone: text(c, 'zone'), village: text(c, 'village'), address: text(c, 'address'),
         mapText: text(c, 'mapUrl'), mapUrl: ExcelIO.mapLinkFrom(text(c, 'mapUrl')),
@@ -19501,14 +19504,28 @@ function boot() {
       };
     });
 
-    // 2. group by family (file order)
+    // 2. group into families. A family is a block of rows: a new block starts at the next "Head" row,
+    //    or when a different Family Number / Family Name is written. The same Family Number always means the same family.
     const groups = [];
-    const byKey = new Map();
+    const byNo = new Map();
+    let cur = null;
+    const newGroup = (p, noKey) => { const g = { name: p.family, key: noKey || '', familyNo: p.familyNo, people: [] }; groups.push(g); return g; };
     people.forEach((p) => {
-      const key = norm(p.family);
-      if (!key) { p.outcome = 'failed'; p.notes.push({ key: 'noFamily' }); return; }
-      if (!byKey.has(key)) { const g = { name: p.family, key, people: [] }; byKey.set(key, g); groups.push(g); }
-      byKey.get(key).people.push(p);
+      const noKey = norm(p.familyNo);
+      if (noKey) {
+        if (!byNo.has(noKey)) byNo.set(noKey, newGroup(p, noKey));
+        cur = byNo.get(noKey);
+      } else {
+        const rawKey = norm(p.familyRaw);
+        const curHasHead = cur && cur.people.some((q) => q.relation === 'head');
+        if (!cur || (p.relation === 'head' && curHasHead) || (rawKey && rawKey !== norm(cur.name))) {
+          if (!cur && !p.family) { p.outcome = 'failed'; p.notes.push({ key: 'noFamily' }); return; }
+          cur = newGroup(p, '');
+        }
+      }
+      if (!cur.name) cur.name = p.family;
+      p.family = cur.name || p.family;
+      cur.people.push(p);
     });
 
     const bhakts = ctx.bhakts;
@@ -19520,14 +19537,29 @@ function boot() {
     const claimedMobiles = new Map();
 
     groups.forEach((g) => {
-      const existing = ctx.families.find((f) => norm(f.name) === g.key) || null;
-      g.existing = existing;
       // head: first "Head" row, else first row
       let head = g.people.find((p) => p.relation === 'head') || g.people[0];
-      g.people.forEach((p) => { p.relation = p === head ? 'head' : (p.relation === 'head' || !p.relation ? 'member' : p.relation); });
+      const explicitHead = g.people.some((p) => p.relation === 'head');
       // inherit from head
       ['city', 'zone', 'village', 'address', 'mapUrl', 'mapText', 'karyakartaText', 'introText'].forEach((k) => {
         g.people.forEach((p) => { if (!p[k]) p[k] = head[k]; });
+      });
+      // an existing family: by its Family Number (code), else the family a matched person already belongs to
+      let existing = g.familyNo ? ctx.families.find((f) => norm(f.code) === norm(g.familyNo)) || null : null;
+      if (!existing) {
+        const ordered = [head].concat(g.people.filter((p) => p !== head));
+        for (let n = 0; n < ordered.length && !existing; n += 1) {
+          const q = ordered[n];
+          const m = (q.codeText ? codeMatch(bhakts, q.codeText) : null)
+            || (Domain.isValidMobile(q.mobile) && mobileOwner.get(q.mobile) && sameName(mobileOwner.get(q.mobile).name, q.name) ? mobileOwner.get(q.mobile) : null)
+            || (q.dob ? bhakts.find((b) => b.dob === q.dob && sameName(b.name, q.name)) : null);
+          if (m) existing = familyOfBhakt(m);
+        }
+      }
+      g.existing = existing;
+      g.people.forEach((p) => {
+        if (existing && !explicitHead) p.relation = p.relation || 'member';
+        else p.relation = p === head ? 'head' : (p.relation === 'head' || !p.relation ? 'member' : p.relation);
       });
       const kk = ExcelIO.findKaryakarta(ctx.karyakartas, head.karyakartaText);
       g.karyakartaId = kk ? kk.id : (existing ? existing.karyakartaId || '' : '');
@@ -19674,11 +19706,13 @@ function boot() {
         name: t('fi.sheet'),
         rows: [
           HEADERS.slice(),
-          ['Patel Family', 'Head', '', 'Ramesh Patel', 'રમેશભાઈ પટેલ', 'Male', '15/08/1985', '9876543210', 'Kadi', 'Zone-1', 'Kadi', '12, Shanti Society', 'https://maps.google.com/?q=23.2,72.3', 'Graduate', 'Farmer', '', ''],
-          ['Patel Family', 'Spouse', '', 'Hansa Patel', 'હંસાબેન પટેલ', 'Female', '1988-02-10', '9876543211', '', '', '', '', '', 'Graduate', 'Housewife', '', ''],
-          ['Patel Family', 'Son', '', 'Jay Patel', 'જય પટેલ', 'Male', '2010-05-05', '', '', '', '', '', '', '', '', '', ''],
-          ['Shah Family', 'Head', 'BH-0007', 'Hiral Shah', 'હિરલ શાહ', 'Female', '', '', 'Ahmedabad', 'Zone-2', 'Ahmedabad', '45 Green Park', '', '', '', '', ''],
-          ['Shah Family', 'Father', '', 'Mahesh Shah', '', 'Male', '1960-01-01', '9123456780', '', '', '', '', '', '', '', '', ''],
+          ['Patel Family', '', 'Head', '', 'Ramesh Patel', 'રમેશભાઈ પટેલ', 'Male', '15/08/1985', '9876543210', 'Kadi', 'Zone-1', 'Kadi', '12, Shanti Society', 'https://maps.google.com/?q=23.2,72.3', 'Graduate', 'Farmer', '', ''],
+          ['Patel Family', '', 'Spouse', '', 'Hansa Patel', 'હંસાબેન પટેલ', 'Female', '1988-02-10', '9876543211', '', '', '', '', '', 'Graduate', 'Housewife', '', ''],
+          ['Patel Family', '', 'Son', '', 'Jay Patel', 'જય પટેલ', 'Male', '2010-05-05', '', '', '', '', '', '', '', '', '', ''],
+          ['Patel Family', '', 'Head', '', 'Suresh Patel', 'સુરેશ પટેલ', 'Male', '1979-03-03', '9822222222', 'Mehsana', 'Zone-3', 'Mehsana', '8, Radhe Society', '', 'Higher Secondary', 'Business', '', ''],
+          ['Patel Family', '', 'Spouse', '', 'Meena Patel', '', 'Female', '', '9833333333', '', '', '', '', '', '', '', '', ''],
+          ['Shah Family', '', 'Head', 'BH-0007', 'Hiral Shah', 'હિરલ શાહ', 'Female', '', '', 'Ahmedabad', 'Zone-2', 'Ahmedabad', '45 Green Park', '', '', '', '', ''],
+          ['Shah Family', '', 'Father', '', 'Mahesh Shah', '', 'Male', '1960-01-01', '9123456780', '', '', '', '', '', '', '', '', ''],
         ],
       },
       { name: t('fi.sheet.help'), rows: [[t('fi.title')]].concat([1, 2, 3, 4, 5, 6].map((n) => [t(`fi.help${n}`)])) },
@@ -27827,7 +27861,7 @@ function boot() {
           'Add members by choosing bhakts who are already registered, and give each a relation (father, mother, son and so on). You can also add a member who is not yet a bhakt.',
           'Open a family to see its members, family attendance and reports. Remove a member any time.',
         ],
-        tips: ['A bhakt can belong to one family only. Deleting a bhakt removes them from the family automatically.', 'Import whole families from Excel: on the Families page press "Import families", download the template and fill one row per person (head first, then members, same Family Name on every row). People who are already registered bhakts are linked automatically with their Register Number (by Register Number, or same mobile and name), so nobody is registered twice. New people with a mobile number become bhakts with a new Register Number; a small child without a mobile stays as a family member only. After the import you can download a result file with all Register Numbers. Importing the same file again adds nothing twice.'],
+        tips: ['A bhakt can belong to one family only. Deleting a bhakt removes them from the family automatically.', 'Import whole families from Excel: on the Families page press "Import families", download the template and fill one row per person (head first, then the members; every \"Head\" row starts a new family, so two families with the same surname stay separate). People who are already registered bhakts are linked automatically with their Register Number (by Register Number, or same mobile and name), so nobody is registered twice. New people with a mobile number become bhakts with a new Register Number; a small child without a mobile stays as a family member only. After the import you can download a result file with all Register Numbers. Importing the same file again adds nothing twice.'],
       },
       gu: {
         title: 'પરિવાર વ્યવસ્થાપન',
@@ -27837,7 +27871,7 @@ function boot() {
           'નોંધાયેલા ભક્તોમાંથી સભ્ય ઉમેરો અને દરેકને સંબંધ (પિતા, માતા, પુત્ર વગેરે) આપો. હજુ ભક્ત ન હોય તેવા સભ્યને પણ ઉમેરી શકાય.',
           'પરિવાર ખોલો તો સભ્યો, પરિવારની હાજરી અને રિપોર્ટ દેખાય. સભ્ય ગમે ત્યારે કાઢી શકાય.',
         ],
-        tips: ['એક ભક્ત એક જ પરિવારમાં હોય. ભક્ત કાઢશો તો તે પરિવારમાંથી આપમેળે નીકળી જશે.', 'એક્સેલથી આખા પરિવાર ઇમ્પોર્ટ: પરિવાર પેજ પર "પરિવાર ઇમ્પોર્ટ" દબાવો, ટેમ્પલેટ ડાઉનલોડ કરી દરેક વ્યક્તિની એક લાઇન ભરો (પહેલા મુખ્ય સભ્ય, પછી બીજા; દરેક લાઇનમાં Family Name સરખું). જે લોકો પહેલેથી ભક્ત તરીકે નોંધાયેલા છે તેઓ નોંધણી નંબર (કે એ જ મોબાઇલ અને નામ) થી આપમેળે જોડાઈ જાય છે, એટલે કોઈ બે વાર નોંધાતું નથી. મોબાઇલ વાળા નવા લોકો નવા નોંધણી નંબર સાથે ભક્ત બને છે; મોબાઇલ વગરનું નાનું બાળક ફક્ત પરિવારના સભ્ય તરીકે રહે છે. ઇમ્પોર્ટ પછી બધા નોંધણી નંબર સાથેની પરિણામ ફાઇલ ડાઉનલોડ કરી શકાય. એ જ ફાઇલ ફરી ઇમ્પોર્ટ કરો તો કંઈ બે વાર ઉમેરાતું નથી.'],
+        tips: ['એક ભક્ત એક જ પરિવારમાં હોય. ભક્ત કાઢશો તો તે પરિવારમાંથી આપમેળે નીકળી જશે.', 'એક્સેલથી આખા પરિવાર ઇમ્પોર્ટ: પરિવાર પેજ પર "પરિવાર ઇમ્પોર્ટ" દબાવો, ટેમ્પલેટ ડાઉનલોડ કરી દરેક વ્યક્તિની એક લાઇન ભરો (પહેલા મુખ્ય સભ્ય, પછી બીજા; દરેક \"Head\" લાઇનથી નવો પરિવાર શરૂ થાય, એટલે એક જ અટકવાળા બે પરિવાર અલગ રહે). જે લોકો પહેલેથી ભક્ત તરીકે નોંધાયેલા છે તેઓ નોંધણી નંબર (કે એ જ મોબાઇલ અને નામ) થી આપમેળે જોડાઈ જાય છે, એટલે કોઈ બે વાર નોંધાતું નથી. મોબાઇલ વાળા નવા લોકો નવા નોંધણી નંબર સાથે ભક્ત બને છે; મોબાઇલ વગરનું નાનું બાળક ફક્ત પરિવારના સભ્ય તરીકે રહે છે. ઇમ્પોર્ટ પછી બધા નોંધણી નંબર સાથેની પરિણામ ફાઇલ ડાઉનલોડ કરી શકાય. એ જ ફાઇલ ફરી ઇમ્પોર્ટ કરો તો કંઈ બે વાર ઉમેરાતું નથી.'],
       },
     },
     {
@@ -29495,7 +29529,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.40.1';
+  const APP_VERSION = '0.40.2';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
