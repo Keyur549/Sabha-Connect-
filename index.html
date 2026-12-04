@@ -13923,6 +13923,7 @@ function boot() {
       'xl.desc': 'Import bhakts and master data (karyakartas, families, events, mithai and more) from Excel or CSV, and export bhakts, attendance, karyakartas and reports.',
       'xl.tab.import': 'Import',
       'xl.tab.export': 'Export',
+      'xl.tab.master': 'Master file',
       'xl.intoMode': 'Importing into: {mode}',
       'xl.mode.real': 'My data',
       'xl.mode.sample': 'Sample data',
@@ -14141,6 +14142,7 @@ function boot() {
       'xl.desc': 'એક્સેલ કે CSV માંથી ભક્તો ઇમ્પોર્ટ કરો અને ભક્તો, હાજરી, કાર્યકર્તાઓ તથા રિપોર્ટ એક્સપોર્ટ કરો.',
       'xl.tab.import': 'ઇમ્પોર્ટ',
       'xl.tab.export': 'એક્સપોર્ટ',
+      'xl.tab.master': 'માસ્ટર ફાઇલ',
       'xl.intoMode': 'ઇમ્પોર્ટ થશે: {mode}',
       'xl.mode.real': 'મારો ડેટા',
       'xl.mode.sample': 'નમૂનાનો ડેટા',
@@ -15032,13 +15034,15 @@ function boot() {
   function render(container) {
     if (!ui.wiz) ui.wiz = freshWizard();
     const params = Navigation.params();
-    if (params.tab === 'import' || params.tab === 'export' || params.tab === 'masters') ui.tab = params.tab;
+    if (['import', 'export', 'masters', 'master'].includes(params.tab)) ui.tab = params.tab;
     const mastersOk = Boolean(SabhaConnect.MasterImport) && !(SabhaConnect.Access && SabhaConnect.Access.isLimited && SabhaConnect.Access.isLimited());
+    const masterFileOk = Boolean(SabhaConnect.FamilyImport) && !(SabhaConnect.Access && SabhaConnect.Access.isLimited && SabhaConnect.Access.isLimited());
     if (ui.tab === 'masters' && !mastersOk) ui.tab = 'import';
+    if (ui.tab === 'master' && !masterFileOk) ui.tab = 'import';
     let mastersCleanup = null;
 
-    const tabs = el('div', { class: 'seg xl-tabs', role: 'tablist' }, ['import', 'export'].concat(mastersOk ? ['masters'] : []).map((tab) =>
-      el('button', { class: 'seg__btn', type: 'button', role: 'tab', dataset: { tab } }, [icon({ import: 'file-up', export: 'file-down', masters: 'database' }[tab]), tab === 'masters' ? t('mi.tab') : t(`xl.tab.${tab}`)])));
+    const tabs = el('div', { class: 'seg xl-tabs', role: 'tablist' }, ['import', 'export'].concat(masterFileOk ? ['master'] : []).concat(mastersOk ? ['masters'] : []).map((tab) =>
+      el('button', { class: 'seg__btn', type: 'button', role: 'tab', dataset: { tab } }, [icon({ import: 'file-up', export: 'file-down', master: 'users-round', masters: 'database' }[tab]), tab === 'masters' ? t('mi.tab') : t(`xl.tab.${tab}`)])));
     const notice = el('div', { class: 'xl-notice-host' });
     const body = el('div', { class: 'xl-body' });
     container.append(el('div', { class: 'bd-toolbar xl-toolbar' }, [tabs]), notice, body);
@@ -15390,6 +15394,7 @@ function boot() {
       tabs.querySelectorAll('[data-tab]').forEach((b) => { b.setAttribute('aria-selected', String(b.dataset.tab === ui.tab)); b.setAttribute('aria-pressed', String(b.dataset.tab === ui.tab)); });
       if (mastersCleanup) { mastersCleanup(); mastersCleanup = null; }
       if (ui.tab === 'masters') { body.replaceChildren(); mastersCleanup = SabhaConnect.MasterImport.render(body); }
+      else if (ui.tab === 'master') body.replaceChildren(SabhaConnect.FamilyImport.panel());
       else if (ui.tab === 'export') body.replaceChildren(exportTab());
       else {
         const w = wiz();
@@ -19369,6 +19374,9 @@ function boot() {
       'fi.help6': 'Gender: Male / Female. Date of birth: 15/08/1985 or 1985-08-15. Location: Google Maps link.',
       'fi.status.new': 'New', 'fi.status.existing': 'Existing family',
       'fi.log': 'Families imported: {file}',
+      'fi.panel.title': 'Master file: families and bhakts together',
+      'fi.panel.text': 'Use this one file to add whole families and their bhakts in a single go. Every person gets one row. People already registered are linked with their Register Number, new people are registered, and nobody is added twice. A person living alone writes his own name as Family Name. To update the details of existing bhakts, or to import many single bhakts, use the Import tab.',
+      'fi.panel.open': 'Choose file and import',
     },
     gu: {
       'fi.button': 'પરિવાર ઇમ્પોર્ટ',
@@ -19401,6 +19409,9 @@ function boot() {
       'fi.help6': 'જાતિ: Male / Female. જન્મ તારીખ: 15/08/1985 કે 1985-08-15. લોકેશન: Google Maps લિંક.',
       'fi.status.new': 'નવો', 'fi.status.existing': 'પરિવાર પહેલેથી છે',
       'fi.log': 'પરિવાર ઇમ્પોર્ટ: {file}',
+      'fi.panel.title': 'માસ્ટર ફાઇલ: પરિવાર અને ભક્તો સાથે',
+      'fi.panel.text': 'આ એક ફાઇલથી આખા પરિવાર અને તેમના ભક્તોને એકસાથે ઉમેરી શકાય. દરેક વ્યક્તિની એક લાઇન. પહેલેથી નોંધાયેલા લોકો નોંધણી નંબરથી જોડાય છે, નવા લોકો નોંધાય છે, અને કોઈ બે વાર ઉમેરાતું નથી. એકલા રહેતા વ્યક્તિ પોતાનું નામ જ Family Name માં લખે. હાલના ભક્તોની વિગત અપડેટ કરવા કે ઘણા એકલા ભક્તો ઇમ્પોર્ટ કરવા Import ટૅબ વાપરો.',
+      'fi.panel.open': 'ફાઇલ પસંદ કરી ઇમ્પોર્ટ',
     },
   });
 
@@ -19769,7 +19780,19 @@ function boot() {
     return modal;
   }
 
-  SabhaConnect.FamilyImport = { HEADERS, mapHeaders, relationOf, plan, apply, templateSheets, resultSheets, open };
+  /** The "Master file" tab on the Excel page. */
+  function panel() {
+    return el('section', { class: 'card st-card fi-panel' }, [
+      el('h3', { class: 'st-card__title' }, [icon('users-round'), ` ${t('fi.panel.title')}`]),
+      el('p', { text: t('fi.panel.text') }),
+      el('div', { class: 'st-actions' }, [
+        el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'fi-open' }, onclick: () => open() }, [icon('file-up'), t('fi.panel.open')]),
+        el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'fi-template-tab' }, onclick: () => ExcelIO.downloadSheets(templateSheets(), 'master-template') }, [icon('download'), t('fi.template')]),
+      ]),
+    ]);
+  }
+
+  SabhaConnect.FamilyImport = { panel, HEADERS, mapHeaders, relationOf, plan, apply, templateSheets, resultSheets, open };
 })(window);
 
 /**
@@ -27986,7 +28009,7 @@ function boot() {
           'Export: choose Bhakts, Attendance, Karyakartas or a Report and download as Excel (.xlsx) or CSV.',
           'Masters tab (admin): import Karyakartas, Families, Events, Other Seva names, Mithai Items, Mithai Team and Visitors. Choose the master, download its template (or one template with all masters), fill it, upload it, check the preview and press Import.',
         ],
-        tips: ['Suggested order: Karyakartas → Bhakts → Families → Events → Other Seva → Mithai Items → Mithai Team → Visitors. Existing records are never duplicated; wrong rows are shown with the reason and are not imported.', 'Import into Sample data first to practise.', 'If Excel files do not open on your device, use CSV. It works everywhere.', 'Bhakt Directory has an "Import from Excel" button (admin) that opens this Import tab directly.', 'The Excel file now also has Gender, Gujarati Name and Location (Google Map link) columns, so you can fill everything in Excel and import it. Karyakarta and Introduced By are matched by name, ID or mobile (small differences like bhai/ben are tolerated) and assigned automatically. When you choose "update existing", the file values replace the app values.'],
+        tips: ['Suggested order: Karyakartas → Bhakts → Families → Events → Other Seva → Mithai Items → Mithai Team → Visitors. Existing records are never duplicated; wrong rows are shown with the reason and are not imported.', 'Import into Sample data first to practise.', 'If Excel files do not open on your device, use CSV. It works everywhere.', 'Bhakt Directory has an "Import from Excel" button (admin) that opens this Import tab directly.', 'The Excel file now also has Gender, Gujarati Name and Location (Google Map link) columns, so you can fill everything in Excel and import it. Karyakarta and Introduced By are matched by name, ID or mobile (small differences like bhai/ben are tolerated) and assigned automatically. When you choose "update existing", the file values replace the app values.', 'The "Master file" tab is the one file for adding whole families together with their bhakts: one row per person, already registered people are linked by Register Number, new people are registered, nobody is added twice. Use the Import tab for updating existing bhakts or for many single bhakts.'],
       },
       gu: {
         title: 'Excel ઇમ્પોર્ટ / એક્સપોર્ટ',
@@ -27997,7 +28020,7 @@ function boot() {
           'એક્સપોર્ટ: ભક્તો, હાજરી, કાર્યકર્તા કે રિપોર્ટ પસંદ કરી Excel (.xlsx) કે CSV માં ડાઉનલોડ કરો.',
           'માસ્ટર ડેટા ટૅબ (એડમિન): કાર્યકર્તા, પરિવાર, કાર્યક્રમ, અન્ય સેવાના નામ, મીઠાઈ આઇટમ, મીઠાઈ ટીમ અને મુલાકાતી ઇમ્પોર્ટ કરો. માસ્ટર પસંદ કરો, તેનું ટેમ્પલેટ (કે બધા માસ્ટરનું એક ટેમ્પલેટ) ડાઉનલોડ કરી ભરો, અપલોડ કરો, પૂર્વદર્શન તપાસો અને ઇમ્પોર્ટ દબાવો.',
         ],
-        tips: ['ભલામણ ક્રમ: કાર્યકર્તા → ભક્તો → પરિવાર → કાર્યક્રમ → અન્ય સેવા → મીઠાઈ આઇટમ → મીઠાઈ ટીમ → મુલાકાતી. પહેલેથી હોય તેવી નોંધ બેવડાતી નથી; ખોટી હરોળ કારણ સાથે બતાવાય છે અને ઇમ્પોર્ટ થતી નથી.', 'પ્રેક્ટિસ માટે પહેલાં નમૂનાના ડેટામાં ઇમ્પોર્ટ કરો.', 'તમારા ડિવાઇસમાં Excel ફાઇલ ન ખુલે તો CSV વાપરો. તે બધે ચાલે.', 'ભક્ત ડિરેક્ટરીમાં "Excel થી ઇમ્પોર્ટ" બટન (એડમિન) છે, જે સીધું આ ઇમ્પોર્ટ ટૅબ ખોલે છે.', 'એક્સેલ ફાઇલમાં હવે જાતિ, ગુજરાતી નામ અને લોકેશન (Google Map લિંક) કૉલમ પણ છે, એટલે બધું એક્સેલમાં ભરીને ઇમ્પોર્ટ કરી શકાય. કાર્યકર્તા અને પરિચય કરાવનાર નામ, ID કે મોબાઇલથી મળી જાય છે (ભાઈ/બેન જેવો નાનો ફરક ચાલે) અને આપમેળે સોંપાઈ જાય છે. "હાજર ભક્તો અપડેટ કરો" પસંદ કરો ત્યારે ફાઇલની કિંમત એપની કિંમતની જગ્યાએ આવે છે.'],
+        tips: ['ભલામણ ક્રમ: કાર્યકર્તા → ભક્તો → પરિવાર → કાર્યક્રમ → અન્ય સેવા → મીઠાઈ આઇટમ → મીઠાઈ ટીમ → મુલાકાતી. પહેલેથી હોય તેવી નોંધ બેવડાતી નથી; ખોટી હરોળ કારણ સાથે બતાવાય છે અને ઇમ્પોર્ટ થતી નથી.', 'પ્રેક્ટિસ માટે પહેલાં નમૂનાના ડેટામાં ઇમ્પોર્ટ કરો.', 'તમારા ડિવાઇસમાં Excel ફાઇલ ન ખુલે તો CSV વાપરો. તે બધે ચાલે.', 'ભક્ત ડિરેક્ટરીમાં "Excel થી ઇમ્પોર્ટ" બટન (એડમિન) છે, જે સીધું આ ઇમ્પોર્ટ ટૅબ ખોલે છે.', 'એક્સેલ ફાઇલમાં હવે જાતિ, ગુજરાતી નામ અને લોકેશન (Google Map લિંક) કૉલમ પણ છે, એટલે બધું એક્સેલમાં ભરીને ઇમ્પોર્ટ કરી શકાય. કાર્યકર્તા અને પરિચય કરાવનાર નામ, ID કે મોબાઇલથી મળી જાય છે (ભાઈ/બેન જેવો નાનો ફરક ચાલે) અને આપમેળે સોંપાઈ જાય છે. "હાજર ભક્તો અપડેટ કરો" પસંદ કરો ત્યારે ફાઇલની કિંમત એપની કિંમતની જગ્યાએ આવે છે.', '"માસ્ટર ફાઇલ" ટૅબ આખા પરિવાર અને તેમના ભક્તોને એકસાથે ઉમેરવાની એક ફાઇલ છે: દરેક વ્યક્તિની એક લાઇન, નોંધાયેલા લોકો નોંધણી નંબરથી જોડાય, નવા નોંધાય, કોઈ બે વાર ઉમેરાતું નથી. હાલના ભક્તો અપડેટ કરવા કે ઘણા એકલા ભક્તો માટે Import ટૅબ વાપરો.'],
       },
     },
     {
@@ -29472,7 +29495,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.40.0';
+  const APP_VERSION = '0.40.1';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
