@@ -2506,6 +2506,17 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 .st-tabs { display: flex; flex-wrap: wrap; width: 100%; overflow: visible; }
 .st-tabs .seg__btn { flex: 1 1 auto; }
 
+/* Family import */
+.fi-list { max-height: 50vh; overflow: auto; border: 1px solid var(--color-border, #e2e5ee); border-radius: var(--radius-md, 12px); padding: 0 0.75rem 0.5rem; margin-block: 0.75rem; }
+.fi-family { margin: 0.75rem 0 0.25rem; }
+.fi-item { padding: 0.5rem 0; border-top: 1px solid var(--color-border, #e2e5ee); }
+.fi-item__top { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.fi-item__rel { color: var(--color-text-muted, #667); font-size: var(--font-size-sm); }
+.fi-item__out { font-size: var(--font-size-sm); }
+.fi-item__note { font-size: var(--font-size-xs, 0.8rem); color: var(--color-text-muted, #667); }
+.fi-item--skipped .fi-item__out, .fi-item--failed .fi-item__out { color: var(--color-danger, #b42318); }
+.fi-summary { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
 </style>
   <style>
 /* ==========================================================================
@@ -15456,7 +15467,7 @@ function boot() {
     FIELDS, FIELD_ORDER, TEMPLATE_HEADERS, FORMATS, STEPS, MAX_BYTES, MAX_ROWS,
     parseCsv, toCsv, cellText, parseDate, mobileFrom, matchCode, findKaryakarta, guessMapping, buildRows, readWorkbook,
     validateRows, summarizeValidation, diffForUpdate, planImport, applyImport, buildErrorReport,
-    templateSheets, exportBhakts, exportAttendance, exportKaryakartas, exportReports, buildFile, downloadSheets, downloadAs,
+    mapLinkFrom, fullRecord, templateSheets, exportBhakts, exportAttendance, exportKaryakartas, exportReports, buildFile, downloadSheets, downloadAs,
     render,
     getState: () => ui,
   };
@@ -18956,6 +18967,7 @@ function boot() {
         tabs,
         el('span', { class: 'fmp-toolbar__actions' }, [
           suggestions.length ? el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'auto' }, text: t('fmp.auto', { n: fmtNumber(suggestions.length) }) }) : null,
+          SabhaConnect.FamilyImport && !(SabhaConnect.Access && SabhaConnect.Access.isLimited()) ? el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'import' } }, [icon('file-up'), t('fi.button')]) : null,
           el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'create' } }, [icon('users-round'), t('fm.create')]),
         ].filter(Boolean)),
       ]);
@@ -19219,6 +19231,7 @@ function boot() {
       const memberId = button.dataset.memberId;
       switch (button.dataset.action) {
         case 'create': Families.openForm({ onSaved: (family) => Navigation.go('family', { id: family.id }) }); break;
+        case 'import': SabhaConnect.FamilyImport.open(); break;
         case 'auto': { const n = Families.createFromSuggestions(); if (n) Utils.toast(t('fm.toast.auto', { n: fmtNumber(n) }), 'success'); break; }
         case 'clear': ui.query = ''; ui.city = ''; ui.zone = ''; ui.village = ''; ui.karyakartaId = ''; draw(); break;
         case 'view': if (id) Navigation.go('family', { id }); break;
@@ -19256,6 +19269,507 @@ function boot() {
   }
 
   SabhaConnect.FamiliesPage = { render, exportSheets, getState: () => ui };
+})(window);
+
+/**
+ * SABHA CONNECT — family-import.js
+ * Import whole families from one Excel/CSV file: one row per person (head first, then the members).
+ *
+ * - A person who is already a registered bhakt (matched by Register Number, then by mobile + name, then by
+ *   name + date of birth) is LINKED to the family and keeps his Register Number: nobody is registered twice.
+ * - A new person with a mobile number is registered as a bhakt (a new Register Number is given automatically).
+ * - A person without a usable mobile number (a small child, someone sharing the head's number) is kept as a
+ *   family member only, with the name typed here.
+ * - Rows of the same family inherit address, village, city, zone, karyakarta from the head when left empty.
+ * - A family that already exists (same name) only gets the missing members.
+ * Planning (plan) is pure; apply() writes everything in one batch.
+ */
+(function (global) {
+  'use strict';
+
+  const SabhaConnect = (global.SabhaConnect = global.SabhaConnect || {});
+  const { Utils, I18n, DataService, Domain, Modal, Families, ExcelIO, BhaktDirectory } = SabhaConnect;
+  const { el, icon } = Utils;
+
+  const t = (key, vars) => I18n.t(key, vars);
+  const norm = (v) => String(v === undefined || v === null ? '' : v).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+  const HEADERS = Object.freeze([
+    'Family Name', 'Relation', 'Register Number (if already registered)', 'English Name', 'Gujarati Name', 'Gender', 'Date of Birth',
+    'Mobile Number', 'City', 'Zone', 'Village', 'Address', 'Location (Google Map Link)', 'Qualification', 'Occupation',
+    'Assigned Karyakarta', 'Introduced By',
+  ]);
+
+  /** field -> header names (normalised); first an exact pass, then a "contains" pass for the long ones. */
+  const FIELDS = Object.freeze([
+    { key: 'nameGu', exact: ['gujaratiname', 'namegu', 'nameingujarati', 'ગુજરાતીનામ'] },
+    { key: 'code', exact: ['registernumber', 'registerno', 'regno', 'bhaktid', 'id', 'code', 'registernumberifalreadyregistered'], contains: ['registernumber', 'bhaktid'] },
+    { key: 'family', exact: ['familyname', 'family', 'parivar', 'પરિવાર', 'પરિવારનુંનામ'], contains: ['familyname'] },
+    { key: 'relation', exact: ['relation', 'relationship', 'sambandh', 'સંબંધ'] },
+    { key: 'name', exact: ['englishname', 'name', 'fullname', 'naam', 'નામ'], contains: ['englishname'] },
+    { key: 'gender', exact: ['gender', 'sex', 'જાતિ', 'લિંગ'] },
+    { key: 'dob', exact: ['dateofbirth', 'dob', 'birthdate', 'birthday', 'જન્મતારીખ'], contains: ['birth'] },
+    { key: 'mobile', exact: ['mobilenumber', 'mobile', 'phone', 'phonenumber', 'contact', 'whatsapp', 'મોબાઇલ'], contains: ['mobile'] },
+    { key: 'city', exact: ['city', 'શહેર'] },
+    { key: 'zone', exact: ['zone', 'ઝોન'] },
+    { key: 'village', exact: ['village', 'gam', 'town', 'ગામ'] },
+    { key: 'address', exact: ['address', 'adress', 'સરનામું'] },
+    { key: 'mapUrl', exact: ['locationgooglemaplink', 'location', 'googlemaplink', 'maplink', 'maplocation', 'લોકેશન'], contains: ['maplink', 'location'] },
+    { key: 'qualification', exact: ['qualification', 'education', 'શિક્ષણ'] },
+    { key: 'occupation', exact: ['occupation', 'work', 'job', 'વ્યવસાય'] },
+    { key: 'karyakarta', exact: ['assignedkaryakarta', 'karyakarta', 'કાર્યકર્તા'], contains: ['assignedkaryakarta'] },
+    { key: 'introducedBy', exact: ['introducedby', 'introducer', 'referredby', 'પરિચયકરાવનાર'], contains: ['introducedby'] },
+  ]);
+
+  const RELATION_WORDS = Object.freeze({
+    head: ['head', 'headoffamily', 'main', 'mainmember', 'self', 'mukhya', 'મુખ્ય', 'મુખિયા'],
+    spouse: ['spouse', 'wife', 'husband', 'patni', 'pati', 'પત્ની', 'પતિ'],
+    son: ['son', 'dikro', 'putra', 'દીકરો', 'પુત્ર'],
+    daughter: ['daughter', 'dikri', 'putri', 'દીકરી', 'પુત્રી'],
+    father: ['father', 'papa', 'pita', 'પિતા', 'પપ્પા'],
+    mother: ['mother', 'mummy', 'mata', 'માતા', 'મમ્મી'],
+    brother: ['brother', 'bhai', 'ભાઈ'],
+    sister: ['sister', 'ben', 'બહેન'],
+    grandfather: ['grandfather', 'dada', 'nana', 'દાદા', 'નાના'],
+    grandmother: ['grandmother', 'dadi', 'nani', 'દાદી', 'નાની'],
+    grandchild: ['grandchild', 'grandson', 'granddaughter', 'pautra', 'પૌત્ર', 'પૌત્રી'],
+    member: ['member', 'familymember', 'sabhya', 'સભ્ય'],
+    other: ['other', 'otherrelative', 'relative', 'bijo', 'અન્ય'],
+  });
+
+  I18n.extend({
+    en: {
+      'fi.button': 'Import families',
+      'fi.title': 'Import families from Excel',
+      'fi.intro': 'One row per person: the head of the family first, then the other members. People who are already registered bhakts are linked automatically with their Register Number, so nobody is registered twice.',
+      'fi.template': 'Download template',
+      'fi.choose': 'Choose Excel / CSV file',
+      'fi.reading': 'Reading the file…',
+      'fi.err.read': 'This file could not be read.',
+      'fi.err.empty': 'The file has no rows.',
+      'fi.err.cols': 'Columns "Family Name" and "English Name" are needed in the first row.',
+      'fi.sum.families': 'Families', 'fi.sum.registered': 'New bhakts', 'fi.sum.linked': 'Already registered (linked)', 'fi.sum.familyOnly': 'Family members only', 'fi.sum.skipped': 'Skipped',
+      'fi.col.family': 'Family', 'fi.col.person': 'Person', 'fi.col.relation': 'Relation', 'fi.col.reg': 'Register No.', 'fi.col.result': 'Result', 'fi.col.note': 'Note',
+      'fi.out.registered': 'New bhakt registered', 'fi.out.linked': 'Linked to existing bhakt', 'fi.out.already': 'Already in this family', 'fi.out.familyOnly': 'Added as family member only',
+      'fi.out.skipped': 'Skipped', 'fi.out.failed': 'Not imported',
+      'fi.note.codeNotFound': 'Register number not found, matched by other details', 'fi.note.mobileShared': 'Mobile belongs to {name}; added as family member only',
+      'fi.note.noMobile': 'No valid mobile number (not registered as bhakt)', 'fi.note.noVillage': 'Village missing (not registered as bhakt)', 'fi.note.inOther': 'Already in the {family} family',
+      'fi.note.noName': 'Name missing', 'fi.note.noFamily': 'Family name missing', 'fi.note.dupInFile': 'Same person appears twice in the file', 'fi.note.existingFamily': 'Family already exists: members added to it',
+      'fi.note.noHead': 'No usable head for this family', 'fi.note.badDate': 'Date of birth not understood (ignored)', 'fi.note.unknownGender': 'Gender not recognised (left blank)',
+      'fi.go': 'Import now', 'fi.another': 'Choose another file',
+      'fi.done': 'Import finished: {families} families, {registered} new bhakts, {linked} linked.',
+      'fi.resultTitle': 'Result: Register Numbers', 'fi.download': 'Download result with Register Numbers',
+      'fi.nothing': 'Nothing to import from this file.',
+      'fi.sheet': 'Families', 'fi.sheet.help': 'Instructions', 'fi.sheet.result': 'Result',
+      'fi.help1': 'One row per person. Put the head of the family first and write "Head" in Relation; the others can be Spouse, Son, Daughter, Father, Mother, Brother, Sister, Grandfather, Grandmother, Grandchild, Member or Other.',
+      'fi.help2': 'Write the same Family Name on every row of the family. Address, village, city, zone, karyakarta and introduced-by can be written once on the head row; the other rows take them from the head.',
+      'fi.help3': 'If a person is already a registered bhakt, write the Register Number (like BH-0012) or the same mobile number: the person is linked, never registered again.',
+      'fi.help4': 'A person with a mobile number is registered as a bhakt. A small child or someone without their own mobile number can be left without a mobile: he stays only as a family member.',
+      'fi.help5': 'A family name that already exists gets only the missing members. A person who already belongs to another family is skipped.',
+      'fi.help6': 'Gender: Male / Female. Date of birth: 15/08/1985 or 1985-08-15. Location: Google Maps link.',
+      'fi.status.new': 'New', 'fi.status.existing': 'Existing family',
+      'fi.log': 'Families imported: {file}',
+    },
+    gu: {
+      'fi.button': 'પરિવાર ઇમ્પોર્ટ',
+      'fi.title': 'એક્સેલમાંથી પરિવાર ઇમ્પોર્ટ',
+      'fi.intro': 'દરેક વ્યક્તિની એક લાઇન: પહેલા પરિવારના મુખ્ય સભ્ય, પછી બીજા સભ્યો. જે લોકો પહેલેથી ભક્ત તરીકે નોંધાયેલા છે તેઓ તેમના નોંધણી નંબર સાથે આપમેળે જોડાઈ જાય છે, એટલે કોઈ બે વાર નોંધાતું નથી.',
+      'fi.template': 'ટેમ્પલેટ ડાઉનલોડ',
+      'fi.choose': 'Excel / CSV ફાઇલ પસંદ કરો',
+      'fi.reading': 'ફાઇલ વાંચી રહ્યા છીએ…',
+      'fi.err.read': 'આ ફાઇલ વાંચી શકાઈ નહીં.',
+      'fi.err.empty': 'ફાઇલમાં કોઈ લાઇન નથી.',
+      'fi.err.cols': 'પહેલી લાઇનમાં "Family Name" અને "English Name" કૉલમ જોઈએ.',
+      'fi.sum.families': 'પરિવાર', 'fi.sum.registered': 'નવા ભક્તો', 'fi.sum.linked': 'પહેલેથી નોંધાયેલા (જોડ્યા)', 'fi.sum.familyOnly': 'ફક્ત પરિવારના સભ્ય', 'fi.sum.skipped': 'છોડી દીધા',
+      'fi.col.family': 'પરિવાર', 'fi.col.person': 'વ્યક્તિ', 'fi.col.relation': 'સંબંધ', 'fi.col.reg': 'નોંધણી નં.', 'fi.col.result': 'પરિણામ', 'fi.col.note': 'નોંધ',
+      'fi.out.registered': 'નવો ભક્ત નોંધાયો', 'fi.out.linked': 'હાલના ભક્ત સાથે જોડ્યા', 'fi.out.already': 'આ પરિવારમાં પહેલેથી છે', 'fi.out.familyOnly': 'ફક્ત પરિવારના સભ્ય તરીકે ઉમેર્યા',
+      'fi.out.skipped': 'છોડી દીધા', 'fi.out.failed': 'ઇમ્પોર્ટ ન થયા',
+      'fi.note.codeNotFound': 'નોંધણી નંબર મળ્યો નહીં, બીજી વિગતોથી મેળવ્યા', 'fi.note.mobileShared': 'મોબાઇલ {name} નો છે; ફક્ત પરિવારના સભ્ય તરીકે ઉમેર્યા',
+      'fi.note.noMobile': 'માન્ય મોબાઇલ નંબર નથી (ભક્ત તરીકે નોંધાયા નથી)', 'fi.note.noVillage': 'ગામ નથી (ભક્ત તરીકે નોંધાયા નથી)', 'fi.note.inOther': 'પહેલેથી {family} પરિવારમાં છે',
+      'fi.note.noName': 'નામ નથી', 'fi.note.noFamily': 'પરિવારનું નામ નથી', 'fi.note.dupInFile': 'આ જ વ્યક્તિ ફાઇલમાં બે વાર છે', 'fi.note.existingFamily': 'પરિવાર પહેલેથી છે: સભ્યો તેમાં ઉમેર્યા',
+      'fi.note.noHead': 'આ પરિવારમાં કોઈ યોગ્ય મુખ્ય સભ્ય નથી', 'fi.note.badDate': 'જન્મ તારીખ સમજાઈ નહીં (છોડી દીધી)', 'fi.note.unknownGender': 'જાતિ ઓળખાઈ નહીં (ખાલી રહેશે)',
+      'fi.go': 'હવે ઇમ્પોર્ટ કરો', 'fi.another': 'બીજી ફાઇલ પસંદ કરો',
+      'fi.done': 'ઇમ્પોર્ટ પૂરું: {families} પરિવાર, {registered} નવા ભક્તો, {linked} જોડ્યા.',
+      'fi.resultTitle': 'પરિણામ: નોંધણી નંબર', 'fi.download': 'નોંધણી નંબર સાથે પરિણામ ડાઉનલોડ',
+      'fi.nothing': 'આ ફાઇલમાંથી ઇમ્પોર્ટ કરવા જેવું કંઈ નથી.',
+      'fi.sheet': 'પરિવાર', 'fi.sheet.help': 'સૂચનાઓ', 'fi.sheet.result': 'પરિણામ',
+      'fi.help1': 'દરેક વ્યક્તિની એક લાઇન. પરિવારના મુખ્ય સભ્યને પહેલા મૂકો અને Relation માં "Head" લખો; બીજા Spouse, Son, Daughter, Father, Mother, Brother, Sister, Grandfather, Grandmother, Grandchild, Member કે Other હોઈ શકે.',
+      'fi.help2': 'પરિવારની દરેક લાઇનમાં Family Name સરખું લખો. સરનામું, ગામ, શહેર, ઝોન, કાર્યકર્તા અને પરિચય કરાવનાર મુખ્ય સભ્યની લાઇનમાં એકવાર લખો; બીજી લાઇનો તે મુખ્ય સભ્યમાંથી લઈ લેશે.',
+      'fi.help3': 'જો વ્યક્તિ પહેલેથી નોંધાયેલ ભક્ત હોય તો Register Number (જેમ કે BH-0012) અથવા એ જ મોબાઇલ નંબર લખો: વ્યક્તિ જોડાઈ જશે, ફરી નોંધાશે નહીં.',
+      'fi.help4': 'મોબાઇલ નંબર હોય તો વ્યક્તિ ભક્ત તરીકે નોંધાશે. નાનું બાળક કે જેનો પોતાનો મોબાઇલ નથી તેને મોબાઇલ વગર રાખી શકાય: તે ફક્ત પરિવારના સભ્ય તરીકે રહેશે.',
+      'fi.help5': 'જે પરિવારનું નામ પહેલેથી છે તેમાં ફક્ત ખૂટતા સભ્યો ઉમેરાશે. જે વ્યક્તિ બીજા પરિવારમાં છે તેને છોડી દેવાશે.',
+      'fi.help6': 'જાતિ: Male / Female. જન્મ તારીખ: 15/08/1985 કે 1985-08-15. લોકેશન: Google Maps લિંક.',
+      'fi.status.new': 'નવો', 'fi.status.existing': 'પરિવાર પહેલેથી છે',
+      'fi.log': 'પરિવાર ઇમ્પોર્ટ: {file}',
+    },
+  });
+
+  /* ---------- reading ---------- */
+
+  function mapHeaders(headers) {
+    const keys = headers.map((h) => norm(h));
+    const mapping = {};
+    const used = new Set();
+    FIELDS.forEach((f) => { mapping[f.key] = -1; });
+    FIELDS.forEach((f) => {
+      const i = keys.findIndex((k, idx) => !used.has(idx) && f.exact.includes(k));
+      if (i >= 0) { mapping[f.key] = i; used.add(i); }
+    });
+    FIELDS.forEach((f) => {
+      if (mapping[f.key] >= 0 || !f.contains) return;
+      const i = keys.findIndex((k, idx) => !used.has(idx) && k && f.contains.some((c) => k.includes(c)));
+      if (i >= 0) { mapping[f.key] = i; used.add(i); }
+    });
+    return mapping;
+  }
+
+  const normK = (v) => String(v === undefined || v === null ? '' : v).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+
+  function relationOf(text) {
+    const key = normK(text);
+    if (!key) return '';
+    const direct = Families.RELATIONS.find((r) => normK(r) === key || normK(t(`fm.rel.${r}`)) === key);
+    if (direct) return direct;
+    const found = Object.keys(RELATION_WORDS).find((r) => RELATION_WORDS[r].some((w) => normK(w) === key));
+    return found || 'other';
+  }
+
+  const sameName = (a, b) => {
+    const x = norm(a); const y = norm(b);
+    if (!x || !y) return false;
+    if (x === y || x.includes(y) || y.includes(x)) return true;
+    const fx = String(a).trim().toLowerCase().split(/\s+/)[0];
+    const fy = String(b).trim().toLowerCase().split(/\s+/)[0];
+    return fx.length >= 3 && fx === fy;
+  };
+
+  function codeMatch(bhakts, text) {
+    const key = norm(text);
+    if (!key) return null;
+    const digits = key.replace(/\D/g, '');
+    return bhakts.find((b) => norm(b.code) === key)
+      || (digits && /^\d+$/.test(key) ? bhakts.find((b) => String(b.code || '').replace(/\D/g, '').replace(/^0+/, '') === digits.replace(/^0+/, '')) : null)
+      || null;
+  }
+
+  /**
+   * Pure: aoa (rows incl. header) -> { error?, groups, rows, counts }.
+   * ctx = { bhakts, families, karyakartas, today }
+   */
+  function plan(aoa, ctx) {
+    const built = ExcelIO.buildRows(aoa, true);
+    const mapping = mapHeaders(built.headers);
+    if (mapping.name < 0 || mapping.family < 0) return { error: 'cols' };
+    if (!built.rows.length) return { error: 'empty' };
+    const today = ctx.today || Utils.todayISO();
+    const at = (cells, key) => (mapping[key] >= 0 ? cells[mapping[key]] : '');
+    const text = (cells, key) => ExcelIO.cellText(at(cells, key));
+
+    // 1. read every row, carrying the family name down when it is left empty
+    let lastFamily = '';
+    const people = built.rows.map((row) => {
+      const c = row.cells;
+      const notes = [];
+      const family = text(c, 'family') || lastFamily;
+      if (text(c, 'family')) lastFamily = text(c, 'family');
+      const gText = text(c, 'gender');
+      const gender = gText ? (ExcelIO.matchCode('gender', gText) || ({ male: 'M', boy: 'M', female: 'F', girl: 'F', woman: 'F' })[norm(gText)] || '') : '';
+      if (gText && !gender) notes.push({ key: 'unknownGender' });
+      const dob = ExcelIO.parseDate(at(c, 'dob'), today);
+      if (dob === null) notes.push({ key: 'badDate' });
+      const rel = relationOf(text(c, 'relation'));
+      const qual = ExcelIO.matchCode('qualification', at(c, 'qualification'));
+      const occ = ExcelIO.matchCode('occupation', at(c, 'occupation'));
+      return {
+        rowNo: row.rowNo, family, relation: rel, name: text(c, 'name'), nameGu: text(c, 'nameGu'), codeText: text(c, 'code'),
+        gender, dob: dob || '', mobile: ExcelIO.mobileFrom(at(c, 'mobile')),
+        city: text(c, 'city'), zone: text(c, 'zone'), village: text(c, 'village'), address: text(c, 'address'),
+        mapText: text(c, 'mapUrl'), mapUrl: ExcelIO.mapLinkFrom(text(c, 'mapUrl')),
+        qualification: qual === null ? 'other' : qual, occupation: occ === null ? 'other' : occ,
+        karyakartaText: text(c, 'karyakarta'), introText: text(c, 'introducedBy'), notes,
+      };
+    });
+
+    // 2. group by family (file order)
+    const groups = [];
+    const byKey = new Map();
+    people.forEach((p) => {
+      const key = norm(p.family);
+      if (!key) { p.outcome = 'failed'; p.notes.push({ key: 'noFamily' }); return; }
+      if (!byKey.has(key)) { const g = { name: p.family, key, people: [] }; byKey.set(key, g); groups.push(g); }
+      byKey.get(key).people.push(p);
+    });
+
+    const bhakts = ctx.bhakts;
+    const mobileOwner = new Map();
+    bhakts.forEach((b) => [b.mobile, b.altMobile].forEach((m) => { const n = Domain.normalizeMobile(m); if (n && !mobileOwner.has(n)) mobileOwner.set(n, b); }));
+    const familyOfBhakt = (b) => (b.familyId ? ctx.families.find((f) => f.id === b.familyId) : null)
+      || ctx.families.find((f) => f.members.some((m) => m.bhaktId === b.id)) || null;
+    const claimedBhakts = new Set();
+    const claimedMobiles = new Map();
+
+    groups.forEach((g) => {
+      const existing = ctx.families.find((f) => norm(f.name) === g.key) || null;
+      g.existing = existing;
+      // head: first "Head" row, else first row
+      let head = g.people.find((p) => p.relation === 'head') || g.people[0];
+      g.people.forEach((p) => { p.relation = p === head ? 'head' : (p.relation === 'head' || !p.relation ? 'member' : p.relation); });
+      // inherit from head
+      ['city', 'zone', 'village', 'address', 'mapUrl', 'mapText', 'karyakartaText', 'introText'].forEach((k) => {
+        g.people.forEach((p) => { if (!p[k]) p[k] = head[k]; });
+      });
+      const kk = ExcelIO.findKaryakarta(ctx.karyakartas, head.karyakartaText);
+      g.karyakartaId = kk ? kk.id : (existing ? existing.karyakartaId || '' : '');
+
+      g.people.forEach((p) => {
+        if (p.outcome === 'failed') return;
+        if (!p.name) { p.outcome = 'failed'; p.notes.push({ key: 'noName' }); return; }
+        const k = ExcelIO.findKaryakarta(ctx.karyakartas, p.karyakartaText);
+        p.karyakartaId = k ? k.id : g.karyakartaId;
+        const intro = ExcelIO.findKaryakarta(ctx.karyakartas, p.introText);
+        p.introducedById = intro ? intro.id : '';
+        p.introducedByName = p.introText && !intro ? p.introText : '';
+
+        // who is this person already?
+        let match = null;
+        const byCode = p.codeText ? codeMatch(bhakts, p.codeText) : null;
+        if (p.codeText && !byCode) p.notes.push({ key: 'codeNotFound' });
+        if (byCode) match = byCode;
+        let sharedWith = null;
+        if (!match && Domain.isValidMobile(p.mobile)) {
+          const owner = mobileOwner.get(p.mobile);
+          if (owner) { if (sameName(owner.name, p.name)) match = owner; else sharedWith = owner; }
+        }
+        if (!match && !sharedWith && p.dob) {
+          match = bhakts.find((b) => b.dob === p.dob && sameName(b.name, p.name)) || null;
+        }
+        p.matchId = match ? match.id : '';
+        p.regNo = match ? match.code || '' : '';
+
+        if (match) {
+          if (claimedBhakts.has(match.id)) { p.outcome = 'skipped'; p.notes.push({ key: 'dupInFile' }); return; }
+          claimedBhakts.add(match.id);
+          const home = familyOfBhakt(match);
+          if (home && (!existing || home.id !== existing.id)) { p.outcome = 'skipped'; p.notes.push({ key: 'inOther', family: home.name }); return; }
+          if (home && existing && home.id === existing.id) { p.outcome = 'already'; return; }
+          p.outcome = 'linked';
+          return;
+        }
+        const sharedInFile = Domain.isValidMobile(p.mobile) && claimedMobiles.has(p.mobile) ? claimedMobiles.get(p.mobile) : '';
+        const mobileOk = Domain.isValidMobile(p.mobile) && !sharedWith && !sharedInFile;
+        if (sharedInFile) p.notes.push({ key: 'mobileShared', name: sharedInFile });
+        if (sharedWith) p.notes.push({ key: 'mobileShared', name: sharedWith.name });
+        if (mobileOk && p.village) { p.outcome = 'registered'; claimedMobiles.set(p.mobile, p.name); return; }
+        if (mobileOk && !p.village) p.notes.push({ key: 'noVillage' });
+        if (!Domain.isValidMobile(p.mobile)) p.notes.push({ key: 'noMobile' });
+        if (existing && existing.members.some((m) => !m.bhaktId && norm(m.name) === norm(p.name))) { p.outcome = 'already'; p.notes = []; return; }
+        p.outcome = 'familyOnly';
+      });
+
+      const usable = g.people.filter((p) => ['linked', 'registered', 'familyOnly', 'already'].includes(p.outcome));
+      g.headPerson = usable.find((p) => p === head) || usable.find((p) => ['linked', 'registered'].includes(p.outcome)) || usable[0] || null;
+      if (!g.headPerson) { g.people.forEach((p) => { if (!p.notes.some((n) => n.key === 'noHead')) p.notes.push({ key: 'noHead' }); }); }
+      if (existing) g.people.forEach((p, i) => { if (i === 0) p.notes.push({ key: 'existingFamily' }); });
+    });
+
+    const counts = { families: 0, registered: 0, linked: 0, familyOnly: 0, skipped: 0 };
+    groups.forEach((g) => { if (g.headPerson) counts.families += 1; });
+    people.forEach((p) => {
+      if (p.outcome === 'registered') counts.registered += 1;
+      else if (p.outcome === 'linked' || p.outcome === 'already') counts.linked += 1;
+      else if (p.outcome === 'familyOnly') counts.familyOnly += 1;
+      else counts.skipped += 1;
+    });
+    return { groups, people, counts };
+  }
+
+  /* ---------- writing ---------- */
+
+  function bhaktRecord(p, family, today) {
+    return {
+      ...ExcelIO.fullRecord({
+        name: p.name, nameGu: p.nameGu, mobile: p.mobile, dob: p.dob, gender: p.gender, mapUrl: p.mapUrl,
+        village: p.village, city: p.city, zone: p.zone, address: p.address, family: family,
+        qualification: p.qualification, occupation: p.occupation, karyakartaId: p.karyakartaId,
+        introducedById: p.introducedById, introducedByName: p.introducedByName,
+      }, BhaktDirectory.nextCode(DataService.list('bhakts')), today),
+    };
+  }
+
+  /** Writes the plan in one batch. Returns { families, registered, linked, familyOnly, rows } (rows carry regNo). */
+  function apply(result, fileName) {
+    const today = Utils.todayISO();
+    const out = { families: 0, registered: 0, linked: 0, familyOnly: 0 };
+    DataService.batch(() => {
+      result.groups.forEach((g) => {
+        if (!g.headPerson) return;
+        const ready = g.people.filter((p) => ['linked', 'registered', 'familyOnly'].includes(p.outcome));
+        const make = (p) => {
+          if (p.outcome === 'registered') {
+            const created = DataService.create('bhakts', bhaktRecord(p, g.name, today));
+            p.matchId = created.id; p.regNo = created.code; out.registered += 1;
+          } else if (p.outcome === 'linked') {
+            const b = DataService.get('bhakts', p.matchId);
+            const patch = {};
+            if (b) {
+              if (!b.nameGu && p.nameGu) patch.nameGu = p.nameGu;
+              if (!b.gender && p.gender) patch.gender = p.gender;
+              if (!b.dob && p.dob) patch.dob = p.dob;
+              if (!b.mapUrl && p.mapUrl) patch.mapUrl = p.mapUrl;
+              if (!b.karyakartaId && p.karyakartaId) { patch.karyakartaId = p.karyakartaId; patch.followupKaryakartaId = p.karyakartaId; }
+              if (Object.keys(patch).length) DataService.update('bhakts', b.id, patch);
+            }
+            out.linked += 1;
+          } else out.familyOnly += 1;
+        };
+        // head first (a family needs one), then the others
+        const head = g.headPerson;
+        make(head);
+        const others = ready.filter((p) => p !== head);
+        let family = g.existing ? DataService.get('families', g.existing.id) : null;
+        if (!family) {
+          const hv = { name: g.name, city: head.city, zone: head.zone, village: head.village, address: head.address, karyakartaId: g.karyakartaId, mobile: head.mobile };
+          if (head.matchId) hv.headBhaktId = head.matchId; else hv.headName = head.name;
+          family = Families.create(hv);
+          out.families += 1;
+        } else if (head.outcome !== 'already' && head.matchId && !family.members.some((m) => m.bhaktId === head.matchId)) {
+          Families.addMember(family.id, { bhaktId: head.matchId, relation: head.relation === 'head' ? 'member' : head.relation });
+        } else if (head.outcome === 'familyOnly' && !family.members.some((m) => !m.bhaktId && norm(m.name) === norm(head.name))) {
+          Families.addMember(family.id, { name: head.name, relation: 'member', age: ageOfDob(head.dob, today), mobile: head.mobile });
+        }
+        others.forEach((p) => {
+          make(p);
+          const values = p.matchId ? { bhaktId: p.matchId, relation: p.relation } : { name: p.name, relation: p.relation, age: ageOfDob(p.dob, today), mobile: p.mobile };
+          const res = Families.addMember(family.id, values);
+          if (res && res.error) { p.outcome = 'skipped'; p.notes.push({ key: 'inOther', family: '' }); }
+        });
+      });
+      DataService.create('activities', { type: 'family-imported', subject: t('fi.log', { file: fileName }), at: Utils.nowISO() });
+    });
+    return out;
+  }
+
+  function ageOfDob(dob, today) {
+    if (!dob) return '';
+    const a = Number(String(today).slice(0, 4)) - Number(String(dob).slice(0, 4));
+    return Number.isFinite(a) && a >= 0 && a < 120 ? a : '';
+  }
+
+  /* ---------- template / result files ---------- */
+
+  function templateSheets() {
+    return [
+      {
+        name: t('fi.sheet'),
+        rows: [
+          HEADERS.slice(),
+          ['Patel Family', 'Head', '', 'Ramesh Patel', 'રમેશભાઈ પટેલ', 'Male', '15/08/1985', '9876543210', 'Kadi', 'Zone-1', 'Kadi', '12, Shanti Society', 'https://maps.google.com/?q=23.2,72.3', 'Graduate', 'Farmer', '', ''],
+          ['Patel Family', 'Spouse', '', 'Hansa Patel', 'હંસાબેન પટેલ', 'Female', '1988-02-10', '9876543211', '', '', '', '', '', 'Graduate', 'Housewife', '', ''],
+          ['Patel Family', 'Son', '', 'Jay Patel', 'જય પટેલ', 'Male', '2010-05-05', '', '', '', '', '', '', '', '', '', ''],
+          ['Shah Family', 'Head', 'BH-0007', 'Hiral Shah', 'હિરલ શાહ', 'Female', '', '', 'Ahmedabad', 'Zone-2', 'Ahmedabad', '45 Green Park', '', '', '', '', ''],
+          ['Shah Family', 'Father', '', 'Mahesh Shah', '', 'Male', '1960-01-01', '9123456780', '', '', '', '', '', '', '', '', ''],
+        ],
+      },
+      { name: t('fi.sheet.help'), rows: [[t('fi.title')]].concat([1, 2, 3, 4, 5, 6].map((n) => [t(`fi.help${n}`)])) },
+    ];
+  }
+
+  const outcomeText = (p) => t(`fi.out.${p.outcome || 'failed'}`);
+  const noteText = (p) => p.notes.map((n) => t(`fi.note.${n.key}`, n)).join('; ');
+
+  function resultSheets(result) {
+    return [{
+      name: t('fi.sheet.result'),
+      rows: [[t('fi.col.family'), t('fi.col.relation'), t('fi.col.reg'), t('fi.col.person'), t('fi.col.result'), t('fi.col.note')]].concat(
+        result.people.map((p) => [p.family, p.relation ? t(`fm.rel.${p.relation}`) : '', p.regNo || '', p.name, outcomeText(p), noteText(p)])
+      ),
+    }];
+  }
+
+  /* ---------- screen ---------- */
+
+  function open() {
+    const state = { result: null, file: '' };
+    const body = el('div', { class: 'fi-body' });
+    const status = el('p', { class: 'st-hint', role: 'status' });
+    const input = el('input', { type: 'file', accept: '.xlsx,.xls,.csv', class: 'input', 'aria-label': t('fi.choose'), dataset: { role: 'fi-file' } });
+    const preview = el('div', { class: 'fi-preview' });
+    const modal = Modal.open({ title: t('fi.title'), wide: true, body });
+
+    const table = (result, done) => {
+      const items = [];
+      let last = null;
+      result.people.forEach((p) => {
+        if (p.family !== last) { last = p.family; items.push(el('h4', { class: 'fi-family', text: p.family || '—' })); }
+        const reg = p.regNo || (p.outcome === 'registered' && !done ? '→ new' : '');
+        items.push(el('div', { class: `fi-item fi-item--${p.outcome || 'failed'}` }, [
+          el('div', { class: 'fi-item__top' }, [
+            el('strong', { text: p.name || '—' }),
+            el('span', { class: 'fi-item__rel', text: p.relation ? t(`fm.rel.${p.relation}`) : '' }),
+            reg ? el('span', { class: 'code-chip', text: reg }) : null,
+          ]),
+          el('div', { class: 'fi-item__out', text: outcomeText(p) }),
+          noteText(p) ? el('div', { class: 'fi-item__note', text: noteText(p) }) : null,
+        ]));
+      });
+      return el('div', { class: 'fi-list' }, items);
+    };
+    const summary = (counts) => el('p', { class: 'fi-summary' }, ['families', 'registered', 'linked', 'familyOnly', 'skipped'].map((k) => el('span', { class: 'badge', text: `${t(`fi.sum.${k}`)}: ${counts[k]}` })));
+
+    function showPlan(result) {
+      state.result = result;
+      const canImport = result.counts.registered + result.counts.linked + result.counts.familyOnly > 0 && result.groups.some((g) => g.headPerson);
+      preview.replaceChildren(summary(result.counts), table(result, false),
+        el('div', { class: 'st-actions' }, [
+          canImport ? el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'fi-go' }, text: t('fi.go'), onclick: doImport }) : el('p', { class: 'st-hint', text: t('fi.nothing') }),
+        ]));
+    }
+
+    function doImport() {
+      const out = apply(state.result, state.file);
+      Utils.toast(t('fi.done', { families: out.families, registered: out.registered, linked: out.linked }), 'success');
+      const result = state.result;
+      preview.replaceChildren(
+        el('h4', { class: 'st-card__title', text: t('fi.resultTitle') }),
+        el('p', { class: 'fi-summary' }, [el('span', { class: 'badge', text: t('fi.done', { families: out.families, registered: out.registered, linked: out.linked }) })]),
+        table(result, true),
+        el('div', { class: 'st-actions' }, [
+          el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'fi-download' }, text: t('fi.download'), onclick: () => ExcelIO.downloadSheets(resultSheets(result), 'families-result') }),
+        ]));
+    }
+
+    input.addEventListener('change', () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      state.file = file.name;
+      status.textContent = t('fi.reading');
+      preview.replaceChildren();
+      const reader = new global.FileReader();
+      reader.onerror = () => { status.textContent = t('fi.err.read'); };
+      reader.onload = () => {
+        try {
+          const book = ExcelIO.readWorkbook(reader.result, file.name);
+          const sheet = book.sheets.find((s) => s.rows.length > 1) || book.sheets[0];
+          const result = plan(sheet.rows, { bhakts: DataService.list('bhakts'), families: DataService.list('families'), karyakartas: DataService.list('karyakartas'), today: Utils.todayISO() });
+          if (result.error) { status.textContent = t(`fi.err.${result.error}`); return; }
+          status.textContent = file.name;
+          showPlan(result);
+        } catch (e) { status.textContent = e && e.message ? e.message : t('fi.err.read'); }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    body.append(
+      el('p', { text: t('fi.intro') }),
+      el('div', { class: 'st-actions' }, [
+        el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'fi-template' }, onclick: () => ExcelIO.downloadSheets(templateSheets(), 'family-template') }, [icon('download'), t('fi.template')]),
+      ]),
+      input, status, preview
+    );
+    return modal;
+  }
+
+  SabhaConnect.FamilyImport = { HEADERS, mapHeaders, relationOf, plan, apply, templateSheets, resultSheets, open };
 })(window);
 
 /**
@@ -27290,7 +27804,7 @@ function boot() {
           'Add members by choosing bhakts who are already registered, and give each a relation (father, mother, son and so on). You can also add a member who is not yet a bhakt.',
           'Open a family to see its members, family attendance and reports. Remove a member any time.',
         ],
-        tips: ['A bhakt can belong to one family only. Deleting a bhakt removes them from the family automatically.'],
+        tips: ['A bhakt can belong to one family only. Deleting a bhakt removes them from the family automatically.', 'Import whole families from Excel: on the Families page press "Import families", download the template and fill one row per person (head first, then members, same Family Name on every row). People who are already registered bhakts are linked automatically with their Register Number (by Register Number, or same mobile and name), so nobody is registered twice. New people with a mobile number become bhakts with a new Register Number; a small child without a mobile stays as a family member only. After the import you can download a result file with all Register Numbers. Importing the same file again adds nothing twice.'],
       },
       gu: {
         title: 'પરિવાર વ્યવસ્થાપન',
@@ -27300,7 +27814,7 @@ function boot() {
           'નોંધાયેલા ભક્તોમાંથી સભ્ય ઉમેરો અને દરેકને સંબંધ (પિતા, માતા, પુત્ર વગેરે) આપો. હજુ ભક્ત ન હોય તેવા સભ્યને પણ ઉમેરી શકાય.',
           'પરિવાર ખોલો તો સભ્યો, પરિવારની હાજરી અને રિપોર્ટ દેખાય. સભ્ય ગમે ત્યારે કાઢી શકાય.',
         ],
-        tips: ['એક ભક્ત એક જ પરિવારમાં હોય. ભક્ત કાઢશો તો તે પરિવારમાંથી આપમેળે નીકળી જશે.'],
+        tips: ['એક ભક્ત એક જ પરિવારમાં હોય. ભક્ત કાઢશો તો તે પરિવારમાંથી આપમેળે નીકળી જશે.', 'એક્સેલથી આખા પરિવાર ઇમ્પોર્ટ: પરિવાર પેજ પર "પરિવાર ઇમ્પોર્ટ" દબાવો, ટેમ્પલેટ ડાઉનલોડ કરી દરેક વ્યક્તિની એક લાઇન ભરો (પહેલા મુખ્ય સભ્ય, પછી બીજા; દરેક લાઇનમાં Family Name સરખું). જે લોકો પહેલેથી ભક્ત તરીકે નોંધાયેલા છે તેઓ નોંધણી નંબર (કે એ જ મોબાઇલ અને નામ) થી આપમેળે જોડાઈ જાય છે, એટલે કોઈ બે વાર નોંધાતું નથી. મોબાઇલ વાળા નવા લોકો નવા નોંધણી નંબર સાથે ભક્ત બને છે; મોબાઇલ વગરનું નાનું બાળક ફક્ત પરિવારના સભ્ય તરીકે રહે છે. ઇમ્પોર્ટ પછી બધા નોંધણી નંબર સાથેની પરિણામ ફાઇલ ડાઉનલોડ કરી શકાય. એ જ ફાઇલ ફરી ઇમ્પોર્ટ કરો તો કંઈ બે વાર ઉમેરાતું નથી.'],
       },
     },
     {
@@ -28958,7 +29472,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.39.3';
+  const APP_VERSION = '0.40.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
