@@ -13979,6 +13979,7 @@ function boot() {
       'xl.f.address': 'Address',
       'xl.f.karyakarta': 'Karyakarta',
       'xl.f.introducedBy': 'Introduced By',
+      'xl.f.followupKaryakarta': 'Primary Follow-up Karyakarta',
       'xl.f.family': 'Family',
       'xl.f.dob': 'Date of Birth',
       'xl.f.gender': 'Gender',
@@ -13998,6 +13999,7 @@ function boot() {
       'xl.val.unknownOccupation': 'Occupation not recognised (saved as Other)',
       'xl.val.karyakartaNotFound': 'Karyakarta not found (left unassigned)',
       'xl.val.introducerNotFound': 'Introduced By not found (kept as text)',
+      'xl.val.followupNotFound': 'Primary Follow-up Karyakarta not found (assigned karyakarta is used)',
       'xl.val.unknownGender': 'Gender not recognised (left blank)',
       'xl.val.invalidMap': 'Location is not a link (left blank)',
       'xl.val.none': 'No problems found.',
@@ -14133,7 +14135,7 @@ function boot() {
       'xl.tpl.line3': 'Date of Birth: write as DD/MM/YYYY or YYYY-MM-DD. Leave blank if unknown.',
       'xl.tpl.line4': 'Qualification: Primary, Secondary, Higher Secondary, ITI, Diploma, Graduate, Postgraduate, Doctorate or Other.',
       'xl.tpl.line5': 'Occupation: Student, Private Job, Government Job, Business, Farmer, Professional, Homemaker, Retired or Other.',
-      'xl.tpl.line6': 'Karyakarta / Introduced By: write the karyakarta name (or ID or mobile) exactly as in the Karyakarta list. They are assigned automatically on import.',
+      'xl.tpl.line6': 'Assigned Karyakarta / Introduced By / Primary Follow-up Karyakarta: write the karyakarta name (or ID or mobile) as in the Karyakarta list. They are assigned automatically on import. If Primary Follow-up is empty, the Assigned Karyakarta does the follow-up.',
       'xl.tpl.line7': 'Gender: Male or Female (M / F also works). Gujarati Name: the name in Gujarati. Location: paste the Google Maps link of the house.',
       'activity.bhakt-imported': 'Excel import: {subject}',
     },
@@ -14198,6 +14200,7 @@ function boot() {
       'xl.f.address': 'સરનામું',
       'xl.f.karyakarta': 'કાર્યકર્તા',
       'xl.f.introducedBy': 'પરિચય કરાવનાર',
+      'xl.f.followupKaryakarta': 'પ્રાથમિક ફોલો-અપ કાર્યકર્તા',
       'xl.f.family': 'પરિવાર',
       'xl.f.dob': 'જન્મ તારીખ',
       'xl.f.gender': 'જાતિ',
@@ -14217,6 +14220,7 @@ function boot() {
       'xl.val.unknownOccupation': 'વ્યવસાય ઓળખાયો નહીં (અન્ય તરીકે સચવાશે)',
       'xl.val.karyakartaNotFound': 'કાર્યકર્તા મળ્યા નથી (સોંપ્યા વગર રહેશે)',
       'xl.val.introducerNotFound': 'પરિચય કરાવનાર મળ્યા નથી (લખાણ તરીકે સચવાશે)',
+      'xl.val.followupNotFound': 'પ્રાથમિક ફોલો-અપ કાર્યકર્તા મળ્યા નથી (સોંપાયેલ કાર્યકર્તા વપરાશે)',
       'xl.val.unknownGender': 'જાતિ ઓળખાઈ નહીં (ખાલી રહેશે)',
       'xl.val.invalidMap': 'લોકેશન લિંક નથી (ખાલી રહેશે)',
       'xl.val.none': 'કોઈ સમસ્યા મળી નથી.',
@@ -14352,7 +14356,7 @@ function boot() {
       'xl.tpl.line3': 'જન્મ તારીખ: DD/MM/YYYY કે YYYY-MM-DD લખો. ખબર ન હોય તો ખાલી રાખો.',
       'xl.tpl.line4': 'અભ્યાસ: Primary, Secondary, Higher Secondary, ITI, Diploma, Graduate, Postgraduate, Doctorate અથવા Other.',
       'xl.tpl.line5': 'વ્યવસાય: Student, Private Job, Government Job, Business, Farmer, Professional, Homemaker, Retired અથવા Other.',
-      'xl.tpl.line6': 'કાર્યકર્તા / પરિચય કરાવનાર: કાર્યકર્તા યાદીમાં છે તેવું જ નામ (કે ID કે મોબાઇલ) લખો. ઇમ્પોર્ટ વખતે આપમેળે સોંપાઈ જશે.',
+      'xl.tpl.line6': 'સોંપાયેલ કાર્યકર્તા / પરિચય કરાવનાર / પ્રાથમિક ફોલો-અપ કાર્યકર્તા: કાર્યકર્તા યાદીમાં છે તેવું નામ (કે ID કે મોબાઇલ) લખો. ઇમ્પોર્ટ વખતે આપમેળે સોંપાઈ જશે. પ્રાથમિક ફોલો-અપ ખાલી હોય તો સોંપાયેલ કાર્યકર્તા ફોલો-અપ કરશે.',
       'xl.tpl.line7': 'જાતિ: પુરુષ/સ્ત્રી (Male/Female કે M/F પણ ચાલે). ગુજરાતી નામ: ગુજરાતીમાં નામ. લોકેશન: ઘરની Google Maps લિંક પેસ્ટ કરો.',
       'activity.bhakt-imported': 'એક્સેલ ઇમ્પોર્ટ: {subject}',
     },
@@ -14385,14 +14389,15 @@ function boot() {
     { key: 'qualification', aliases: ['qualification', 'education', 'study', 'degree', 'અભ્યાસ', 'શિક્ષણ'] },
     { key: 'occupation', aliases: ['occupation', 'profession', 'work', 'job', 'business', 'વ્યવસાય', 'ધંધો'] },
     { key: 'address', aliases: ['address', 'fulladdress', 'સરનામું'] },
+    { key: 'followupKaryakarta', aliases: ['primaryfollowupkaryakarta', 'followupkaryakarta', 'primaryfollowup', 'followup', 'followupby', 'ફોલોઅપકાર્યકર્તા'] },
     { key: 'introducedBy', aliases: ['introducedby', 'introducedbykaryakarta', 'introducer', 'reference', 'referredby', 'પરિચયકરાવનાર'] },
     { key: 'karyakarta', aliases: ['karyakarta', 'assignedkaryakarta', 'karyakartaname', 'sevak', 'કાર્યકર્તા', 'સોંપેલકાર્યકર્તા'] },
     { key: 'family', aliases: ['family', 'familyname', 'familyhead', 'parivar', 'પરિવાર'] },
     { key: 'dob', aliases: ['dateofbirth', 'dob', 'birthdate', 'birthday', 'bornon', 'જન્મતારીખ'] },
   ]);
-  const FIELD_ORDER = Object.freeze(['name', 'nameGu', 'gender', 'dob', 'mobile', 'city', 'zone', 'village', 'address', 'mapUrl', 'qualification', 'occupation', 'karyakarta', 'introducedBy', 'family']);
+  const FIELD_ORDER = Object.freeze(['name', 'nameGu', 'gender', 'dob', 'mobile', 'city', 'zone', 'village', 'address', 'mapUrl', 'qualification', 'occupation', 'karyakarta', 'introducedBy', 'followupKaryakarta', 'family']);
   const REQUIRED = Object.freeze(FIELDS.filter((f) => f.required).map((f) => f.key));
-  const TEMPLATE_HEADERS = Object.freeze(['English Name', 'Gujarati Name', 'Gender', 'Date of Birth', 'Mobile Number', 'City', 'Zone', 'Village', 'Address', 'Location (Google Map Link)', 'Qualification', 'Occupation', 'Assigned Karyakarta', 'Introduced By', 'Family']);
+  const TEMPLATE_HEADERS = Object.freeze(['English Name', 'Gujarati Name', 'Gender', 'Date of Birth', 'Mobile Number', 'City', 'Zone', 'Village', 'Address', 'Location (Google Map Link)', 'Qualification', 'Occupation', 'Assigned Karyakarta', 'Introduced By', 'Primary Follow-up Karyakarta', 'Family']);
 
   /* ======================================================================
      CSV (own parser: works without SheetJS) and cell helpers
@@ -14652,6 +14657,10 @@ function boot() {
       values.introducedById = iMatch ? iMatch.id : '';
       values.introducedByName = iText && !iMatch ? iText : '';
       if (iText && !iMatch) warnings.push('introducerNotFound');
+      const fText = cellText(at(row.cells, 'followupKaryakarta'));
+      const fMatch = findKaryakarta(ctx.karyakartas, fText);
+      values.followupKaryakartaId = fMatch ? fMatch.id : '';
+      if (fText && !fMatch) warnings.push('followupNotFound');
 
       let dupOf = null;
       if (Domain.isValidMobile(values.mobile) && seen.has(values.mobile)) { issues.push('duplicateMobile'); dupOf = seen.get(values.mobile); }
@@ -14681,6 +14690,7 @@ function boot() {
       unknownOccupation: warn('unknownOccupation'),
       karyakartaNotFound: warn('karyakartaNotFound'),
       introducerNotFound: warn('introducerNotFound'),
+      followupNotFound: warn('followupNotFound'),
       unknownGender: warn('unknownGender'),
       invalidMap: warn('invalidMap'),
       withProblems: validated.filter((r) => r.issues.length).length,
@@ -14718,8 +14728,9 @@ function boot() {
     }
     if (mapped.karyakarta) {
       take('karyakartaId', values.karyakartaId);
-      if (patch.karyakartaId && (!existing.followupKaryakartaId || existing.followupKaryakartaId === existing.karyakartaId)) patch.followupKaryakartaId = patch.karyakartaId;
+      if (patch.karyakartaId && !values.followupKaryakartaId && (!existing.followupKaryakartaId || existing.followupKaryakartaId === existing.karyakartaId)) patch.followupKaryakartaId = patch.karyakartaId;
     }
+    if (mapped.followupKaryakarta && values.followupKaryakartaId) take('followupKaryakartaId', values.followupKaryakartaId);
     if (mapped.introducedBy) {
       if (values.introducedById) take('introducedById', values.introducedById);
       else if (values.introducedByName && !existing.introducedById) take('introducedByName', values.introducedByName);
@@ -14768,7 +14779,7 @@ function boot() {
     degree: '', specialization: '', college: '', company: '', designation: '', businessType: '', skills: '',
     joinedOn: today, firstSabhaDate: '', category: 'regular',
     karyakartaId: values.karyakartaId || '', introducedById: values.introducedById || '', introducedByName: values.introducedByName || '',
-    followupKaryakartaId: values.karyakartaId || '', sabhaGroup: '', notes: '', status: 'active',
+    followupKaryakartaId: values.followupKaryakartaId || values.karyakartaId || '', sabhaGroup: '', notes: '', status: 'active',
   });
 
   /**
@@ -14827,9 +14838,9 @@ function boot() {
         name: t('xl.tpl.sheet'),
         rows: [
           TEMPLATE_HEADERS.slice(),
-          ['Ramesh Patel', 'રમેશભાઈ પટેલ', 'Male', '15/08/1985', '9876543210', 'Kadi', 'Zone-1', 'Kadi', '12, Shanti Society', 'https://maps.google.com/?q=23.2,72.3', 'Graduate', 'Farmer', '', '', 'Patel Family'],
-          ['Hiral Shah', 'હિરલ શાહ', 'Female', '1992-03-21', '9123456780', 'Ahmedabad', 'Zone-2', 'Ahmedabad', '45 Green Park', '', 'Postgraduate', 'Private Job', '', '', 'Shah Family'],
-          ['Jayesh Desai', '', 'Male', '', '9988776655', '', '', 'Mehsana', '', '', 'Higher Secondary', 'Business', '', '', ''],
+          ['Ramesh Patel', 'રમેશભાઈ પટેલ', 'Male', '15/08/1985', '9876543210', 'Kadi', 'Zone-1', 'Kadi', '12, Shanti Society', 'https://maps.google.com/?q=23.2,72.3', 'Graduate', 'Farmer', '', '', '', 'Patel Family'],
+          ['Hiral Shah', 'હિરલ શાહ', 'Female', '1992-03-21', '9123456780', 'Ahmedabad', 'Zone-2', 'Ahmedabad', '45 Green Park', '', 'Postgraduate', 'Private Job', '', '', '', 'Shah Family'],
+          ['Jayesh Desai', '', 'Male', '', '9988776655', '', '', 'Mehsana', '', '', 'Higher Secondary', 'Business', '', '', '', ''],
         ],
       },
       { name: t('xl.tpl.help'), rows: [[t('xl.tpl.help')]].concat([1, 2, 3, 4, 5, 6, 7].map((n) => [t(`xl.tpl.line${n}`)])) },
@@ -14838,7 +14849,7 @@ function boot() {
 
   const karyakartaName = (data) => { const map = new Map(data.karyakartas.map((k) => [k.id, k.name])); return (id) => map.get(id) || ''; };
 
-  /** Bhakt list. The first 15 columns are the same as the import template, so an export can be imported again. */
+  /** Bhakt list. The first 16 columns are the same as the import template, so an export can be imported again. */
   function exportBhakts(data, now) {
     const nameOf = karyakartaName(data);
     const index = AttendanceStats.createIndex(data, now.date);
@@ -14849,7 +14860,7 @@ function boot() {
       return [
         b.name, b.nameGu || '', b.gender ? Domain.label('gender', b.gender) : '', b.dob || '', b.mobile, b.city || '', b.zone || '', b.village || '',
         b.address || '', b.mapUrl || '', b.qualification ? Domain.label('qualification', b.qualification) : '', b.occupation ? Domain.label('occupation', b.occupation) : '',
-        nameOf(b.karyakartaId), nameOf(b.introducedById) || b.introducedByName || '', b.familyName || '',
+        nameOf(b.karyakartaId), nameOf(b.introducedById) || b.introducedByName || '', nameOf(b.followupKaryakartaId), b.familyName || '',
         b.code || '', b.altMobile || '', b.category ? Domain.label('category', b.category) : '',
         b.sabhaGroup ? Domain.label('sgroup', b.sabhaGroup) : '', b.joinedOn || '', b.status || 'active', s.percent === null ? '' : s.percent,
       ];
@@ -19309,7 +19320,7 @@ function boot() {
   const HEADERS = Object.freeze([
     'Family Name', 'Family Number (optional)', 'Relation', 'Register Number (if already registered)', 'English Name', 'Gujarati Name', 'Gender', 'Date of Birth',
     'Mobile Number', 'City', 'Zone', 'Village', 'Address', 'Location (Google Map Link)', 'Qualification', 'Occupation',
-    'Assigned Karyakarta', 'Introduced By',
+    'Assigned Karyakarta', 'Introduced By', 'Primary Follow-up Karyakarta',
   ]);
 
   /** field -> header names (normalised); first an exact pass, then a "contains" pass for the long ones. */
@@ -19331,6 +19342,7 @@ function boot() {
     { key: 'qualification', exact: ['qualification', 'education', 'શિક્ષણ'] },
     { key: 'occupation', exact: ['occupation', 'work', 'job', 'વ્યવસાય'] },
     { key: 'karyakarta', exact: ['assignedkaryakarta', 'karyakarta', 'કાર્યકર્તા'], contains: ['assignedkaryakarta'] },
+    { key: 'followupKaryakarta', exact: ['primaryfollowupkaryakarta', 'followupkaryakarta', 'primaryfollowup', 'followup', 'followupby', 'ફોલોઅપકાર્યકર્તા'], contains: ['followup'] },
     { key: 'introducedBy', exact: ['introducedby', 'introducer', 'referredby', 'પરિચયકરાવનાર'], contains: ['introducedby'] },
   ]);
 
@@ -19507,7 +19519,7 @@ function boot() {
         city: text(c, 'city'), zone: text(c, 'zone'), village: text(c, 'village'), address: text(c, 'address'),
         mapText: text(c, 'mapUrl'), mapUrl: ExcelIO.mapLinkFrom(text(c, 'mapUrl')),
         qualification: qual === null ? 'other' : qual, occupation: occ === null ? 'other' : occ,
-        karyakartaText: text(c, 'karyakarta'), introText: text(c, 'introducedBy'), notes,
+        karyakartaText: text(c, 'karyakarta'), introText: text(c, 'introducedBy'), followupText: text(c, 'followupKaryakarta'), notes,
       };
     });
 
@@ -19548,7 +19560,7 @@ function boot() {
       let head = g.people.find((p) => p.relation === 'head') || g.people[0];
       const explicitHead = g.people.some((p) => p.relation === 'head');
       // inherit from head
-      ['city', 'zone', 'village', 'address', 'mapUrl', 'mapText', 'karyakartaText', 'introText'].forEach((k) => {
+      ['city', 'zone', 'village', 'address', 'mapUrl', 'mapText', 'karyakartaText', 'introText', 'followupText'].forEach((k) => {
         g.people.forEach((p) => { if (!p[k]) p[k] = head[k]; });
       });
       // an existing family: by its Family Number (code), else the family a matched person already belongs to
@@ -19579,6 +19591,8 @@ function boot() {
         const intro = ExcelIO.findKaryakarta(ctx.karyakartas, p.introText);
         p.introducedById = intro ? intro.id : '';
         p.introducedByName = p.introText && !intro ? p.introText : '';
+        const fu = ExcelIO.findKaryakarta(ctx.karyakartas, p.followupText);
+        p.followupKaryakartaId = fu ? fu.id : '';
 
         // who is this person already?
         let match = null;
@@ -19641,7 +19655,7 @@ function boot() {
         name: p.name, nameGu: p.nameGu, mobile: p.mobile, dob: p.dob, gender: p.gender, mapUrl: p.mapUrl,
         village: p.village, city: p.city, zone: p.zone, address: p.address, family: family,
         qualification: p.qualification, occupation: p.occupation, karyakartaId: p.karyakartaId,
-        introducedById: p.introducedById, introducedByName: p.introducedByName,
+        introducedById: p.introducedById, introducedByName: p.introducedByName, followupKaryakartaId: p.followupKaryakartaId,
       }, BhaktDirectory.nextCode(DataService.list('bhakts')), today),
     };
   }
@@ -19666,7 +19680,8 @@ function boot() {
               if (!b.gender && p.gender) patch.gender = p.gender;
               if (!b.dob && p.dob) patch.dob = p.dob;
               if (!b.mapUrl && p.mapUrl) patch.mapUrl = p.mapUrl;
-              if (!b.karyakartaId && p.karyakartaId) { patch.karyakartaId = p.karyakartaId; patch.followupKaryakartaId = p.karyakartaId; }
+              if (!b.karyakartaId && p.karyakartaId) { patch.karyakartaId = p.karyakartaId; patch.followupKaryakartaId = p.followupKaryakartaId || p.karyakartaId; }
+              else if (!b.followupKaryakartaId && p.followupKaryakartaId) patch.followupKaryakartaId = p.followupKaryakartaId;
               if (Object.keys(patch).length) DataService.update('bhakts', b.id, patch);
             }
             out.linked += 1;
@@ -19713,13 +19728,13 @@ function boot() {
         name: t('fi.sheet'),
         rows: [
           HEADERS.slice(),
-          ['Patel Family', '', 'Head', '', 'Ramesh Patel', 'રમેશભાઈ પટેલ', 'Male', '15/08/1985', '9876543210', 'Kadi', 'Zone-1', 'Kadi', '12, Shanti Society', 'https://maps.google.com/?q=23.2,72.3', 'Graduate', 'Farmer', '', ''],
-          ['Patel Family', '', 'Spouse', '', 'Hansa Patel', 'હંસાબેન પટેલ', 'Female', '1988-02-10', '9876543211', '', '', '', '', '', 'Graduate', 'Housewife', '', ''],
-          ['Patel Family', '', 'Son', '', 'Jay Patel', 'જય પટેલ', 'Male', '2010-05-05', '', '', '', '', '', '', '', '', '', ''],
-          ['Patel Family', '', 'Head', '', 'Suresh Patel', 'સુરેશ પટેલ', 'Male', '1979-03-03', '9822222222', 'Mehsana', 'Zone-3', 'Mehsana', '8, Radhe Society', '', 'Higher Secondary', 'Business', '', ''],
-          ['Patel Family', '', 'Spouse', '', 'Meena Patel', '', 'Female', '', '9833333333', '', '', '', '', '', '', '', '', ''],
-          ['Shah Family', '', 'Head', 'BH-0007', 'Hiral Shah', 'હિરલ શાહ', 'Female', '', '', 'Ahmedabad', 'Zone-2', 'Ahmedabad', '45 Green Park', '', '', '', '', ''],
-          ['Shah Family', '', 'Father', '', 'Mahesh Shah', '', 'Male', '1960-01-01', '9123456780', '', '', '', '', '', '', '', '', ''],
+          ['Patel Family', '', 'Head', '', 'Ramesh Patel', 'રમેશભાઈ પટેલ', 'Male', '15/08/1985', '9876543210', 'Kadi', 'Zone-1', 'Kadi', '12, Shanti Society', 'https://maps.google.com/?q=23.2,72.3', 'Graduate', 'Farmer', '', '', ''],
+          ['Patel Family', '', 'Spouse', '', 'Hansa Patel', 'હંસાબેન પટેલ', 'Female', '1988-02-10', '9876543211', '', '', '', '', '', 'Graduate', 'Housewife', '', '', ''],
+          ['Patel Family', '', 'Son', '', 'Jay Patel', 'જય પટેલ', 'Male', '2010-05-05', '', '', '', '', '', '', '', '', '', '', ''],
+          ['Patel Family', '', 'Head', '', 'Suresh Patel', 'સુરેશ પટેલ', 'Male', '1979-03-03', '9822222222', 'Mehsana', 'Zone-3', 'Mehsana', '8, Radhe Society', '', 'Higher Secondary', 'Business', '', '', ''],
+          ['Patel Family', '', 'Spouse', '', 'Meena Patel', '', 'Female', '', '9833333333', '', '', '', '', '', '', '', '', '', ''],
+          ['Shah Family', '', 'Head', 'BH-0007', 'Hiral Shah', 'હિરલ શાહ', 'Female', '', '', 'Ahmedabad', 'Zone-2', 'Ahmedabad', '45 Green Park', '', '', '', '', '', ''],
+          ['Shah Family', '', 'Father', '', 'Mahesh Shah', '', 'Male', '1960-01-01', '9123456780', '', '', '', '', '', '', '', '', '', ''],
         ],
       },
       { name: t('fi.sheet.help'), rows: [[t('fi.title')]].concat([1, 2, 3, 4, 5, 6].map((n) => [t(`fi.help${n}`)])) },
@@ -28050,7 +28065,7 @@ function boot() {
           'Export: choose Bhakts, Attendance, Karyakartas or a Report and download as Excel (.xlsx) or CSV.',
           'Masters tab (admin): import Karyakartas, Families, Events, Other Seva names, Mithai Items, Mithai Team and Visitors. Choose the master, download its template (or one template with all masters), fill it, upload it, check the preview and press Import.',
         ],
-        tips: ['Suggested order: Karyakartas → Bhakts → Families → Events → Other Seva → Mithai Items → Mithai Team → Visitors. Existing records are never duplicated; wrong rows are shown with the reason and are not imported.', 'Import into Sample data first to practise.', 'If Excel files do not open on your device, use CSV. It works everywhere.', 'Bhakt Directory has an "Import from Excel" button (admin) that opens this Import tab directly.', 'The Excel file now also has Gender, Gujarati Name and Location (Google Map link) columns, so you can fill everything in Excel and import it. Karyakarta and Introduced By are matched by name, ID or mobile (small differences like bhai/ben are tolerated) and assigned automatically. When you choose "update existing", the file values replace the app values.', 'The "Master file" tab is the one file for adding whole families together with their bhakts: one row per person, already registered people are linked by Register Number, new people are registered, nobody is added twice. Use the Import tab for updating existing bhakts or for many single bhakts.'],
+        tips: ['Suggested order: Karyakartas → Bhakts → Families → Events → Other Seva → Mithai Items → Mithai Team → Visitors. Existing records are never duplicated; wrong rows are shown with the reason and are not imported.', 'Import into Sample data first to practise.', 'If Excel files do not open on your device, use CSV. It works everywhere.', 'Bhakt Directory has an "Import from Excel" button (admin) that opens this Import tab directly.', 'The Excel file now also has Gender, Gujarati Name and Location (Google Map link) columns, so you can fill everything in Excel and import it. Karyakarta and Introduced By are matched by name, ID or mobile (small differences like bhai/ben are tolerated) and assigned automatically. When you choose "update existing", the file values replace the app values.', 'The "Master file" tab is the one file for adding whole families together with their bhakts: one row per person, already registered people are linked by Register Number, new people are registered, nobody is added twice. Use the Import tab for updating existing bhakts or for many single bhakts.', 'Three karyakarta columns can be filled in Excel: Assigned Karyakarta, Introduced By and Primary Follow-up Karyakarta. Write the name, ID or mobile as in the Karyakarta list and they are assigned on import. If Primary Follow-up is left empty, the Assigned Karyakarta does the follow-up. The Master file (family) template has the same three columns.'],
       },
       gu: {
         title: 'Excel ઇમ્પોર્ટ / એક્સપોર્ટ',
@@ -28061,7 +28076,7 @@ function boot() {
           'એક્સપોર્ટ: ભક્તો, હાજરી, કાર્યકર્તા કે રિપોર્ટ પસંદ કરી Excel (.xlsx) કે CSV માં ડાઉનલોડ કરો.',
           'માસ્ટર ડેટા ટૅબ (એડમિન): કાર્યકર્તા, પરિવાર, કાર્યક્રમ, અન્ય સેવાના નામ, મીઠાઈ આઇટમ, મીઠાઈ ટીમ અને મુલાકાતી ઇમ્પોર્ટ કરો. માસ્ટર પસંદ કરો, તેનું ટેમ્પલેટ (કે બધા માસ્ટરનું એક ટેમ્પલેટ) ડાઉનલોડ કરી ભરો, અપલોડ કરો, પૂર્વદર્શન તપાસો અને ઇમ્પોર્ટ દબાવો.',
         ],
-        tips: ['ભલામણ ક્રમ: કાર્યકર્તા → ભક્તો → પરિવાર → કાર્યક્રમ → અન્ય સેવા → મીઠાઈ આઇટમ → મીઠાઈ ટીમ → મુલાકાતી. પહેલેથી હોય તેવી નોંધ બેવડાતી નથી; ખોટી હરોળ કારણ સાથે બતાવાય છે અને ઇમ્પોર્ટ થતી નથી.', 'પ્રેક્ટિસ માટે પહેલાં નમૂનાના ડેટામાં ઇમ્પોર્ટ કરો.', 'તમારા ડિવાઇસમાં Excel ફાઇલ ન ખુલે તો CSV વાપરો. તે બધે ચાલે.', 'ભક્ત ડિરેક્ટરીમાં "Excel થી ઇમ્પોર્ટ" બટન (એડમિન) છે, જે સીધું આ ઇમ્પોર્ટ ટૅબ ખોલે છે.', 'એક્સેલ ફાઇલમાં હવે જાતિ, ગુજરાતી નામ અને લોકેશન (Google Map લિંક) કૉલમ પણ છે, એટલે બધું એક્સેલમાં ભરીને ઇમ્પોર્ટ કરી શકાય. કાર્યકર્તા અને પરિચય કરાવનાર નામ, ID કે મોબાઇલથી મળી જાય છે (ભાઈ/બેન જેવો નાનો ફરક ચાલે) અને આપમેળે સોંપાઈ જાય છે. "હાજર ભક્તો અપડેટ કરો" પસંદ કરો ત્યારે ફાઇલની કિંમત એપની કિંમતની જગ્યાએ આવે છે.', '"માસ્ટર ફાઇલ" ટૅબ આખા પરિવાર અને તેમના ભક્તોને એકસાથે ઉમેરવાની એક ફાઇલ છે: દરેક વ્યક્તિની એક લાઇન, નોંધાયેલા લોકો નોંધણી નંબરથી જોડાય, નવા નોંધાય, કોઈ બે વાર ઉમેરાતું નથી. હાલના ભક્તો અપડેટ કરવા કે ઘણા એકલા ભક્તો માટે Import ટૅબ વાપરો.'],
+        tips: ['ભલામણ ક્રમ: કાર્યકર્તા → ભક્તો → પરિવાર → કાર્યક્રમ → અન્ય સેવા → મીઠાઈ આઇટમ → મીઠાઈ ટીમ → મુલાકાતી. પહેલેથી હોય તેવી નોંધ બેવડાતી નથી; ખોટી હરોળ કારણ સાથે બતાવાય છે અને ઇમ્પોર્ટ થતી નથી.', 'પ્રેક્ટિસ માટે પહેલાં નમૂનાના ડેટામાં ઇમ્પોર્ટ કરો.', 'તમારા ડિવાઇસમાં Excel ફાઇલ ન ખુલે તો CSV વાપરો. તે બધે ચાલે.', 'ભક્ત ડિરેક્ટરીમાં "Excel થી ઇમ્પોર્ટ" બટન (એડમિન) છે, જે સીધું આ ઇમ્પોર્ટ ટૅબ ખોલે છે.', 'એક્સેલ ફાઇલમાં હવે જાતિ, ગુજરાતી નામ અને લોકેશન (Google Map લિંક) કૉલમ પણ છે, એટલે બધું એક્સેલમાં ભરીને ઇમ્પોર્ટ કરી શકાય. કાર્યકર્તા અને પરિચય કરાવનાર નામ, ID કે મોબાઇલથી મળી જાય છે (ભાઈ/બેન જેવો નાનો ફરક ચાલે) અને આપમેળે સોંપાઈ જાય છે. "હાજર ભક્તો અપડેટ કરો" પસંદ કરો ત્યારે ફાઇલની કિંમત એપની કિંમતની જગ્યાએ આવે છે.', '"માસ્ટર ફાઇલ" ટૅબ આખા પરિવાર અને તેમના ભક્તોને એકસાથે ઉમેરવાની એક ફાઇલ છે: દરેક વ્યક્તિની એક લાઇન, નોંધાયેલા લોકો નોંધણી નંબરથી જોડાય, નવા નોંધાય, કોઈ બે વાર ઉમેરાતું નથી. હાલના ભક્તો અપડેટ કરવા કે ઘણા એકલા ભક્તો માટે Import ટૅબ વાપરો.', 'એક્સેલમાં ત્રણ કાર્યકર્તા કૉલમ ભરી શકાય: સોંપાયેલ કાર્યકર્તા, પરિચય કરાવનાર અને પ્રાથમિક ફોલો-અપ કાર્યકર્તા. કાર્યકર્તા યાદીમાં છે તેમ નામ, ID કે મોબાઇલ લખો તો ઇમ્પોર્ટ વખતે સોંપાઈ જશે. પ્રાથમિક ફોલો-અપ ખાલી હોય તો સોંપાયેલ કાર્યકર્તા ફોલો-અપ કરશે. માસ્ટર ફાઇલ (પરિવાર) ટેમ્પલેટમાં પણ આ જ ત્રણ કૉલમ છે.'],
       },
     },
     {
@@ -29536,7 +29551,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.40.3';
+  const APP_VERSION = '0.41.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
