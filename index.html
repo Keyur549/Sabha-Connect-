@@ -18742,9 +18742,11 @@ function boot() {
       'fmp.showing': 'Showing {n} of {all} families',
       'fmp.col.family': 'Family',
       'fmp.col.head': 'Head of Family',
+      'fmp.col.city': 'City',
+      'fmp.col.zone': 'Zone',
       'fmp.col.village': 'Village',
       'fmp.col.members': 'Members',
-      'fmp.col.karyakarta': 'Karyakarta',
+      'fmp.col.karyakarta': 'Assigned Karyakarta',
       'fmp.col.contact': 'Contact',
       'fmp.col.attendance': 'Attendance',
       'fmp.col.actions': 'Actions',
@@ -18814,9 +18816,11 @@ function boot() {
       'fmp.showing': '{all} માંથી {n} પરિવાર',
       'fmp.col.family': 'પરિવાર',
       'fmp.col.head': 'પરિવારના વડા',
+      'fmp.col.city': 'શહેર',
+      'fmp.col.zone': 'ઝોન',
       'fmp.col.village': 'ગામ',
       'fmp.col.members': 'સભ્યો',
-      'fmp.col.karyakarta': 'કાર્યકર્તા',
+      'fmp.col.karyakarta': 'સોંપાયેલ કાર્યકર્તા',
       'fmp.col.contact': 'સંપર્ક',
       'fmp.col.attendance': 'હાજરી',
       'fmp.col.actions': 'કાર્યો',
@@ -18930,7 +18934,8 @@ function boot() {
       const attendance = Families.attendanceOf(family, ctx.data, ctx.today, 0, ctx.index);
       const head = Families.headOf(family);
       const headView = head ? Families.memberView(head, ctx.lookups, ctx.today) : null;
-      const karyakarta = ctx.lookups.karyakartas.get(family.karyakartaId);
+      const headBhakt = head && head.bhaktId ? ctx.lookups.bhakts.get(head.bhaktId) : null;
+      const karyakarta = ctx.lookups.karyakartas.get(family.karyakartaId) || (headBhakt ? ctx.lookups.karyakartas.get(headBhakt.karyakartaId) : null);
       const heading = (key) => headerLabel(key);
       const td = (col, children) => el('td', { dataset: { col, label: heading(col) } }, [].concat(children));
       return el('tr', { class: 'fmp-row', dataset: { id: family.id } }, [
@@ -18939,7 +18944,9 @@ function boot() {
           el('small', { text: family.code }),
         ])),
         td('head', headView ? headView.name : t('fm.noHead')),
-        td('village', [dash(family.village), ...(family.zone || family.city ? [el('small', { class: 'dt__sub text-muted', dataset: { view: 'place' }, text: [family.zone, family.city].filter(Boolean).join(' · ') })] : [])]),
+        td('city', dash(family.city)),
+        td('zone', dash(family.zone)),
+        td('village', dash(family.village)),
         td('members', el('span', { dataset: { cell: 'members' }, text: fmtNumber(family.members.length) })),
         td('karyakarta', dash(karyakarta && karyakarta.name)),
         td('contact', family.mobile ? el('a', { class: 'plain-link dt__tel', href: Followups.telUrl(family.mobile), text: family.mobile }) : '—'),
@@ -19028,7 +19035,7 @@ function boot() {
           Utils.renderIcons();
           return;
         }
-        const cols = ['family', 'head', 'village', 'members', 'karyakarta', 'contact', 'attendance', 'actions'];
+        const cols = ['family', 'head', 'city', 'zone', 'village', 'members', 'karyakarta', 'contact', 'attendance', 'actions'];
         listHost.replaceChildren(el('div', { class: 'dt-wrap fmp-wrap' }, [
           el('table', { class: 'dt fmp-table', dataset: { table: 'families' } }, [
             el('thead', {}, [el('tr', {}, cols.map((c) => el('th', { scope: 'col', text: headerLabel(c) })))]),
@@ -29529,7 +29536,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.40.2';
+  const APP_VERSION = '0.40.3';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
