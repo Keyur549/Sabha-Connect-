@@ -5104,7 +5104,7 @@ function boot() {
   }
 
   const BUILDERS = {
-    text: textField, tel: textField, date: textField, time: textField, number: textField,
+    text: textField, tel: textField, date: textField, time: textField, number: textField, email: textField, password: textField,
     select: selectField, checklist: checklistField, textarea: textareaField, photo: photoField,
   };
 
@@ -29551,7 +29551,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.41.0';
+  const APP_VERSION = '0.41.1';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
