@@ -28668,6 +28668,7 @@ function boot() {
       'cl.status.off': 'Cloud is off', 'cl.status.unsupported': 'Not available from a local file', 'cl.status.loading': 'Connecting…', 'cl.status.signed-out': 'Signed out',
       'cl.status.syncing': 'Syncing…', 'cl.status.online': 'Connected and in sync', 'cl.status.error': 'Problem: {error}',
       'cl.signedAs': 'Signed in as {email}', 'cl.lastSync': 'Last saved to cloud: {time}', 'cl.pending': '{n} changes waiting',
+      'cl.pw.btn': 'Change my password', 'cl.pw.title': 'Change password', 'cl.pw.save': 'Change password', 'cl.pw.current': 'Current password', 'cl.pw.next': 'New password (min 6 characters)', 'cl.pw.again': 'New password again', 'cl.pw.short': 'New password must be at least 6 characters.', 'cl.pw.mismatch': 'The two new passwords do not match.', 'cl.pw.done': 'Password changed.',
       'cl.signOut': 'Sign out', 'cl.signOutWipe': 'Sign out and remove data from this device', 'cl.wipe.title': 'Sign out and remove data?', 'cl.wipe.message': 'My data will be removed from this device. It stays safe in the cloud and comes back when you sign in again.', 'cl.wipe.confirm': 'Sign out and remove',
       'cl.users': 'Users and logins (add karyakarta)',
       'cl.upload': 'Upload this device\'s data to cloud', 'cl.download': 'Download cloud data to this device',
@@ -28694,6 +28695,7 @@ function boot() {
       'cl.status.off': 'ક્લાઉડ બંધ છે', 'cl.status.unsupported': 'લોકલ ફાઇલમાંથી ઉપલબ્ધ નથી', 'cl.status.loading': 'જોડાઈ રહ્યું છે…', 'cl.status.signed-out': 'સાઇન આઉટ',
       'cl.status.syncing': 'સિંક થઈ રહ્યું છે…', 'cl.status.online': 'જોડાયેલ અને સિંકમાં', 'cl.status.error': 'સમસ્યા: {error}',
       'cl.signedAs': '{email} તરીકે સાઇન ઇન', 'cl.lastSync': 'ક્લાઉડમાં છેલ્લે સચવાયું: {time}', 'cl.pending': '{n} ફેરફાર રાહ જુએ છે',
+      'cl.pw.btn': 'મારો પાસવર્ડ બદલો', 'cl.pw.title': 'પાસવર્ડ બદલો', 'cl.pw.save': 'પાસવર્ડ બદલો', 'cl.pw.current': 'હાલનો પાસવર્ડ', 'cl.pw.next': 'નવો પાસવર્ડ (ઓછામાં ઓછા 6 અક્ષર)', 'cl.pw.again': 'નવો પાસવર્ડ ફરી', 'cl.pw.short': 'નવો પાસવર્ડ ઓછામાં ઓછા 6 અક્ષરનો હોવો જોઈએ.', 'cl.pw.mismatch': 'બંને નવા પાસવર્ડ સરખા નથી.', 'cl.pw.done': 'પાસવર્ડ બદલાઈ ગયો.',
       'cl.signOut': 'સાઇન આઉટ', 'cl.signOutWipe': 'સાઇન આઉટ કરી આ ડિવાઇસમાંથી ડેટા કાઢો', 'cl.wipe.title': 'સાઇન આઉટ કરી ડેટા કાઢવો?', 'cl.wipe.message': 'મારો ડેટા આ ડિવાઇસમાંથી નીકળી જશે. તે ક્લાઉડમાં સુરક્ષિત રહે છે અને ફરી સાઇન ઇન કરતા પાછો આવશે.', 'cl.wipe.confirm': 'સાઇન આઉટ કરી કાઢો',
       'cl.users': 'યુઝર્સ અને લૉગિન (કાર્યકર્તા ઉમેરો)',
       'cl.upload': 'આ ડિવાઇસનો ડેટા ક્લાઉડમાં અપલોડ કરો', 'cl.download': 'ક્લાઉડનો ડેટા આ ડિવાઇસ પર ઉતારો',
@@ -28797,6 +28799,12 @@ function boot() {
       signIn: (email, password) => auth.signInWithEmailAndPassword(email, password),
       signOut: () => auth.signOut(),
       resetPassword: (email) => auth.sendPasswordResetEmail(email),
+      async changePassword(current, next) {
+        const user = auth.currentUser;
+        if (!user || !user.email) throw new Error('Not signed in');
+        await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, current));
+        await user.updatePassword(next);
+      },
       async fetchAll(names, scopeOf, sinceOf) {
         const out = {};
         await Promise.all(names.map(async (name) => {
@@ -29283,7 +29291,7 @@ function boot() {
       win.addEventListener('change', () => { setAttendanceMonths(win.value); Utils.toast(t('cl.win.saved'), 'success'); global.setTimeout(() => global.location.reload(), 900); });
       children.push(el('p', { class: 'st-hint', text: t('cl.member.card', { level: t(`ac.level.${m.level}`) }) }),
         el('label', { class: 'filter-field st-field' }, [el('span', { text: t('cl.win.label') }), win]), el('p', { class: 'st-hint', text: t('cl.win.hint') }),
-        el('div', { class: 'st-actions' }, [el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'cl-signout' }, text: t('cl.signOut'), onclick: () => signOut() })]));
+        el('div', { class: 'st-actions' }, [el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'cl-password' }, text: t('cl.pw.btn'), onclick: () => changeMyPassword() }), el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'cl-signout' }, text: t('cl.signOut'), onclick: () => signOut() })]));
       return el('section', { class: 'card st-card', dataset: { section: 'cloud' } }, children);
     }
     const btn = (action, label, cls = 'btn--ghost', onclick) => el('button', { class: `btn ${cls}`, type: 'button', dataset: { action }, onclick, text: label });
@@ -29307,6 +29315,7 @@ function boot() {
       const actions = [];
       if (state.user) {
         if (!(global.SabhaConnect.Access && global.SabhaConnect.Access.isLimited())) actions.push(btn('cl-users', t('cl.users'), 'btn--primary', () => global.SabhaConnect.Navigation.go('users')));
+        actions.push(btn('cl-password', t('cl.pw.btn'), 'btn--ghost', () => changeMyPassword()));
         actions.push(btn('cl-signout', t('cl.signOut'), 'btn--ghost', () => signOut()));
         actions.push(btn('cl-signout-wipe', t('cl.signOutWipe'), 'btn--ghost btn--danger-text', () => Modal.confirm({ title: t('cl.wipe.title'), message: t('cl.wipe.message'), confirmLabel: t('cl.wipe.confirm'), danger: true, onConfirm: () => signOut({ wipe: true }) })));
         actions.push(btn('cl-upload', t('cl.upload'), 'btn--ghost', () => Modal.confirm({ title: t('cl.upload.title'), message: t('cl.upload.message'), confirmLabel: t('cl.upload.confirm'), danger: true, onConfirm: async () => { const n = await uploadAll(); Utils.toast(t('cl.done.upload', { n }), 'success'); } })));
@@ -29395,6 +29404,22 @@ service cloud.firestore {
   }
 
   async function updateMember(uid, data) { ownerOnly(); await backend.setMember(uid, data); }
+  function changeMyPassword() {
+    Modal.form({
+      title: t('cl.pw.title'), submitLabel: t('cl.pw.save'),
+      fields: [
+        { name: 'current', type: 'password', label: t('cl.pw.current'), required: true, value: '' },
+        { name: 'next', type: 'password', label: t('cl.pw.next'), required: true, value: '' },
+        { name: 'again', type: 'password', label: t('cl.pw.again'), required: true, value: '' },
+      ],
+      async onSubmit(values, form) {
+        if (String(values.next).length < 6) { form.showError(t('cl.pw.short')); return false; }
+        if (values.next !== values.again) { form.showError(t('cl.pw.mismatch')); return false; }
+        try { await backend.changePassword(values.current, values.next); Utils.toast(t('cl.pw.done'), 'success'); return true; } catch (error) { form.showError(errorText(error)); return false; }
+      },
+    });
+  }
+
   async function resetLoginPassword(email) { ownerOnly(); await backend.resetPassword(String(email).trim()); }
 
   /** Write every bhakt, visitor and follow-up again with its owner mark (kk) so the rules can check it. */
@@ -29406,7 +29431,7 @@ service cloud.firestore {
   }
 
   const Cloud = {
-    grantLogin, updateMember, resetLoginPassword, restampAll, rulesText,
+    grantLogin, updateMember, resetLoginPassword, changeMyPassword, restampAll, rulesText,
     isOnline: () => Boolean(backend && state.user && state.status !== 'off' && !(Access() && Access().isLimited())),
     SYNCED, SDK_VERSION, start, signOut, config, isConfigured, parseConfigText, state: () => state,
     onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
@@ -29551,7 +29576,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.41.1';
+  const APP_VERSION = '0.42.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
