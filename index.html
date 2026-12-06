@@ -15062,7 +15062,7 @@ function boot() {
 
     /* ----- shared bits ----- */
     function drawNotice() {
-      notice.replaceChildren(libReady() ? null : el('p', { class: 'card xl-warn' }, [icon('triangle-alert'), ` ${t('xl.noSheetJs')}`]));
+      if (libReady()) notice.replaceChildren(); else notice.replaceChildren(el('p', { class: 'card xl-warn' }, [icon('triangle-alert'), ` ${t('xl.noSheetJs')}`]));
     }
 
     function stepper() {
@@ -22521,6 +22521,15 @@ function boot() {
   /* ---------- Translations ---------- */
   const TXT = {
     'mi.tab': ['Masters', 'માસ્ટર ડેટા'],
+    'mi.all.title': ['Import everything from ONE file', 'એક જ ફાઇલથી બધું ઇમ્પોર્ટ કરો'],
+    'mi.all.text': ['Download the all-masters template once, fill the sheets you need (leave the others empty) and upload the same file here. Every sheet goes to its own place in the right order.', 'બધા માસ્ટરનું ટેમ્પલેટ એક વાર ડાઉનલોડ કરો, જોઈતી શીટ ભરો (બાકીની ખાલી રાખો) અને એ જ ફાઇલ અહીં અપલોડ કરો. દરેક શીટ સાચા ક્રમમાં પોતાની જગ્યાએ જશે.'],
+    'mi.all.choose': ['Choose the filled all-masters file', 'ભરેલી બધા-માસ્ટરની ફાઇલ પસંદ કરો'],
+    'mi.all.sheet': ['Sheet', 'શીટ'], 'mi.all.missing': ['not in the file', 'ફાઇલમાં નથી'],
+    'mi.all.none': ['No master sheet with data was found. Use the names from the all-masters template.', 'ડેટા સાથેની કોઈ માસ્ટર શીટ મળી નહીં. બધા-માસ્ટર ટેમ્પલેટના નામ વાપરો.'],
+    'mi.all.do': ['Import all ({n})', 'બધું ઇમ્પોર્ટ કરો ({n})'],
+    'mi.all.note': ['Counts for Events, Families etc. already include what the earlier sheets of this file will add. Bhakts are imported separately from the Import tab (do that before Families).', 'કાર્યક્રમ, પરિવાર વગેરેની ગણતરીમાં આ ફાઇલની પહેલાંની શીટ જે ઉમેરશે તે પણ ગણાયું છે. ભક્તો ઇમ્પોર્ટ ટૅબમાંથી અલગથી ઇમ્પોર્ટ થાય છે (પરિવાર પહેલાં કરો).'],
+    'mi.all.done': ['Done. Added {added}, updated {updated}, skipped {skipped}, errors {errors}.', 'પૂર્ણ. ઉમેર્યા {added}, અપડેટ {updated}, છોડ્યા {skipped}, ભૂલ {errors}.'],
+    'mi.all.report': ['Download report', 'રિપોર્ટ ડાઉનલોડ કરો'],
     'mi.title': ['Import master data', 'માસ્ટર ડેટા ઇમ્પોર્ટ'],
     'mi.intro': ['Choose which master to import, download its template, fill it in and upload it. Bhakts are imported from the Import tab.', 'કયો માસ્ટર ઇમ્પોર્ટ કરવો તે પસંદ કરો, તેનું ટેમ્પલેટ ડાઉનલોડ કરી ભરો અને અપલોડ કરો. ભક્તો ઇમ્પોર્ટ ટૅબમાંથી ઇમ્પોર્ટ થાય છે.'],
     'mi.order': ['Suggested order: Karyakartas → Bhakts (Import tab) → Families → Events → Other Seva → Mithai Items → Mithai Team → Visitors.', 'ભલામણ ક્રમ: કાર્યકર્તા → ભક્તો (ઇમ્પોર્ટ ટૅબ) → પરિવાર → કાર્યક્રમ → અન્ય સેવા → મીઠાઈ આઇટમ → મીઠાઈ ટીમ → મુલાકાતી.'],
@@ -23010,6 +23019,51 @@ function boot() {
     return withData >= 0 ? withData : 0;
   }
 
+
+  /* ---------- One file, every master ---------- */
+  /** Sheets of a workbook that belong to a master (matched by name only; rows beyond the header). */
+  function sheetIndexFor(book, masterKey) {
+    const names = [t(`mi.m.${masterKey}`), I18n.tIn('en', `mi.m.${masterKey}`), I18n.tIn('gu', `mi.m.${masterKey}`), masterKey].map(norm);
+    return book.sheets.findIndex((s) => names.includes(norm(s.name)) && s.rows.length > 1);
+  }
+  /** Look ahead without writing: later sheets can refer to karyakartas / events that earlier sheets will add. */
+  function previewAll(book, existing) {
+    const ctx = ctxNow();
+    const out = [];
+    let n = 0;
+    ORDER.forEach((key) => {
+      const at = sheetIndexFor(book, key);
+      if (at < 0) { out.push({ key, at, missing: true }); return; }
+      const res = analyse(key, book.sheets[at].rows, ctx);
+      if (res.error) { out.push({ key, at, error: res.error, counts: { add: 0, update: 0, skip: 0, error: 0 }, rows: [] }); return; }
+      const planned = plan(key, res.rows, { existing });
+      planned.rows.filter((r) => r.action === 'add').forEach((r) => {
+        n += 1;
+        if (key === 'karyakartas') ctx.karyakartas = ctx.karyakartas.concat([{ id: `__new${n}`, name: r.data.name, mobile: r.data.mobile, code: '', role: r.data.role }]);
+        else if (key === 'events') ctx.events = ctx.events.concat([{ id: `__new${n}`, name: r.data.name, date: r.data.date, code: '' }]);
+        else if (key === 'mithaiItems') ctx.mithaiItems = ctx.mithaiItems.concat([{ id: `__new${n}`, name: r.data.name }]);
+      });
+      out.push({ key, at, counts: planned.counts, rows: planned.rows });
+    });
+    return out;
+  }
+  /** Real run: one master after the other, each seeing what the previous one wrote. */
+  function applyAll(book, existing, fileName) {
+    const total = { added: 0, updated: 0, skipped: 0, errors: 0 };
+    const report = [['Sheet', 'Row', 'Record', 'Result', 'Note']];
+    ORDER.forEach((key) => {
+      const at = sheetIndexFor(book, key);
+      if (at < 0) return;
+      const res = analyse(key, book.sheets[at].rows, ctxNow());
+      if (res.error) { total.errors += 1; report.push([t(`mi.m.${key}`), '', '', t('mi.s.error'), res.error]); return; }
+      const planned = plan(key, res.rows, { existing });
+      const done = applyRows(key, planned, fileName);
+      total.added += done.added; total.updated += done.updated; total.skipped += done.skipped; total.errors += done.errors;
+      planned.rows.filter((r) => r.action === 'error' || r.action === 'skip' || r.warnings.length).forEach((r) => report.push([t(`mi.m.${key}`), r.rowNo, r.label, t(`mi.s.${r.action}`), r.note]));
+    });
+    return { total, report: { name: 'Report', rows: report } };
+  }
+
   function errorReport(masterKey, planned) {
     const rows = [['Row', 'Record', 'Result', 'Note']];
     planned.rows.filter((r) => r.action === 'error' || r.warnings.length || r.action === 'skip').forEach((r) => rows.push([r.rowNo, r.label, t(`mi.s.${r.action}`), r.note]));
@@ -23019,7 +23073,7 @@ function boot() {
   /* ======================================================================
      Screen
      ====================================================================== */
-  const ui = { master: 'karyakartas', file: null, book: null, sheet: 0, existing: 'skip', error: '', busy: false, planned: null, analysed: null, done: null };
+  const ui = { master: 'karyakartas', file: null, book: null, sheet: 0, existing: 'skip', error: '', busy: false, planned: null, analysed: null, done: null, all: null, allError: '', allDone: null };
 
   function render(container) {
     container.replaceChildren();
@@ -23050,6 +23104,52 @@ function boot() {
         ui.book = book; ui.file = file.name; ui.sheet = pickSheet(book, ui.master);
         analyseNow();
       } catch (e) { ui.error = e.message || t('mi.err.file'); }
+      ui.busy = false; draw();
+    }
+
+
+    function allCard() {
+      const input = el('input', { class: 'xl-file', type: 'file', accept: '.xlsx,.xls', id: 'mi-all-file', 'aria-label': t('mi.all.choose') });
+      input.addEventListener('change', () => { if (input.files && input.files[0]) loadAll(input.files[0]); });
+      const kids = [
+        el('h3', { text: t('mi.all.title') }), el('p', { class: 'text-muted', text: t('mi.all.text') }),
+        el('div', { class: 'xl-actions' }, [el('button', { class: 'btn btn--primary', type: 'button', dataset: { mi: 'tpl-all' } }, [icon('file-spreadsheet'), t('mi.tplAll')])]),
+        el('fieldset', { class: 'xl-options' }, [el('legend', { text: t('mi.existing') }), ...['skip', 'update'].map((v) => el('label', { class: 'xl-radio' }, [el('input', { type: 'radio', name: 'mi-all-existing', value: v, checked: ui.existing === v ? true : null }), ` ${t(`mi.${v}`)}`]))]),
+        input, el('label', { class: 'xl-drop', for: 'mi-all-file' }, [icon('upload-cloud'), el('strong', { text: ui.busy ? t('mi.reading') : t('mi.all.choose') }), el('span', { class: 'btn btn--ghost btn--sm', text: t('mi.choose') })]),
+      ];
+      if (ui.allError) kids.push(el('p', { class: 'xl-error', role: 'alert', dataset: { error: 'mi-all' }, text: ui.allError }));
+      if (ui.allDone) {
+        kids.push(el('p', { class: 'xl-success', role: 'status', dataset: { view: 'mi-all-done' }, text: t('mi.all.done', ui.allDone.total) }),
+          el('div', { class: 'xl-actions' }, [
+            el('button', { class: 'btn btn--ghost', type: 'button', dataset: { mi: 'all-report' } }, [icon('file-down'), t('mi.all.report')]),
+            el('button', { class: 'btn btn--ghost', type: 'button', dataset: { mi: 'all-reset' } }, [icon('rotate-ccw'), t('mi.reset')])]));
+      } else if (ui.all) {
+        const doable = ui.all.reduce((n, r) => n + (r.counts ? r.counts.add + r.counts.update : 0), 0);
+        const body = el('tbody', {}, ui.all.map((r) => el('tr', { dataset: { master: r.key } }, [
+          el('td', { dataset: { label: t('mi.all.sheet') }, text: t(`mi.m.${r.key}`) }),
+          ...(r.missing ? [el('td', { colspan: '4', class: 'text-muted', text: t('mi.all.missing') })]
+            : r.error ? [el('td', { colspan: '4', class: 'xl-error', text: r.error })]
+              : ['add', 'update', 'skip', 'error'].map((k) => el('td', { dataset: { label: t(`mi.n.${k}`), k }, text: String(r.counts[k]) }))),
+        ])));
+        kids.push(el('div', { class: 'table-wrap' }, [el('table', { class: 'data-table xl-table', dataset: { table: 'mi-all' } }, [
+          el('thead', {}, [el('tr', {}, [el('th', { scope: 'col', text: t('mi.all.sheet') })].concat(['add', 'update', 'skip', 'error'].map((k) => el('th', { scope: 'col', text: t(`mi.n.${k}`) }))))]), body])]),
+        el('p', { class: 'text-muted', text: t('mi.all.note') }),
+        el('div', { class: 'xl-actions' }, [
+          el('button', { class: 'btn btn--primary', type: 'button', dataset: { mi: 'all-import' }, disabled: doable ? null : true }, [icon('check'), t('mi.all.do', { n: doable })]),
+          el('button', { class: 'btn btn--ghost', type: 'button', dataset: { mi: 'all-reset' } }, [icon('rotate-ccw'), t('mi.reset')])]));
+      }
+      return el('section', { class: 'card xl-card', dataset: { view: 'mi-all' } }, kids);
+    }
+    async function loadAll(file) {
+      ui.allError = ''; ui.allDone = null; ui.all = null;
+      if (!/\.(xlsx|xls)$/i.test(file.name)) { ui.allError = t('mi.err.file'); draw(); return; }
+      ui.busy = true; draw();
+      try {
+        const book = X().readWorkbook(await file.arrayBuffer(), file.name);
+        ui.allBook = book; ui.allFile = file.name;
+        ui.all = previewAll(book, ui.existing);
+        if (!ui.all.some((r) => !r.missing)) { ui.allError = t('mi.all.none'); ui.all = null; }
+      } catch (e) { ui.allError = e.message || t('mi.err.file'); }
       ui.busy = false; draw();
     }
 
@@ -23118,7 +23218,7 @@ function boot() {
     }
 
     function draw() {
-      const kids = [chooser()];
+      const kids = [allCard(), chooser()];
       if (ui.done) kids.push(el('section', { class: 'card xl-card', dataset: { view: 'mi-done' } }, [el('p', { class: 'xl-success', role: 'status', text: t('mi.done', ui.done) }),
         el('button', { class: 'btn btn--ghost', type: 'button', dataset: { mi: 'reset' } }, [icon('rotate-ccw'), t('mi.reset')])]));
       else { kids.push(uploader()); const r = results(); if (r) kids.push(r); }
@@ -23134,6 +23234,13 @@ function boot() {
       switch (btn.dataset.mi) {
         case 'tpl-one': save(templateSheets(ui.master), `template-${ui.master}`); break;
         case 'tpl-all': save(templateSheets(null), 'master-template'); break;
+        case 'all-import': {
+          if (!ui.allBook) break;
+          try { ui.allDone = applyAll(ui.allBook, ui.existing, ui.allFile); ui.all = null; Utils.toast(t('mi.all.done', ui.allDone.total), 'success'); } catch (e) { ui.allError = e.message || String(e); Utils.toast(ui.allError, 'error'); }
+          draw(); break;
+        }
+        case 'all-report': if (ui.allDone) save([ui.allDone.report], 'master-import-report'); break;
+        case 'all-reset': Object.assign(ui, { all: null, allBook: null, allDone: null, allError: '' }); draw(); break;
         case 'errors': if (ui.planned) save([errorReport(ui.master, ui.planned)], `${ui.master}-import-report`); break;
         case 'reset': Object.assign(ui, { file: null, book: null, planned: null, analysed: null, done: null, error: '' }); draw(); break;
         case 'import': {
@@ -23153,6 +23260,7 @@ function boot() {
       const target = event.target;
       if (target.id === 'mi-master') { ui.master = target.value; Object.assign(ui, { file: null, book: null, planned: null, analysed: null, done: null, error: '' }); draw(); }
       else if (target.id === 'mi-sheet') { ui.sheet = Number(target.value); analyseNow(); draw(); }
+      else if (target.name === 'mi-all-existing') { ui.existing = target.value; if (ui.allBook) ui.all = previewAll(ui.allBook, ui.existing); draw(); }
       else if (target.name === 'mi-existing') { ui.existing = target.value; if (ui.analysed) ui.planned = plan(ui.master, ui.analysed, { existing: ui.existing }); draw(); }
     }
     host.addEventListener('click', onClick);
@@ -23161,7 +23269,7 @@ function boot() {
     return function cleanup() { host.removeEventListener('click', onClick); host.removeEventListener('change', onChange); };
   }
 
-  SabhaConnect.MasterImport = { MASTERS, ORDER, columnMap, analyse, plan, applyRows, templateSheets, pickSheet, errorReport, timeOf, render, getState: () => ui };
+  SabhaConnect.MasterImport = { sheetIndexFor, previewAll, applyAll, MASTERS, ORDER, columnMap, analyse, plan, applyRows, templateSheets, pickSheet, errorReport, timeOf, render, getState: () => ui };
 })(window);
 
 /**
@@ -29576,7 +29684,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.42.0';
+  const APP_VERSION = '0.43.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
