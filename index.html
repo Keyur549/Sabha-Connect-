@@ -4582,6 +4582,7 @@ function boot() {
 
   const LISTS = Object.freeze({
     gender: ['M', 'F'],
+    bloodGroup: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'],
     qualification: ['primary', 'secondary', 'higher-secondary', 'iti', 'diploma', 'graduate', 'postgraduate', 'doctorate', 'other'],
     occupation: ['student', 'private-job', 'government-job', 'business', 'farmer', 'professional', 'homemaker', 'retired', 'other'],
     category: ['new', 'regular', 'youth', 'senior', 'child', 'other'],
@@ -4596,6 +4597,14 @@ function boot() {
     en: {
       'gender.M': 'Male',
       'gender.F': 'Female',
+      'bloodGroup.A+': 'A+',
+      'bloodGroup.A-': 'A-',
+      'bloodGroup.B+': 'B+',
+      'bloodGroup.B-': 'B-',
+      'bloodGroup.AB+': 'AB+',
+      'bloodGroup.AB-': 'AB-',
+      'bloodGroup.O+': 'O+',
+      'bloodGroup.O-': 'O-',
 
       'qualification.primary': 'Primary',
       'qualification.secondary': 'Secondary',
@@ -4655,6 +4664,14 @@ function boot() {
     gu: {
       'gender.M': 'પુરુષ',
       'gender.F': 'સ્ત્રી',
+      'bloodGroup.A+': 'A+',
+      'bloodGroup.A-': 'A-',
+      'bloodGroup.B+': 'B+',
+      'bloodGroup.B-': 'B-',
+      'bloodGroup.AB+': 'AB+',
+      'bloodGroup.AB-': 'AB-',
+      'bloodGroup.O+': 'O+',
+      'bloodGroup.O-': 'O-',
 
       'qualification.primary': 'પ્રાથમિક',
       'qualification.secondary': 'માધ્યમિક',
@@ -4720,6 +4737,22 @@ function boot() {
     roleLevel(role) {
       const level = LISTS.role.indexOf(role);
       return level < 0 ? LISTS.role.length - 1 : level;
+    },
+
+    /**
+     * Blood group from free text ("A+", "a positive", "O -ve", "AB negative", "બી પોઝિટિવ"-less Latin only).
+     * '' when blank, null when not recognised. (norm() would drop the + / -, so it is parsed here.)
+     */
+    parseBloodGroup(value) {
+      const raw = String(value === undefined || value === null ? '' : value).trim().toLowerCase();
+      if (!raw) return '';
+      const m = raw.replace(/\s+/g, ' ').match(/^(ab|a|b|o)\s*(\+|-|−|–|positive|negative|pos|neg|\+ve|-ve|ve\+|ve-)?(?:\s*(?:ve|group|blood group))?$/);
+      if (!m) return null;
+      const sign = m[2] || '';
+      const plus = /^(\+|positive|pos|\+ve|ve\+)$/.test(sign);
+      const minus = /^(-|−|–|negative|neg|-ve|ve-)$/.test(sign);
+      if (!plus && !minus) return null;
+      return `${m[1].toUpperCase()}${plus ? '+' : '-'}`;
     },
 
     /** Label of a code in the current language, e.g. label('occupation', 'farmer'). */
@@ -8374,6 +8407,7 @@ function boot() {
       'reg.ageAuto': 'Calculated from the date of birth',
       'reg.ageManual': 'Enter the age if the date of birth is not known',
       'reg.gender': 'Gender',
+      'reg.bloodGroup': 'Blood group',
       'reg.photo': 'Profile photo',
       'reg.village': 'Village',
       'reg.city': 'City / Town',
@@ -8449,6 +8483,7 @@ function boot() {
       'reg.ageAuto': 'જન્મ તારીખ પરથી ગણાયેલી',
       'reg.ageManual': 'જન્મ તારીખ ખબર ન હોય તો ઉંમર લખો',
       'reg.gender': 'જાતિ',
+      'reg.bloodGroup': 'બ્લડ ગ્રુપ',
       'reg.photo': 'પ્રોફાઇલ ફોટો',
       'reg.village': 'ગામ',
       'reg.city': 'શહેર / નગર',
@@ -8553,6 +8588,7 @@ function boot() {
       dob: hasDob ? values.dob : '',
       age: hasDob || values.age === '' ? '' : Number(values.age),
       gender: values.gender,
+      bloodGroup: values.bloodGroup || '',
       photo: values.photo,
       village: values.village,
       city: values.city,
@@ -8650,6 +8686,7 @@ function boot() {
       { name: 'age', type: 'number', label: t('reg.age'), value: initial.age === undefined ? '' : String(initial.age), attrs: { min: '0', max: '120', inputmode: 'numeric' },
         validate: (v) => (v === '' || (Number(v) >= 0 && Number(v) <= 120 && Number.isInteger(Number(v))) ? '' : t('reg.err.age')) },
       { name: 'gender', type: 'select', label: t('reg.gender'), required: true, options: Domain.options('gender'), value: initial.gender || '', placeholder: t('ui.chooseOne') },
+      { name: 'bloodGroup', type: 'select', label: t('reg.bloodGroup'), options: Domain.options('bloodGroup'), value: initial.bloodGroup || '', placeholder: t('ui.chooseOne') },
       { name: 'photo', type: 'photo', label: t('reg.photo'), value: initial.photo || '', initial: Array.from(initial.name || '?')[0] },
       { name: 'village', label: t('reg.village'), value: initial.village || '', suggestions: villageSuggestions('village') },
       { name: 'city', label: t('reg.city'), value: initial.city || '', suggestions: villageSuggestions('city') },
@@ -8755,7 +8792,7 @@ function boot() {
     const cancelButton = el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'cancel' }, text: t('reg.cancel') });
 
     const form = el('form', { class: 'reg', novalidate: true, 'aria-label': t(editing ? 'reg.editTitle' : 'reg.title') }, [
-      section('personal', 'user', grid(['name', 'nameGu', 'mobile', 'altMobile', 'dob', 'age', 'gender', 'photo', 'city', 'zone', 'village', 'address', 'mapUrl', 'familyName'], [codeBox])),
+      section('personal', 'user', grid(['name', 'nameGu', 'mobile', 'altMobile', 'dob', 'age', 'gender', 'bloodGroup', 'photo', 'city', 'zone', 'village', 'address', 'mapUrl', 'familyName'], [codeBox])),
       section('qualification', 'graduation-cap', grid(['qualification'])),
       section('occupation', 'briefcase', grid(['occupation'])),
       section('additional', 'clipboard-list', el('div', {}, [
@@ -8944,6 +8981,7 @@ function boot() {
       'bp.f.name': 'Full name',
       'bp.f.nameGu': 'Gujarati name',
       'bp.f.gender': 'Gender',
+      'bp.f.bloodGroup': 'Blood group',
       'bp.f.dob': 'Date of birth',
       'bp.f.age': 'Age',
       'bp.f.status': 'Status',
@@ -9070,6 +9108,7 @@ function boot() {
       'bp.f.name': 'પૂરું નામ',
       'bp.f.nameGu': 'ગુજરાતી નામ',
       'bp.f.gender': 'જાતિ',
+      'bp.f.bloodGroup': 'બ્લડ ગ્રુપ',
       'bp.f.dob': 'જન્મ તારીખ',
       'bp.f.age': 'ઉંમર',
       'bp.f.status': 'સ્થિતિ',
@@ -9347,6 +9386,7 @@ function boot() {
           detail(t('bp.f.name'), dash(b.name)),
           detail(t('bp.f.nameGu'), dash(b.nameGu)),
           detail(t('bp.f.gender'), b.gender ? Domain.label('gender', b.gender) : '—'),
+          detail(t('bp.f.bloodGroup'), b.bloodGroup || '—'),
           detail(t('bp.f.dob'), b.dob ? fmtDate(b.dob) : '—'),
           detail(t('bp.f.age'), p.age === null ? '—' : fmtNumber(p.age)),
           detail(t('bp.f.status'), BhaktDirectory.statusBadge(b.status)),
@@ -9927,6 +9967,7 @@ function boot() {
       'km.f.role': 'Designation',
       'km.f.reportingTo': 'Reporting to',
       'km.f.assignedSabha': 'Assigned sabha',
+      'km.f.bloodGroup': 'Blood group',
       'km.f.assignedBhakts': 'Assigned bhakts',
       'km.f.status': 'Status',
       'km.f.joinedOn': 'Joining date',
@@ -10110,6 +10151,7 @@ function boot() {
       'km.f.role': 'હોદ્દો',
       'km.f.reportingTo': 'રિપોર્ટિંગ',
       'km.f.assignedSabha': 'સોંપેલ સભા',
+      'km.f.bloodGroup': 'બ્લડ ગ્રુપ',
       'km.f.assignedBhakts': 'સોંપેલ ભક્તો',
       'km.f.status': 'સ્થિતિ',
       'km.f.joinedOn': 'જોડાયાની તારીખ',
@@ -10550,6 +10592,7 @@ function boot() {
         { name: 'city', label: t('km.f.city'), value: initial.city || '', suggestions: suggestions('city') },
         { name: 'zone', label: t('km.f.zone'), value: initial.zone || '', suggestions: suggestions('zone') },
         { name: 'village', label: t('km.f.village'), value: initial.village || '', suggestions: suggestions('village') },
+        { name: 'bloodGroup', type: 'select', label: t('km.f.bloodGroup'), options: Domain.options('bloodGroup'), value: initial.bloodGroup || '', placeholder: t('ui.chooseOne') },
         {
           name: 'role', type: 'select', label: t('km.f.role'), required: true, value: initial.role, options: Domain.options('role'),
           onChange(value, api) {
@@ -10588,6 +10631,7 @@ function boot() {
           city: values.city.trim(),
           zone: values.zone.trim(),
           village: values.village.trim(),
+          bloodGroup: values.bloodGroup || '',
           role: values.role,
           reportingToId: values.reportingToId,
           assignedSabha: values.assignedSabha.trim(),
@@ -11141,6 +11185,7 @@ function boot() {
             detail(t('km.f.city'), dash(k.city)),
             detail(t('km.f.zone'), dash(k.zone)),
             detail(t('km.f.village'), dash(k.village)),
+            detail(t('km.f.bloodGroup'), dash(k.bloodGroup)),
             detail(t('km.f.role'), roleBadge(k.role)),
             detail(t('km.f.assignedSabha'), dash(k.assignedSabha)),
             detail(t('km.f.reportingTo'), c.byId.get(k.reportingToId) ? profileLink(c.byId.get(k.reportingToId)) : t(k.role === 'admin' ? 'km.noParent' : 'km.notLinked')),
@@ -13983,6 +14028,7 @@ function boot() {
       'xl.f.family': 'Family',
       'xl.f.dob': 'Date of Birth',
       'xl.f.gender': 'Gender',
+      'xl.f.bloodGroup': 'Blood Group',
       'xl.f.nameGu': 'Gujarati Name',
       'xl.f.mapUrl': 'Location (Google Map link)',
 
@@ -14001,6 +14047,7 @@ function boot() {
       'xl.val.introducerNotFound': 'Introduced By not found (kept as text)',
       'xl.val.followupNotFound': 'Primary Follow-up Karyakarta not found (assigned karyakarta is used)',
       'xl.val.unknownGender': 'Gender not recognised (left blank)',
+      'xl.val.unknownBloodGroup': 'Blood group not recognised (left blank). Use A+, A-, B+, B-, AB+, AB-, O+ or O-',
       'xl.val.invalidMap': 'Location is not a link (left blank)',
       'xl.val.none': 'No problems found.',
       'xl.val.listTitle': 'Rows with problems',
@@ -14088,6 +14135,7 @@ function boot() {
       'xl.col.nameGu': 'Gujarati Name',
       'xl.col.altMobile': 'Alternate Mobile',
       'xl.col.gender': 'Gender',
+      'xl.col.bloodGroup': 'Blood Group',
       'xl.col.category': 'Category',
       'xl.col.group': 'Group',
       'xl.col.joinedOn': 'Joined On',
@@ -14204,6 +14252,7 @@ function boot() {
       'xl.f.family': 'પરિવાર',
       'xl.f.dob': 'જન્મ તારીખ',
       'xl.f.gender': 'જાતિ',
+      'xl.f.bloodGroup': 'બ્લડ ગ્રુપ',
       'xl.f.nameGu': 'ગુજરાતી નામ',
       'xl.f.mapUrl': 'લોકેશન (Google Map લિંક)',
 
@@ -14222,6 +14271,7 @@ function boot() {
       'xl.val.introducerNotFound': 'પરિચય કરાવનાર મળ્યા નથી (લખાણ તરીકે સચવાશે)',
       'xl.val.followupNotFound': 'પ્રાથમિક ફોલો-અપ કાર્યકર્તા મળ્યા નથી (સોંપાયેલ કાર્યકર્તા વપરાશે)',
       'xl.val.unknownGender': 'જાતિ ઓળખાઈ નહીં (ખાલી રહેશે)',
+      'xl.val.unknownBloodGroup': 'બ્લડ ગ્રુપ ઓળખાયું નહીં (ખાલી રહેશે). A+, A-, B+, B-, AB+, AB-, O+ કે O- લખો',
       'xl.val.invalidMap': 'લોકેશન લિંક નથી (ખાલી રહેશે)',
       'xl.val.none': 'કોઈ સમસ્યા મળી નથી.',
       'xl.val.listTitle': 'સમસ્યાવાળી લાઇન',
@@ -14309,6 +14359,7 @@ function boot() {
       'xl.col.nameGu': 'ગુજરાતી નામ',
       'xl.col.altMobile': 'બીજો મોબાઇલ',
       'xl.col.gender': 'જાતિ',
+      'xl.col.bloodGroup': 'બ્લડ ગ્રુપ',
       'xl.col.category': 'શ્રેણી',
       'xl.col.group': 'જૂથ',
       'xl.col.joinedOn': 'જોડાયાની તારીખ',
@@ -14381,6 +14432,7 @@ function boot() {
     { key: 'nameGu', aliases: ['gujaratiname', 'nameingujarati', 'namegu', 'ગુજરાતીનામ'] },
     { key: 'mapUrl', aliases: ['location', 'locationgooglemaplink', 'googlemaplink', 'googlemaps', 'maplink', 'maplocation', 'mapurl', 'લોકેશન'] },
     { key: 'gender', aliases: ['gender', 'sex', 'જાતિ', 'લિંગ'] },
+    { key: 'bloodGroup', aliases: ['bloodgroup', 'blood', 'bloodtype', 'bg', 'બ્લડગ્રુપ', 'લોહીનુંગ્રુપ'] },
     { key: 'name', required: true, aliases: ['name', 'englishname', 'fullname', 'bhaktname', 'naam', 'નામ', 'ભક્તનુંનામ'] },
     { key: 'mobile', required: true, aliases: ['mobile', 'mobileno', 'mobilenumber', 'phone', 'phoneno', 'contact', 'contactno', 'cell', 'whatsapp', 'મોબાઇલ', 'મોબાઈલ', 'ફોન'] },
     { key: 'village', required: true, aliases: ['village', 'gam', 'gaam', 'town', 'ગામ'] },
@@ -14395,9 +14447,9 @@ function boot() {
     { key: 'family', aliases: ['family', 'familyname', 'familyhead', 'parivar', 'પરિવાર'] },
     { key: 'dob', aliases: ['dateofbirth', 'dob', 'birthdate', 'birthday', 'bornon', 'જન્મતારીખ'] },
   ]);
-  const FIELD_ORDER = Object.freeze(['name', 'nameGu', 'gender', 'dob', 'mobile', 'city', 'zone', 'village', 'address', 'mapUrl', 'qualification', 'occupation', 'karyakarta', 'introducedBy', 'followupKaryakarta', 'family']);
+  const FIELD_ORDER = Object.freeze(['name', 'nameGu', 'gender', 'bloodGroup', 'dob', 'mobile', 'city', 'zone', 'village', 'address', 'mapUrl', 'qualification', 'occupation', 'karyakarta', 'introducedBy', 'followupKaryakarta', 'family']);
   const REQUIRED = Object.freeze(FIELDS.filter((f) => f.required).map((f) => f.key));
-  const TEMPLATE_HEADERS = Object.freeze(['English Name', 'Gujarati Name', 'Gender', 'Date of Birth', 'Mobile Number', 'City', 'Zone', 'Village', 'Address', 'Location (Google Map Link)', 'Qualification', 'Occupation', 'Assigned Karyakarta', 'Introduced By', 'Primary Follow-up Karyakarta', 'Family']);
+  const TEMPLATE_HEADERS = Object.freeze(['English Name', 'Gujarati Name', 'Gender', 'Blood Group', 'Date of Birth', 'Mobile Number', 'City', 'Zone', 'Village', 'Address', 'Location (Google Map Link)', 'Qualification', 'Occupation', 'Assigned Karyakarta', 'Introduced By', 'Primary Follow-up Karyakarta', 'Family']);
 
   /* ======================================================================
      CSV (own parser: works without SheetJS) and cell helpers
@@ -14636,6 +14688,10 @@ function boot() {
       const gCode = matchCode('gender', gText) || ({ male: 'M', boy: 'M', purush: 'M', female: 'F', girl: 'F', woman: 'F', stri: 'F' })[norm(gText)] || null;
       values.gender = gCode || '';
       if (gText && !gCode) warnings.push('unknownGender');
+      const bText = cellText(at(row.cells, 'bloodGroup'));
+      const bCode = Domain.parseBloodGroup(bText);
+      values.bloodGroup = bCode || '';
+      if (bText && !bCode) warnings.push('unknownBloodGroup');
       values.mapUrl = mapLinkFrom(cellText(at(row.cells, 'mapUrl')));
       if (cellText(at(row.cells, 'mapUrl')) && !values.mapUrl) warnings.push('invalidMap');
       if (!values.name) issues.push('missingName');
@@ -14692,6 +14748,7 @@ function boot() {
       introducerNotFound: warn('introducerNotFound'),
       followupNotFound: warn('followupNotFound'),
       unknownGender: warn('unknownGender'),
+      unknownBloodGroup: warn('unknownBloodGroup'),
       invalidMap: warn('invalidMap'),
       withProblems: validated.filter((r) => r.issues.length).length,
       valid: validated.filter((r) => !r.issues.length).length,
@@ -14702,7 +14759,7 @@ function boot() {
      Planning and applying the import (pure except applyImport)
      ====================================================================== */
 
-  const TEXT_FIELDS = ['name', 'nameGu', 'gender', 'mapUrl', 'city', 'zone', 'village', 'address'];
+  const TEXT_FIELDS = ['name', 'nameGu', 'gender', 'bloodGroup', 'mapUrl', 'city', 'zone', 'village', 'address'];
 
   /**
    * What would change on an existing bhakt. mode: 'update' (overwrite with non-empty file values) or
@@ -14772,7 +14829,7 @@ function boot() {
   const fullRecord = (values, code, today) => ({
     code,
     name: values.name, nameGu: values.nameGu || '', mobile: values.mobile, altMobile: '',
-    dob: values.dob || '', age: '', gender: values.gender || '', photo: '', mapUrl: values.mapUrl || '',
+    dob: values.dob || '', age: '', gender: values.gender || '', bloodGroup: values.bloodGroup || '', photo: '', mapUrl: values.mapUrl || '',
     village: values.village, city: values.city || '', zone: values.zone || '', address: values.address || '',
     familyName: values.family || '',
     qualification: values.qualification || '', occupation: values.occupation || '',
@@ -14838,9 +14895,9 @@ function boot() {
         name: t('xl.tpl.sheet'),
         rows: [
           TEMPLATE_HEADERS.slice(),
-          ['Ramesh Patel', 'રમેશભાઈ પટેલ', 'Male', '15/08/1985', '9876543210', 'Kadi', 'Zone-1', 'Kadi', '12, Shanti Society', 'https://maps.google.com/?q=23.2,72.3', 'Graduate', 'Farmer', '', '', '', 'Patel Family'],
-          ['Hiral Shah', 'હિરલ શાહ', 'Female', '1992-03-21', '9123456780', 'Ahmedabad', 'Zone-2', 'Ahmedabad', '45 Green Park', '', 'Postgraduate', 'Private Job', '', '', '', 'Shah Family'],
-          ['Jayesh Desai', '', 'Male', '', '9988776655', '', '', 'Mehsana', '', '', 'Higher Secondary', 'Business', '', '', '', ''],
+          ['Ramesh Patel', 'રમેશભાઈ પટેલ', 'Male', 'B+', '15/08/1985', '9876543210', 'Kadi', 'Zone-1', 'Kadi', '12, Shanti Society', 'https://maps.google.com/?q=23.2,72.3', 'Graduate', 'Farmer', '', '', '', 'Patel Family'],
+          ['Hiral Shah', 'હિરલ શાહ', 'Female', 'O+', '1992-03-21', '9123456780', 'Ahmedabad', 'Zone-2', 'Ahmedabad', '45 Green Park', '', 'Postgraduate', 'Private Job', '', '', '', 'Shah Family'],
+          ['Jayesh Desai', '', 'Male', '', '', '9988776655', '', '', 'Mehsana', '', '', 'Higher Secondary', 'Business', '', '', '', ''],
         ],
       },
       { name: t('xl.tpl.help'), rows: [[t('xl.tpl.help')]].concat([1, 2, 3, 4, 5, 6, 7].map((n) => [t(`xl.tpl.line${n}`)])) },
@@ -14858,7 +14915,7 @@ function boot() {
     const rows = data.bhakts.slice().sort((a, b) => String(a.code || '').localeCompare(String(b.code || ''), 'en', { numeric: true })).map((b) => {
       const s = index.summaryFor(b);
       return [
-        b.name, b.nameGu || '', b.gender ? Domain.label('gender', b.gender) : '', b.dob || '', b.mobile, b.city || '', b.zone || '', b.village || '',
+        b.name, b.nameGu || '', b.gender ? Domain.label('gender', b.gender) : '', b.bloodGroup || '', b.dob || '', b.mobile, b.city || '', b.zone || '', b.village || '',
         b.address || '', b.mapUrl || '', b.qualification ? Domain.label('qualification', b.qualification) : '', b.occupation ? Domain.label('occupation', b.occupation) : '',
         nameOf(b.karyakartaId), nameOf(b.introducedById) || b.introducedByName || '', nameOf(b.followupKaryakartaId), b.familyName || '',
         b.code || '', b.altMobile || '', b.category ? Domain.label('category', b.category) : '',
@@ -14892,10 +14949,10 @@ function boot() {
     const nameOf = karyakartaName(data);
     const counts = new Map();
     data.bhakts.forEach((b) => counts.set(b.karyakartaId, (counts.get(b.karyakartaId) || 0) + 1));
-    const header = [t('xl.col.krId'), t('xl.f.name'), t('xl.f.mobile'), t('xl.f.city'), t('xl.f.zone'), t('xl.f.village'), t('xl.col.designation'), t('xl.col.assignedSabha'),
+    const header = [t('xl.col.krId'), t('xl.f.name'), t('xl.f.mobile'), t('xl.f.city'), t('xl.f.zone'), t('xl.f.village'), t('xl.col.bloodGroup'), t('xl.col.designation'), t('xl.col.assignedSabha'),
       t('xl.col.reportingTo'), t('xl.col.assignedBhakts'), t('xl.col.status'), t('xl.col.joiningDate'), t('xl.col.notes')];
     const rows = data.karyakartas.slice().sort((a, b) => String(a.code || '').localeCompare(String(b.code || ''), 'en', { numeric: true })).map((k) => [
-      k.code || '', k.name, k.mobile || '', k.city || '', k.zone || '', k.village || '', k.role ? Domain.label('role', k.role) : '', k.assignedSabha || '',
+      k.code || '', k.name, k.mobile || '', k.city || '', k.zone || '', k.village || '', k.bloodGroup || '', k.role ? Domain.label('role', k.role) : '', k.assignedSabha || '',
       nameOf(k.reportingToId), counts.get(k.id) || 0, k.status || 'active', k.joinedOn || '', k.notes || '',
     ]);
     return [{ name: t('xl.ex.karyakartas'), rows: [header].concat(rows) }];
@@ -19318,7 +19375,7 @@ function boot() {
   const norm = (v) => String(v === undefined || v === null ? '' : v).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
   const HEADERS = Object.freeze([
-    'Family Name', 'Family Number (optional)', 'Relation', 'Register Number (if already registered)', 'English Name', 'Gujarati Name', 'Gender', 'Date of Birth',
+    'Family Name', 'Family Number (optional)', 'Relation', 'Register Number (if already registered)', 'English Name', 'Gujarati Name', 'Gender', 'Blood Group', 'Date of Birth',
     'Mobile Number', 'City', 'Zone', 'Village', 'Address', 'Location (Google Map Link)', 'Qualification', 'Occupation',
     'Assigned Karyakarta', 'Introduced By', 'Primary Follow-up Karyakarta',
   ]);
@@ -19332,6 +19389,7 @@ function boot() {
     { key: 'relation', exact: ['relation', 'relationship', 'sambandh', 'સંબંધ'] },
     { key: 'name', exact: ['englishname', 'name', 'fullname', 'naam', 'નામ'], contains: ['englishname'] },
     { key: 'gender', exact: ['gender', 'sex', 'જાતિ', 'લિંગ'] },
+    { key: 'bloodGroup', exact: ['bloodgroup', 'blood', 'bloodtype', 'bg', 'બ્લડગ્રુપ', 'લોહીનુંગ્રુપ'], contains: ['bloodgroup'] },
     { key: 'dob', exact: ['dateofbirth', 'dob', 'birthdate', 'birthday', 'જન્મતારીખ'], contains: ['birth'] },
     { key: 'mobile', exact: ['mobilenumber', 'mobile', 'phone', 'phonenumber', 'contact', 'whatsapp', 'મોબાઇલ'], contains: ['mobile'] },
     { key: 'city', exact: ['city', 'શહેર'] },
@@ -19380,7 +19438,7 @@ function boot() {
       'fi.note.codeNotFound': 'Register number not found, matched by other details', 'fi.note.mobileShared': 'Mobile belongs to {name}; added as family member only',
       'fi.note.noMobile': 'No valid mobile number (not registered as bhakt)', 'fi.note.noVillage': 'Village missing (not registered as bhakt)', 'fi.note.inOther': 'Already in the {family} family',
       'fi.note.noName': 'Name missing', 'fi.note.noFamily': 'Family name missing', 'fi.note.dupInFile': 'Same person appears twice in the file', 'fi.note.existingFamily': 'Family already exists: members added to it',
-      'fi.note.noHead': 'No usable head for this family', 'fi.note.badDate': 'Date of birth not understood (ignored)', 'fi.note.unknownGender': 'Gender not recognised (left blank)',
+      'fi.note.noHead': 'No usable head for this family', 'fi.note.badDate': 'Date of birth not understood (ignored)', 'fi.note.unknownBloodGroup': 'Blood group not understood (ignored)', 'fi.note.unknownGender': 'Gender not recognised (left blank)',
       'fi.go': 'Import now', 'fi.another': 'Choose another file',
       'fi.done': 'Import finished: {families} families, {registered} new bhakts, {linked} linked.',
       'fi.resultTitle': 'Result: Register Numbers', 'fi.download': 'Download result with Register Numbers',
@@ -19415,7 +19473,7 @@ function boot() {
       'fi.note.codeNotFound': 'નોંધણી નંબર મળ્યો નહીં, બીજી વિગતોથી મેળવ્યા', 'fi.note.mobileShared': 'મોબાઇલ {name} નો છે; ફક્ત પરિવારના સભ્ય તરીકે ઉમેર્યા',
       'fi.note.noMobile': 'માન્ય મોબાઇલ નંબર નથી (ભક્ત તરીકે નોંધાયા નથી)', 'fi.note.noVillage': 'ગામ નથી (ભક્ત તરીકે નોંધાયા નથી)', 'fi.note.inOther': 'પહેલેથી {family} પરિવારમાં છે',
       'fi.note.noName': 'નામ નથી', 'fi.note.noFamily': 'પરિવારનું નામ નથી', 'fi.note.dupInFile': 'આ જ વ્યક્તિ ફાઇલમાં બે વાર છે', 'fi.note.existingFamily': 'પરિવાર પહેલેથી છે: સભ્યો તેમાં ઉમેર્યા',
-      'fi.note.noHead': 'આ પરિવારમાં કોઈ યોગ્ય મુખ્ય સભ્ય નથી', 'fi.note.badDate': 'જન્મ તારીખ સમજાઈ નહીં (છોડી દીધી)', 'fi.note.unknownGender': 'જાતિ ઓળખાઈ નહીં (ખાલી રહેશે)',
+      'fi.note.noHead': 'આ પરિવારમાં કોઈ યોગ્ય મુખ્ય સભ્ય નથી', 'fi.note.badDate': 'જન્મ તારીખ સમજાઈ નહીં (છોડી દીધી)', 'fi.note.unknownBloodGroup': 'બ્લડ ગ્રુપ સમજાયું નહીં (છોડ્યું)', 'fi.note.unknownGender': 'જાતિ ઓળખાઈ નહીં (ખાલી રહેશે)',
       'fi.go': 'હવે ઇમ્પોર્ટ કરો', 'fi.another': 'બીજી ફાઇલ પસંદ કરો',
       'fi.done': 'ઇમ્પોર્ટ પૂરું: {families} પરિવાર, {registered} નવા ભક્તો, {linked} જોડ્યા.',
       'fi.resultTitle': 'પરિણામ: નોંધણી નંબર', 'fi.download': 'નોંધણી નંબર સાથે પરિણામ ડાઉનલોડ',
@@ -19508,6 +19566,9 @@ function boot() {
       const gText = text(c, 'gender');
       const gender = gText ? (ExcelIO.matchCode('gender', gText) || ({ male: 'M', boy: 'M', female: 'F', girl: 'F', woman: 'F' })[norm(gText)] || '') : '';
       if (gText && !gender) notes.push({ key: 'unknownGender' });
+      const bText = text(c, 'bloodGroup');
+      const bloodGroup = Domain.parseBloodGroup(bText) || '';
+      if (bText && !bloodGroup) notes.push({ key: 'unknownBloodGroup' });
       const dob = ExcelIO.parseDate(at(c, 'dob'), today);
       if (dob === null) notes.push({ key: 'badDate' });
       const rel = relationOf(text(c, 'relation'));
@@ -19515,7 +19576,7 @@ function boot() {
       const occ = ExcelIO.matchCode('occupation', at(c, 'occupation'));
       return {
         rowNo: row.rowNo, family, familyRaw, familyNo, relation: rel, name: text(c, 'name'), nameGu: text(c, 'nameGu'), codeText: text(c, 'code'),
-        gender, dob: dob || '', mobile: ExcelIO.mobileFrom(at(c, 'mobile')),
+        gender, bloodGroup, dob: dob || '', mobile: ExcelIO.mobileFrom(at(c, 'mobile')),
         city: text(c, 'city'), zone: text(c, 'zone'), village: text(c, 'village'), address: text(c, 'address'),
         mapText: text(c, 'mapUrl'), mapUrl: ExcelIO.mapLinkFrom(text(c, 'mapUrl')),
         qualification: qual === null ? 'other' : qual, occupation: occ === null ? 'other' : occ,
@@ -19652,7 +19713,7 @@ function boot() {
   function bhaktRecord(p, family, today) {
     return {
       ...ExcelIO.fullRecord({
-        name: p.name, nameGu: p.nameGu, mobile: p.mobile, dob: p.dob, gender: p.gender, mapUrl: p.mapUrl,
+        name: p.name, nameGu: p.nameGu, mobile: p.mobile, dob: p.dob, gender: p.gender, bloodGroup: p.bloodGroup, mapUrl: p.mapUrl,
         village: p.village, city: p.city, zone: p.zone, address: p.address, family: family,
         qualification: p.qualification, occupation: p.occupation, karyakartaId: p.karyakartaId,
         introducedById: p.introducedById, introducedByName: p.introducedByName, followupKaryakartaId: p.followupKaryakartaId,
@@ -19678,6 +19739,7 @@ function boot() {
             if (b) {
               if (!b.nameGu && p.nameGu) patch.nameGu = p.nameGu;
               if (!b.gender && p.gender) patch.gender = p.gender;
+              if (!b.bloodGroup && p.bloodGroup) patch.bloodGroup = p.bloodGroup;
               if (!b.dob && p.dob) patch.dob = p.dob;
               if (!b.mapUrl && p.mapUrl) patch.mapUrl = p.mapUrl;
               if (!b.karyakartaId && p.karyakartaId) { patch.karyakartaId = p.karyakartaId; patch.followupKaryakartaId = p.followupKaryakartaId || p.karyakartaId; }
@@ -19728,13 +19790,13 @@ function boot() {
         name: t('fi.sheet'),
         rows: [
           HEADERS.slice(),
-          ['Patel Family', '', 'Head', '', 'Ramesh Patel', 'રમેશભાઈ પટેલ', 'Male', '15/08/1985', '9876543210', 'Kadi', 'Zone-1', 'Kadi', '12, Shanti Society', 'https://maps.google.com/?q=23.2,72.3', 'Graduate', 'Farmer', '', '', ''],
-          ['Patel Family', '', 'Spouse', '', 'Hansa Patel', 'હંસાબેન પટેલ', 'Female', '1988-02-10', '9876543211', '', '', '', '', '', 'Graduate', 'Housewife', '', '', ''],
-          ['Patel Family', '', 'Son', '', 'Jay Patel', 'જય પટેલ', 'Male', '2010-05-05', '', '', '', '', '', '', '', '', '', '', ''],
-          ['Patel Family', '', 'Head', '', 'Suresh Patel', 'સુરેશ પટેલ', 'Male', '1979-03-03', '9822222222', 'Mehsana', 'Zone-3', 'Mehsana', '8, Radhe Society', '', 'Higher Secondary', 'Business', '', '', ''],
-          ['Patel Family', '', 'Spouse', '', 'Meena Patel', '', 'Female', '', '9833333333', '', '', '', '', '', '', '', '', '', ''],
-          ['Shah Family', '', 'Head', 'BH-0007', 'Hiral Shah', 'હિરલ શાહ', 'Female', '', '', 'Ahmedabad', 'Zone-2', 'Ahmedabad', '45 Green Park', '', '', '', '', '', ''],
-          ['Shah Family', '', 'Father', '', 'Mahesh Shah', '', 'Male', '1960-01-01', '9123456780', '', '', '', '', '', '', '', '', '', ''],
+          ['Patel Family', '', 'Head', '', 'Ramesh Patel', 'રમેશભાઈ પટેલ', 'Male', 'B+', '15/08/1985', '9876543210', 'Kadi', 'Zone-1', 'Kadi', '12, Shanti Society', 'https://maps.google.com/?q=23.2,72.3', 'Graduate', 'Farmer', '', '', ''],
+          ['Patel Family', '', 'Spouse', '', 'Hansa Patel', 'હંસાબેન પટેલ', 'Female', 'O+', '1988-02-10', '9876543211', '', '', '', '', '', 'Graduate', 'Housewife', '', '', ''],
+          ['Patel Family', '', 'Son', '', 'Jay Patel', 'જય પટેલ', 'Male', 'B+', '2010-05-05', '', '', '', '', '', '', '', '', '', '', ''],
+          ['Patel Family', '', 'Head', '', 'Suresh Patel', 'સુરેશ પટેલ', 'Male', 'A+', '1979-03-03', '9822222222', 'Mehsana', 'Zone-3', 'Mehsana', '8, Radhe Society', '', 'Higher Secondary', 'Business', '', '', ''],
+          ['Patel Family', '', 'Spouse', '', 'Meena Patel', '', 'Female', '', '', '9833333333', '', '', '', '', '', '', '', '', '', ''],
+          ['Shah Family', '', 'Head', 'BH-0007', 'Hiral Shah', 'હિરલ શાહ', 'Female', 'O+', '', '', 'Ahmedabad', 'Zone-2', 'Ahmedabad', '45 Green Park', '', '', '', '', '', ''],
+          ['Shah Family', '', 'Father', '', 'Mahesh Shah', '', 'Male', 'AB+', '1960-01-01', '9123456780', '', '', '', '', '', '', '', '', '', ''],
         ],
       },
       { name: t('fi.sheet.help'), rows: [[t('fi.title')]].concat([1, 2, 3, 4, 5, 6].map((n) => [t(`fi.help${n}`)])) },
@@ -22569,6 +22631,7 @@ function boot() {
     'mi.d.visitors': ['New visitors with first visit date and follow-up details.', 'પહેલી મુલાકાતની તારીખ અને ફોલો-અપ સાથે નવા મુલાકાતી.'],
     'mi.p.name': ['Name is missing', 'નામ ખૂટે છે'], 'mi.p.mobile': ['Mobile must be 10 digits', 'મોબાઇલ 10 આંકડાનો જોઈએ'],
     'mi.p.mobileDup': ['Mobile is repeated in the file (row {row})', 'મોબાઇલ ફાઇલમાં ફરી આવ્યો (હરોળ {row})'],
+    'mi.w.blood': ['Blood group not understood (left blank). Use A+, A-, B+, B-, AB+, AB-, O+ or O-', 'બ્લડ ગ્રુપ સમજાયું નહીં (ખાલી રહેશે). A+, A-, B+, B-, AB+, AB-, O+ કે O- લખો'],
     'mi.p.date': ['Date is wrong or missing (use DD/MM/YYYY)', 'તારીખ ખોટી કે ખૂટે છે (DD/MM/YYYY લખો)'],
     'mi.p.dateFuture': ['Date cannot be in the future', 'તારીખ ભવિષ્યની ન હોઈ શકે'],
     'mi.p.time': ['Time is wrong (use HH:MM)', 'સમય ખોટો છે (HH:MM લખો)'],
@@ -22652,9 +22715,9 @@ function boot() {
   const MASTERS = {
     karyakartas: {
       icon: 'user-check', update: true, collection: 'karyakartas',
-      cols: [c('name', 'Name', 1, ['karyakarta', 'karyakartaname']), c('mobile', 'Mobile', 1, ['phone', 'contact']), c('role', 'Role', 0, ['designation']), c('city', 'City'), c('zone', 'Zone'), c('village', 'Village'),
+      cols: [c('name', 'Name', 1, ['karyakarta', 'karyakartaname']), c('mobile', 'Mobile', 1, ['phone', 'contact']), c('role', 'Role', 0, ['designation']), c('bloodGroup', 'Blood Group', 0, ['blood', 'bloodtype', 'bg', 'બ્લડગ્રુપ']), c('city', 'City'), c('zone', 'Zone'), c('village', 'Village'),
         c('reportingTo', 'Reporting To', 0, ['reportsto']), c('assignedSabha', 'Assigned Sabha'), c('joinedOn', 'Joining Date', 0, ['joinedon', 'joined']), c('status', 'Status'), c('notes', 'Notes')],
-      example: ['Ramesh Patel', '9876500011', 'Coordinator', 'Kadi', 'Zone-1', 'Kadi', '', 'Weekly Sabha', '01/06/2023', 'Active', ''],
+      example: ['Ramesh Patel', '9876500011', 'Coordinator', 'B+', 'Kadi', 'Zone-1', 'Kadi', '', 'Weekly Sabha', '01/06/2023', 'Active', ''],
     },
     mithaiItems: {
       icon: 'cookie', update: true, collection: 'mithaiItems',
@@ -22738,6 +22801,7 @@ function boot() {
       const d = out.data;
       d.name = txt(get('name')); d.mobile = mobileOf(get('mobile'));
       d.city = txt(get('city')); d.zone = txt(get('zone')); d.village = txt(get('village')); d.assignedSabha = txt(get('assignedSabha')); d.notes = txt(get('notes'));
+      { const bt = txt(get('bloodGroup')); const bg = Domain.parseBloodGroup(bt); d.bloodGroup = bg || ''; if (bt && !bg) warn(out, 'mi.w.blood'); }
       out.label = d.name || '—';
       if (!d.name) bad(out, 'mi.p.name');
       if (!Domain.isValidMobile(d.mobile)) bad(out, 'mi.p.mobile');
@@ -22913,7 +22977,7 @@ function boot() {
     const patch = {};
     const take = (field, value) => { if (value !== '' && value !== undefined && value !== null && value !== e[field]) patch[field] = value; };
     if (masterKey === 'karyakartas') {
-      ['name', 'city', 'zone', 'village', 'assignedSabha', 'notes'].forEach((f) => take(f, d[f]));
+      ['name', 'city', 'zone', 'village', 'assignedSabha', 'notes', 'bloodGroup'].forEach((f) => take(f, d[f]));
       take('role', d.role); take('status', d.status);
     } else if (masterKey === 'mithaiItems') {
       take('unit', d.unit); take('price', d.price); take('description', d.description);
@@ -22941,7 +23005,7 @@ function boot() {
           const level = Domain.roleLevel(d.role);
           const okParent = parent && Domain.roleLevel(parent.role) === level - 1;
           const record = {
-            name: d.name, mobile: d.mobile, city: d.city, zone: d.zone, village: d.village, role: d.role,
+            name: d.name, mobile: d.mobile, city: d.city, zone: d.zone, village: d.village, role: d.role, bloodGroup: d.bloodGroup || '',
             reportingToId: okParent ? parent.id : '', assignedSabha: d.assignedSabha, joinedOn: d.joinedOn, status: d.status, notes: d.notes,
             code: K.nextCode(working),
           };
@@ -29684,7 +29748,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.43.0';
+  const APP_VERSION = '0.44.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
