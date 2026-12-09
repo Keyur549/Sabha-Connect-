@@ -19449,7 +19449,7 @@ function boot() {
       'fi.help3': 'If a person is already a registered bhakt, write the Register Number (like BH-0012) or the same mobile number: the person is linked, never registered again.',
       'fi.help4': 'A person with a mobile number is registered as a bhakt. A small child or someone without their own mobile number can be left without a mobile: he stays only as a family member.',
       'fi.help5': 'If the head (or any member) is already in a family in the app, the others are added to that family and only the missing members are added. You can also write the Family Number of an existing family (like FM-0003) to add members to it. A person who already belongs to another family is skipped.',
-      'fi.help0': 'ONE file for everything: sheet 1 = Karyakartas, sheet 2 = Families (every person = bhakt + family). Fill what you need and upload once. Karyakartas are saved first, so the Assigned / Introduced By / Follow-up names in the Families sheet are linked automatically. Existing karyakartas and bhakts (same mobile or Register Number) are updated, not duplicated.',
+      'fi.help0': 'ONE file for everything: sheet 1 = Karyakartas, sheet 2 = Families (every person = bhakt + family). Fill what you need and upload once. Karyakartas are saved first, so the Assigned / Introduced By / Follow-up names in the Families sheet are linked automatically. Existing karyakartas and bhakts (same mobile or Register Number) are updated, not duplicated. Designation (Karyakartas sheet): Main Admin, Sabha Coordinator, Area Karyakarta or Group Karyakarta.',
       'fi.help6': 'Gender: Male / Female. Date of birth: 15/08/1985 or 1985-08-15. Location: Google Maps link.',
       'fi.status.new': 'New', 'fi.status.existing': 'Existing family',
       'fi.log': 'Families imported: {file}',
@@ -19485,7 +19485,7 @@ function boot() {
       'fi.help3': 'જો વ્યક્તિ પહેલેથી નોંધાયેલ ભક્ત હોય તો Register Number (જેમ કે BH-0012) અથવા એ જ મોબાઇલ નંબર લખો: વ્યક્તિ જોડાઈ જશે, ફરી નોંધાશે નહીં.',
       'fi.help4': 'મોબાઇલ નંબર હોય તો વ્યક્તિ ભક્ત તરીકે નોંધાશે. નાનું બાળક કે જેનો પોતાનો મોબાઇલ નથી તેને મોબાઇલ વગર રાખી શકાય: તે ફક્ત પરિવારના સભ્ય તરીકે રહેશે.',
       'fi.help5': 'જો મુખ્ય સભ્ય (કે કોઈ સભ્ય) એપમાં પહેલેથી કોઈ પરિવારમાં હોય, તો બીજા તે જ પરિવારમાં ઉમેરાશે અને ફક્ત ખૂટતા સભ્યો ઉમેરાશે. હાલના પરિવારનો Family Number (જેમ કે FM-0003) લખીને પણ તેમાં સભ્યો ઉમેરી શકાય. જે વ્યક્તિ બીજા પરિવારમાં છે તેને છોડી દેવાશે.',
-      'fi.help0': 'બધું એક જ ફાઇલમાં: શીટ 1 = કાર્યકર્તા, શીટ 2 = પરિવાર (દરેક વ્યક્તિ = ભક્ત + પરિવાર). જે જોઈએ તે ભરો અને એક વાર અપલોડ કરો. કાર્યકર્તા પહેલા સેવ થાય છે, એટલે પરિવાર શીટમાં Assigned / Introduced By / Follow-up ના નામ આપોઆપ જોડાઈ જાય. જે કાર્યકર્તા કે ભક્ત પહેલેથી હોય (એ જ મોબાઇલ કે રજીસ્ટર નંબર) તે અપડેટ થાય, ડબલ નહીં.',
+      'fi.help0': 'બધું એક જ ફાઇલમાં: શીટ 1 = કાર્યકર્તા, શીટ 2 = પરિવાર (દરેક વ્યક્તિ = ભક્ત + પરિવાર). જે જોઈએ તે ભરો અને એક વાર અપલોડ કરો. કાર્યકર્તા પહેલા સેવ થાય છે, એટલે પરિવાર શીટમાં Assigned / Introduced By / Follow-up ના નામ આપોઆપ જોડાઈ જાય. જે કાર્યકર્તા કે ભક્ત પહેલેથી હોય (એ જ મોબાઇલ કે રજીસ્ટર નંબર) તે અપડેટ થાય, ડબલ નહીં. હોદ્દો (કાર્યકર્તા શીટ): મુખ્ય એડમિન, સભા સંયોજક, વિસ્તાર કાર્યકર્તા કે જૂથ કાર્યકર્તા.',
       'fi.help6': 'જાતિ: Male / Female. જન્મ તારીખ: 15/08/1985 કે 1985-08-15. લોકેશન: Google Maps લિંક.',
       'fi.status.new': 'નવો', 'fi.status.existing': 'પરિવાર પહેલેથી છે',
       'fi.log': 'પરિવાર ઇમ્પોર્ટ: {file}',
@@ -19824,8 +19824,8 @@ function boot() {
     if (!M) return null;
     const cols = M.MASTERS.karyakartas.cols;
     const sample = [
-      { name: 'Dharmesh Patel', mobile: '9000000001', role: 'area', bloodGroup: 'B+', city: 'Kadi', zone: 'Zone-1', village: 'Kadi', status: 'Active' },
-      { name: 'Minal Gajjar', mobile: '9000000002', role: 'group', bloodGroup: 'A+', city: 'Ahmedabad', zone: 'Zone-3', village: 'Bopal', reportingTo: 'Dharmesh Patel', status: 'Active' },
+      { name: 'Dharmesh Patel', mobile: '9000000001', role: 'Area Karyakarta', bloodGroup: 'B+', city: 'Kadi', zone: 'Zone-1', village: 'Kadi', status: 'Active' },
+      { name: 'Minal Gajjar', mobile: '9000000002', role: 'Group Karyakarta', bloodGroup: 'A+', city: 'Ahmedabad', zone: 'Zone-3', village: 'Bopal', reportingTo: 'Dharmesh Patel', status: 'Active' },
     ];
     return {
       name: t('mi.m.karyakartas'),
@@ -22735,7 +22735,7 @@ function boot() {
     'mi.err.rows': ['The file has more than 2000 rows. Split it.', 'ફાઇલમાં 2000 થી વધુ હરોળ છે. ભાગ પાડો.'],
     'mi.m.karyakartas': ['Karyakartas', 'કાર્યકર્તા'], 'mi.m.mithaiItems': ['Mithai Items', 'મીઠાઈ આઇટમ'], 'mi.m.mithaiTeam': ['Mithai Team', 'મીઠાઈ ટીમ'],
     'mi.m.events': ['Events / Special Sabha', 'કાર્યક્રમ / વિશેષ સભા'], 'mi.m.sevaCustom': ['Other Seva names', 'અન્ય સેવાના નામ'], 'mi.m.families': ['Families', 'પરિવાર'], 'mi.m.visitors': ['Visitors', 'મુલાકાતી'],
-    'mi.d.karyakartas': ['Name, mobile, role, area and who they report to.', 'નામ, મોબાઇલ, હોદ્દો, વિસ્તાર અને કોને રિપોર્ટ કરે.'],
+    'mi.d.karyakartas': ['Name, mobile, designation (Main Admin / Sabha Coordinator / Area Karyakarta / Group Karyakarta), area and who they report to.', 'નામ, મોબાઇલ, હોદ્દો (મુખ્ય એડમિન / સભા સંયોજક / વિસ્તાર કાર્યકર્તા / જૂથ કાર્યકર્તા), વિસ્તાર અને કોને રિપોર્ટ કરે.'],
     'mi.d.mithaiItems': ['Mithai name, unit (Kg / Gram / Box / Piece) and price.', 'મીઠાઈનું નામ, એકમ (Kg / Gram / Box / Piece) અને ભાવ.'],
     'mi.d.mithaiTeam': ['Karyakartas who may take mithai orders (they must already exist).', 'મીઠાઈ ઓર્ડર લઈ શકે તેવા કાર્યકર્તા (પહેલેથી હોવા જોઈએ).'],
     'mi.d.events': ['Special sabha / event with date, time and place.', 'વિશેષ સભા / કાર્યક્રમ, તારીખ, સમય અને સ્થળ સાથે.'],
@@ -22750,7 +22750,7 @@ function boot() {
     'mi.p.time': ['Time is wrong (use HH:MM)', 'સમય ખોટો છે (HH:MM લખો)'],
     'mi.p.unit': ['Unit must be Kg, Gram, Box or Piece', 'એકમ Kg, Gram, Box કે Piece જોઈએ'],
     'mi.p.price': ['Price must be a number', 'ભાવ સંખ્યા જોઈએ'],
-    'mi.p.role': ['Role not recognised (Admin / Coordinator / Area / Group)', 'હોદ્દો ઓળખાયો નહીં (Admin / Coordinator / Area / Group)'],
+    'mi.p.role': ['Designation not recognised. Use: Main Admin, Sabha Coordinator, Area Karyakarta or Group Karyakarta', 'હોદ્દો ઓળખાયો નહીં. આમાંથી લખો: મુખ્ય એડમિન, સભા સંયોજક, વિસ્તાર કાર્યકર્તા કે જૂથ કાર્યકર્તા'],
     'mi.p.status': ['Status must be Active or Inactive', 'સ્થિતિ Active કે Inactive જોઈએ'],
     'mi.p.karyakarta': ['Karyakarta not found: {v}', 'કાર્યકર્તા મળ્યા નહીં: {v}'],
     'mi.p.event': ['Event not found: {v}', 'કાર્યક્રમ મળ્યો નહીં: {v}'],
@@ -22828,9 +22828,9 @@ function boot() {
   const MASTERS = {
     karyakartas: {
       icon: 'user-check', update: true, collection: 'karyakartas',
-      cols: [c('name', 'Name', 1, ['karyakarta', 'karyakartaname']), c('mobile', 'Mobile', 1, ['phone', 'contact']), c('role', 'Role', 0, ['designation']), c('bloodGroup', 'Blood Group', 0, ['blood', 'bloodtype', 'bg', 'બ્લડગ્રુપ']), c('city', 'City'), c('zone', 'Zone'), c('village', 'Village'),
+      cols: [c('name', 'Name', 1, ['karyakarta', 'karyakartaname']), c('mobile', 'Mobile', 1, ['phone', 'contact']), c('role', 'Designation', 0, ['role', 'hodda', 'હોદ્દો', 'હોદ્દા']), c('bloodGroup', 'Blood Group', 0, ['blood', 'bloodtype', 'bg', 'બ્લડગ્રુપ']), c('city', 'City'), c('zone', 'Zone'), c('village', 'Village'),
         c('reportingTo', 'Reporting To', 0, ['reportsto']), c('assignedSabha', 'Assigned Sabha'), c('joinedOn', 'Joining Date', 0, ['joinedon', 'joined']), c('status', 'Status'), c('notes', 'Notes')],
-      example: ['Ramesh Patel', '9876500011', 'Coordinator', 'B+', 'Kadi', 'Zone-1', 'Kadi', '', 'Weekly Sabha', '01/06/2023', 'Active', ''],
+      example: ['Ramesh Patel', '9876500011', 'Group Karyakarta', 'B+', 'Kadi', 'Zone-1', 'Kadi', '', 'Weekly Sabha', '01/06/2023', 'Active', ''],
     },
     mithaiItems: {
       icon: 'cookie', update: true, collection: 'mithaiItems',
@@ -29861,7 +29861,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.45.0';
+  const APP_VERSION = '0.45.1';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
