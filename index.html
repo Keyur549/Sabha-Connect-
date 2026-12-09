@@ -13966,9 +13966,9 @@ function boot() {
     en: {
       'xl.title': 'Excel Import / Export',
       'xl.desc': 'Import bhakts and master data (karyakartas, families, events, mithai and more) from Excel or CSV, and export bhakts, attendance, karyakartas and reports.',
-      'xl.tab.import': 'Import',
+      'xl.tab.import': 'Bhakts only (old)',
       'xl.tab.export': 'Export',
-      'xl.tab.master': 'Master file',
+      'xl.tab.master': 'Master file (all in one)',
       'xl.intoMode': 'Importing into: {mode}',
       'xl.mode.real': 'My data',
       'xl.mode.sample': 'Sample data',
@@ -14190,9 +14190,9 @@ function boot() {
     gu: {
       'xl.title': 'એક્સેલ ઇમ્પોર્ટ / એક્સપોર્ટ',
       'xl.desc': 'એક્સેલ કે CSV માંથી ભક્તો ઇમ્પોર્ટ કરો અને ભક્તો, હાજરી, કાર્યકર્તાઓ તથા રિપોર્ટ એક્સપોર્ટ કરો.',
-      'xl.tab.import': 'ઇમ્પોર્ટ',
+      'xl.tab.import': 'ફક્ત ભક્તો (જૂનું)',
       'xl.tab.export': 'એક્સપોર્ટ',
-      'xl.tab.master': 'માસ્ટર ફાઇલ',
+      'xl.tab.master': 'માસ્ટર ફાઇલ (બધું એકમાં)',
       'xl.intoMode': 'ઇમ્પોર્ટ થશે: {mode}',
       'xl.mode.real': 'મારો ડેટા',
       'xl.mode.sample': 'નમૂનાનો ડેટા',
@@ -15069,7 +15069,7 @@ function boot() {
   const fmtNumber = (n) => Utils.formatNumber(n, I18n.locale());
 
   const ui = {
-    tab: 'import',
+    tab: 'master',
     exportFormat: 'xlsx',
     exportSabha: '',
     wiz: null,
@@ -15109,7 +15109,7 @@ function boot() {
     if (ui.tab === 'master' && !masterFileOk) ui.tab = 'import';
     let mastersCleanup = null;
 
-    const tabs = el('div', { class: 'seg xl-tabs', role: 'tablist' }, ['import', 'export'].concat(masterFileOk ? ['master'] : []).concat(mastersOk ? ['masters'] : []).map((tab) =>
+    const tabs = el('div', { class: 'seg xl-tabs', role: 'tablist' }, (masterFileOk ? ['master'] : []).concat(['export', 'import']).concat(mastersOk ? ['masters'] : []).map((tab) =>
       el('button', { class: 'seg__btn', type: 'button', role: 'tab', dataset: { tab } }, [icon({ import: 'file-up', export: 'file-down', master: 'users-round', masters: 'database' }[tab]), tab === 'masters' ? t('mi.tab') : t(`xl.tab.${tab}`)])));
     const notice = el('div', { class: 'xl-notice-host' });
     const body = el('div', { class: 'xl-body' });
@@ -19438,7 +19438,7 @@ function boot() {
       'fi.note.codeNotFound': 'Register number not found, matched by other details', 'fi.note.mobileShared': 'Mobile belongs to {name}; added as family member only',
       'fi.note.noMobile': 'No valid mobile number (not registered as bhakt)', 'fi.note.noVillage': 'Village missing (not registered as bhakt)', 'fi.note.inOther': 'Already in the {family} family',
       'fi.note.noName': 'Name missing', 'fi.note.noFamily': 'Family name missing', 'fi.note.dupInFile': 'Same person appears twice in the file', 'fi.note.existingFamily': 'Family already exists: members added to it',
-      'fi.note.noHead': 'No usable head for this family', 'fi.note.badDate': 'Date of birth not understood (ignored)', 'fi.note.unknownBloodGroup': 'Blood group not understood (ignored)', 'fi.note.unknownGender': 'Gender not recognised (left blank)',
+      'fi.note.noHead': 'No usable head for this family', 'fi.note.badDate': 'Date of birth not understood (ignored)', 'fi.note.karyakartaNotFound': 'Karyakarta name is not in the app (left blank)', 'fi.kk.create': 'Add the {n} karyakarta name(s) below that are not in the app yet (name only, mobile can be added later)', 'fi.kk.list': 'Not in the app: {names}', 'fi.k.title': 'Karyakartas sheet', 'fi.k.counts': 'New {add} · Update {update} · Unchanged {skip} · Errors {error}', 'fi.k.row': 'Row {n}', 'fi.k.done': 'Karyakartas: {added} added, {updated} updated.', 'fi.kk.added': '{n} new karyakarta(s) were added (name only). Add their mobile and give them a login from the Karyakarta page / User Management.', 'fi.note.unknownBloodGroup': 'Blood group not understood (ignored)', 'fi.note.unknownGender': 'Gender not recognised (left blank)',
       'fi.go': 'Import now', 'fi.another': 'Choose another file',
       'fi.done': 'Import finished: {families} families, {registered} new bhakts, {linked} linked.',
       'fi.resultTitle': 'Result: Register Numbers', 'fi.download': 'Download result with Register Numbers',
@@ -19449,12 +19449,13 @@ function boot() {
       'fi.help3': 'If a person is already a registered bhakt, write the Register Number (like BH-0012) or the same mobile number: the person is linked, never registered again.',
       'fi.help4': 'A person with a mobile number is registered as a bhakt. A small child or someone without their own mobile number can be left without a mobile: he stays only as a family member.',
       'fi.help5': 'If the head (or any member) is already in a family in the app, the others are added to that family and only the missing members are added. You can also write the Family Number of an existing family (like FM-0003) to add members to it. A person who already belongs to another family is skipped.',
+      'fi.help0': 'ONE file for everything: sheet 1 = Karyakartas, sheet 2 = Families (every person = bhakt + family). Fill what you need and upload once. Karyakartas are saved first, so the Assigned / Introduced By / Follow-up names in the Families sheet are linked automatically. Existing karyakartas and bhakts (same mobile or Register Number) are updated, not duplicated.',
       'fi.help6': 'Gender: Male / Female. Date of birth: 15/08/1985 or 1985-08-15. Location: Google Maps link.',
       'fi.status.new': 'New', 'fi.status.existing': 'Existing family',
       'fi.log': 'Families imported: {file}',
-      'fi.panel.title': 'Master file: families and bhakts together',
-      'fi.panel.text': 'Use this one file to add whole families and their bhakts in a single go. Every person gets one row. People already registered are linked with their Register Number, new people are registered, and nobody is added twice. A person living alone writes his own name as Family Name. To update the details of existing bhakts, or to import many single bhakts, use the Import tab.',
-      'fi.panel.open': 'Choose file and import',
+      'fi.panel.title': 'ONE master file: karyakartas, bhakts and families',
+      'fi.panel.text': 'Use this single file for everything. Sheet 1 = Karyakartas, sheet 2 = Families (one row per person, who becomes a bhakt and is placed in the family). Download the template, fill it and upload it once: karyakartas, bhakts and families are added or updated together, and the Assigned / Introduced By / Follow-up names are linked automatically. Nothing is registered twice.',
+      'fi.panel.open': 'Choose master file and import',
     },
     gu: {
       'fi.button': 'પરિવાર ઇમ્પોર્ટ',
@@ -19473,7 +19474,7 @@ function boot() {
       'fi.note.codeNotFound': 'નોંધણી નંબર મળ્યો નહીં, બીજી વિગતોથી મેળવ્યા', 'fi.note.mobileShared': 'મોબાઇલ {name} નો છે; ફક્ત પરિવારના સભ્ય તરીકે ઉમેર્યા',
       'fi.note.noMobile': 'માન્ય મોબાઇલ નંબર નથી (ભક્ત તરીકે નોંધાયા નથી)', 'fi.note.noVillage': 'ગામ નથી (ભક્ત તરીકે નોંધાયા નથી)', 'fi.note.inOther': 'પહેલેથી {family} પરિવારમાં છે',
       'fi.note.noName': 'નામ નથી', 'fi.note.noFamily': 'પરિવારનું નામ નથી', 'fi.note.dupInFile': 'આ જ વ્યક્તિ ફાઇલમાં બે વાર છે', 'fi.note.existingFamily': 'પરિવાર પહેલેથી છે: સભ્યો તેમાં ઉમેર્યા',
-      'fi.note.noHead': 'આ પરિવારમાં કોઈ યોગ્ય મુખ્ય સભ્ય નથી', 'fi.note.badDate': 'જન્મ તારીખ સમજાઈ નહીં (છોડી દીધી)', 'fi.note.unknownBloodGroup': 'બ્લડ ગ્રુપ સમજાયું નહીં (છોડ્યું)', 'fi.note.unknownGender': 'જાતિ ઓળખાઈ નહીં (ખાલી રહેશે)',
+      'fi.note.noHead': 'આ પરિવારમાં કોઈ યોગ્ય મુખ્ય સભ્ય નથી', 'fi.note.badDate': 'જન્મ તારીખ સમજાઈ નહીં (છોડી દીધી)', 'fi.note.karyakartaNotFound': 'કાર્યકર્તાનું નામ એપમાં નથી (ખાલી રહ્યું)', 'fi.kk.create': 'નીચેના {n} કાર્યકર્તાના નામ જે એપમાં હજી નથી તે ઉમેરો (ફક્ત નામ, મોબાઇલ પછી ઉમેરી શકાય)', 'fi.kk.list': 'એપમાં નથી: {names}', 'fi.k.title': 'કાર્યકર્તા શીટ', 'fi.k.counts': 'નવા {add} · અપડેટ {update} · બદલાવ નહીં {skip} · ભૂલ {error}', 'fi.k.row': 'પંક્તિ {n}', 'fi.k.done': 'કાર્યકર્તા: {added} ઉમેર્યા, {updated} અપડેટ.', 'fi.kk.added': '{n} નવા કાર્યકર્તા ઉમેરાયા (ફક્ત નામ). કાર્યકર્તા પેજ પરથી તેમનો મોબાઇલ ઉમેરો અને User Management માં લોગિન આપો.', 'fi.note.unknownBloodGroup': 'બ્લડ ગ્રુપ સમજાયું નહીં (છોડ્યું)', 'fi.note.unknownGender': 'જાતિ ઓળખાઈ નહીં (ખાલી રહેશે)',
       'fi.go': 'હવે ઇમ્પોર્ટ કરો', 'fi.another': 'બીજી ફાઇલ પસંદ કરો',
       'fi.done': 'ઇમ્પોર્ટ પૂરું: {families} પરિવાર, {registered} નવા ભક્તો, {linked} જોડ્યા.',
       'fi.resultTitle': 'પરિણામ: નોંધણી નંબર', 'fi.download': 'નોંધણી નંબર સાથે પરિણામ ડાઉનલોડ',
@@ -19484,11 +19485,12 @@ function boot() {
       'fi.help3': 'જો વ્યક્તિ પહેલેથી નોંધાયેલ ભક્ત હોય તો Register Number (જેમ કે BH-0012) અથવા એ જ મોબાઇલ નંબર લખો: વ્યક્તિ જોડાઈ જશે, ફરી નોંધાશે નહીં.',
       'fi.help4': 'મોબાઇલ નંબર હોય તો વ્યક્તિ ભક્ત તરીકે નોંધાશે. નાનું બાળક કે જેનો પોતાનો મોબાઇલ નથી તેને મોબાઇલ વગર રાખી શકાય: તે ફક્ત પરિવારના સભ્ય તરીકે રહેશે.',
       'fi.help5': 'જો મુખ્ય સભ્ય (કે કોઈ સભ્ય) એપમાં પહેલેથી કોઈ પરિવારમાં હોય, તો બીજા તે જ પરિવારમાં ઉમેરાશે અને ફક્ત ખૂટતા સભ્યો ઉમેરાશે. હાલના પરિવારનો Family Number (જેમ કે FM-0003) લખીને પણ તેમાં સભ્યો ઉમેરી શકાય. જે વ્યક્તિ બીજા પરિવારમાં છે તેને છોડી દેવાશે.',
+      'fi.help0': 'બધું એક જ ફાઇલમાં: શીટ 1 = કાર્યકર્તા, શીટ 2 = પરિવાર (દરેક વ્યક્તિ = ભક્ત + પરિવાર). જે જોઈએ તે ભરો અને એક વાર અપલોડ કરો. કાર્યકર્તા પહેલા સેવ થાય છે, એટલે પરિવાર શીટમાં Assigned / Introduced By / Follow-up ના નામ આપોઆપ જોડાઈ જાય. જે કાર્યકર્તા કે ભક્ત પહેલેથી હોય (એ જ મોબાઇલ કે રજીસ્ટર નંબર) તે અપડેટ થાય, ડબલ નહીં.',
       'fi.help6': 'જાતિ: Male / Female. જન્મ તારીખ: 15/08/1985 કે 1985-08-15. લોકેશન: Google Maps લિંક.',
       'fi.status.new': 'નવો', 'fi.status.existing': 'પરિવાર પહેલેથી છે',
       'fi.log': 'પરિવાર ઇમ્પોર્ટ: {file}',
-      'fi.panel.title': 'માસ્ટર ફાઇલ: પરિવાર અને ભક્તો સાથે',
-      'fi.panel.text': 'આ એક ફાઇલથી આખા પરિવાર અને તેમના ભક્તોને એકસાથે ઉમેરી શકાય. દરેક વ્યક્તિની એક લાઇન. પહેલેથી નોંધાયેલા લોકો નોંધણી નંબરથી જોડાય છે, નવા લોકો નોંધાય છે, અને કોઈ બે વાર ઉમેરાતું નથી. એકલા રહેતા વ્યક્તિ પોતાનું નામ જ Family Name માં લખે. હાલના ભક્તોની વિગત અપડેટ કરવા કે ઘણા એકલા ભક્તો ઇમ્પોર્ટ કરવા Import ટૅબ વાપરો.',
+      'fi.panel.title': 'એક જ માસ્ટર ફાઇલ: કાર્યકર્તા, ભક્તો અને પરિવાર',
+      'fi.panel.text': 'બધા માટે આ એક જ ફાઇલ વાપરો. શીટ 1 = કાર્યકર્તા, શીટ 2 = પરિવાર (દરેક વ્યક્તિની એક પંક્તિ, તે ભક્ત બને છે અને પરિવારમાં જોડાય છે). ટેમ્પલેટ ડાઉનલોડ કરી ભરો અને એક જ વાર અપલોડ કરો: કાર્યકર્તા, ભક્તો અને પરિવાર સાથે ઉમેરાય/અપડેટ થાય છે અને Assigned / Introduced By / Follow-up ના નામ આપોઆપ જોડાય છે. કોઈ ડબલ રજીસ્ટર થતું નથી.',
       'fi.panel.open': 'ફાઇલ પસંદ કરી ઇમ્પોર્ટ',
     },
   });
@@ -19545,7 +19547,22 @@ function boot() {
    * Pure: aoa (rows incl. header) -> { error?, groups, rows, counts }.
    * ctx = { bhakts, families, karyakartas, today }
    */
-  function plan(aoa, ctx) {
+  function plan(aoa, ctx, opts) {
+    const createMissing = !opts || opts.createMissing !== false;
+    const ctxK = (ctx.karyakartas || []).slice();
+    const newK = [];
+    const missing = [];
+    /** Karyakarta from the file text; unknown names become pending new karyakartas (when allowed). */
+    const resolveK = (text, create) => {
+      const raw = String(text || '').trim();
+      if (!raw) return null;
+      let k = ExcelIO.findKaryakarta(ctxK, raw);
+      if (!k) {
+        if (!missing.some((m) => norm(m) === norm(raw))) missing.push(raw);
+        if (create && createMissing) { k = { id: `__new${newK.length + 1}`, name: raw, isNew: true }; newK.push(k); ctxK.push(k); }
+      }
+      return k || null;
+    };
     const built = ExcelIO.buildRows(aoa, true);
     const mapping = mapHeaders(built.headers);
     if (mapping.name < 0 || mapping.family < 0) return { error: 'cols' };
@@ -19641,18 +19658,19 @@ function boot() {
         if (existing && !explicitHead) p.relation = p.relation || 'member';
         else p.relation = p === head ? 'head' : (p.relation === 'head' || !p.relation ? 'member' : p.relation);
       });
-      const kk = ExcelIO.findKaryakarta(ctx.karyakartas, head.karyakartaText);
+      const kk = resolveK(head.karyakartaText, true);
+      if (head.karyakartaText && !kk) head.notes.push({ key: 'karyakartaNotFound' });
       g.karyakartaId = kk ? kk.id : (existing ? existing.karyakartaId || '' : '');
 
       g.people.forEach((p) => {
         if (p.outcome === 'failed') return;
         if (!p.name) { p.outcome = 'failed'; p.notes.push({ key: 'noName' }); return; }
-        const k = ExcelIO.findKaryakarta(ctx.karyakartas, p.karyakartaText);
+        const k = resolveK(p.karyakartaText, true);
         p.karyakartaId = k ? k.id : g.karyakartaId;
-        const intro = ExcelIO.findKaryakarta(ctx.karyakartas, p.introText);
+        const intro = ExcelIO.findKaryakarta(ctxK, p.introText);
         p.introducedById = intro ? intro.id : '';
         p.introducedByName = p.introText && !intro ? p.introText : '';
-        const fu = ExcelIO.findKaryakarta(ctx.karyakartas, p.followupText);
+        const fu = resolveK(p.followupText, true);
         p.followupKaryakartaId = fu ? fu.id : '';
 
         // who is this person already?
@@ -19705,7 +19723,7 @@ function boot() {
       else if (p.outcome === 'familyOnly') counts.familyOnly += 1;
       else counts.skipped += 1;
     });
-    return { groups, people, counts };
+    return { groups, people, counts, newKaryakartas: newK, missingKaryakartas: missing };
   }
 
   /* ---------- writing ---------- */
@@ -19726,6 +19744,22 @@ function boot() {
     const today = Utils.todayISO();
     const out = { families: 0, registered: 0, linked: 0, familyOnly: 0 };
     DataService.batch(() => {
+      // karyakartas that were only named in the file are created first, then the temporary ids are swapped for real ones
+      const idMap = {};
+      const working = DataService.list('karyakartas').slice();
+      (result.newKaryakartas || []).forEach((k) => {
+        const saved = DataService.create('karyakartas', {
+          name: k.name, mobile: '', city: '', zone: '', village: '', role: 'group', bloodGroup: '', reportingToId: '', assignedSabha: '',
+          joinedOn: today, status: 'active', notes: 'Added automatically from the family import', code: SabhaConnect.Karyakarta.nextCode(working),
+        });
+        working.push(saved); idMap[k.id] = saved.id;
+      });
+      const real = (id) => (id && idMap[id]) || id;
+      result.groups.forEach((g) => {
+        g.karyakartaId = real(g.karyakartaId);
+        g.people.forEach((p) => { p.karyakartaId = real(p.karyakartaId); p.introducedById = real(p.introducedById); p.followupKaryakartaId = real(p.followupKaryakartaId); });
+      });
+      out.karyakartas = Object.keys(idMap).length;
       result.groups.forEach((g) => {
         if (!g.headPerson) return;
         const ready = g.people.filter((p) => ['linked', 'registered', 'familyOnly'].includes(p.outcome));
@@ -19784,8 +19818,24 @@ function boot() {
 
   /* ---------- template / result files ---------- */
 
+  /** Karyakartas sheet of the master file (same columns as Masters > Karyakartas). */
+  function karyakartaTemplateSheet() {
+    const M = SabhaConnect.MasterImport;
+    if (!M) return null;
+    const cols = M.MASTERS.karyakartas.cols;
+    const sample = [
+      { name: 'Dharmesh Patel', mobile: '9000000001', role: 'area', bloodGroup: 'B+', city: 'Kadi', zone: 'Zone-1', village: 'Kadi', status: 'Active' },
+      { name: 'Minal Gajjar', mobile: '9000000002', role: 'group', bloodGroup: 'A+', city: 'Ahmedabad', zone: 'Zone-3', village: 'Bopal', reportingTo: 'Dharmesh Patel', status: 'Active' },
+    ];
+    return {
+      name: t('mi.m.karyakartas'),
+      rows: [cols.map((c) => (c.required ? `${c.header} *` : c.header))].concat(sample.map((r) => cols.map((c) => (r[c.key] !== undefined ? r[c.key] : '')))),
+    };
+  }
+
   function templateSheets() {
-    return [
+    const kk = karyakartaTemplateSheet();
+    return (kk ? [kk] : []).concat([
       {
         name: t('fi.sheet'),
         rows: [
@@ -19799,8 +19849,8 @@ function boot() {
           ['Shah Family', '', 'Father', '', 'Mahesh Shah', '', 'Male', 'AB+', '1960-01-01', '9123456780', '', '', '', '', '', '', '', '', '', ''],
         ],
       },
-      { name: t('fi.sheet.help'), rows: [[t('fi.title')]].concat([1, 2, 3, 4, 5, 6].map((n) => [t(`fi.help${n}`)])) },
-    ];
+      { name: t('fi.sheet.help'), rows: [[t('fi.title')]].concat([0, 1, 2, 3, 4, 5, 6].map((n) => [t(`fi.help${n}`)])) },
+    ]);
   }
 
   const outcomeText = (p) => t(`fi.out.${p.outcome || 'failed'}`);
@@ -19818,7 +19868,7 @@ function boot() {
   /* ---------- screen ---------- */
 
   function open() {
-    const state = { result: null, file: '' };
+    const state = { result: null, file: '', rows: null, createMissing: true, kRows: null, kPlan: null };
     const body = el('div', { class: 'fi-body' });
     const status = el('p', { class: 'st-hint', role: 'status' });
     const input = el('input', { type: 'file', accept: '.xlsx,.xls,.csv', class: 'input', 'aria-label': t('fi.choose'), dataset: { role: 'fi-file' } });
@@ -19845,22 +19895,74 @@ function boot() {
     };
     const summary = (counts) => el('p', { class: 'fi-summary' }, ['families', 'registered', 'linked', 'familyOnly', 'skipped'].map((k) => el('span', { class: 'badge', text: `${t(`fi.sum.${k}`)}: ${counts[k]}` })));
 
+    /** Karyakartas sheet: plan against the app now (existing people are updated, not duplicated). */
+    function planKaryakartas() {
+      const M = SabhaConnect.MasterImport;
+      state.kPlan = null;
+      if (!M || !state.kRows) return null;
+      const an = M.analyse('karyakartas', state.kRows, M.ctxNow());
+      if (an.error) { state.kPlan = { error: an.error, counts: { add: 0, update: 0, skip: 0, error: 0 }, rows: [] }; return state.kPlan; }
+      state.kPlan = M.plan('karyakartas', an.rows, { existing: 'update' });
+      return state.kPlan;
+    }
+    /** Names of the karyakartas the sheet is about to add, so the Families sheet can already see them in the preview. */
+    function pendingKaryakartas() {
+      const list = DataService.list('karyakartas').slice();
+      ((state.kPlan && state.kPlan.rows) || []).filter((r) => r.action === 'add').forEach((r, i) => list.push({ id: `__sheet${i + 1}`, name: r.data.name, mobile: r.data.mobile, code: '' }));
+      return list;
+    }
+    function karyakartaBox() {
+      const kp = state.kPlan;
+      if (!kp) return null;
+      const c = kp.counts;
+      const bad = (kp.rows || []).filter((r) => r.action === 'error').slice(0, 5);
+      return el('div', { class: 'card fi-kk', dataset: { view: 'fi-karyakartas' } }, [
+        el('h4', { class: 'st-card__title', text: t('fi.k.title') }),
+        kp.error ? el('p', { class: 'xl-error', text: kp.error }) : el('p', { dataset: { view: 'fi-k-counts' }, text: t('fi.k.counts', { add: c.add, update: c.update, skip: c.skip, error: c.error }) }),
+        ...bad.map((r) => el('p', { class: 'text-muted', text: `${t('fi.k.row', { n: r.rowNo })}: ${r.label} — ${r.note}` })),
+      ]);
+    }
+    function kkBox(result) {
+      const names = result.missingKaryakartas || [];
+      if (!names.length) return null;
+      const cb = el('input', { type: 'checkbox', dataset: { field: 'fi-create-kk' }, checked: state.createMissing ? true : null });
+      cb.addEventListener('change', () => { state.createMissing = cb.checked; replan(); });
+      return el('div', { class: 'card fi-kk' }, [
+        el('label', { class: 'xl-radio' }, [cb, ` ${t('fi.kk.create', { n: names.length })}`]),
+        el('p', { class: 'text-muted', dataset: { view: 'fi-kk-list' }, text: t('fi.kk.list', { names: names.join(', ') }) }),
+      ]);
+    }
+    function replan() {
+      if (!state.rows) return;
+      const result = plan(state.rows, { bhakts: DataService.list('bhakts'), families: DataService.list('families'), karyakartas: pendingKaryakartas(), today: Utils.todayISO() }, { createMissing: state.createMissing });
+      if (!result.error) showPlan(result);
+    }
     function showPlan(result) {
       state.result = result;
-      const canImport = result.counts.registered + result.counts.linked + result.counts.familyOnly > 0 && result.groups.some((g) => g.headPerson);
-      preview.replaceChildren(summary(result.counts), table(result, false),
+      const kDo = state.kPlan && !state.kPlan.error ? state.kPlan.counts.add + state.kPlan.counts.update : 0;
+      const canImport = (result.counts.registered + result.counts.linked + result.counts.familyOnly > 0 && result.groups.some((g) => g.headPerson)) || kDo > 0;
+      preview.replaceChildren(karyakartaBox() || '', summary(result.counts), kkBox(result) || '', table(result, false),
         el('div', { class: 'st-actions' }, [
           canImport ? el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'fi-go' }, text: t('fi.go'), onclick: doImport }) : el('p', { class: 'st-hint', text: t('fi.nothing') }),
         ]));
     }
 
     function doImport() {
-      const out = apply(state.result, state.file);
+      let kDone = null;
+      if (state.kPlan && !state.kPlan.error && state.kPlan.counts.add + state.kPlan.counts.update > 0) {
+        kDone = SabhaConnect.MasterImport.applyRows('karyakartas', state.kPlan, state.file);
+        // plan the families again now that the karyakartas are real records
+        if (state.rows) state.result = plan(state.rows, { bhakts: DataService.list('bhakts'), families: DataService.list('families'), karyakartas: DataService.list('karyakartas'), today: Utils.todayISO() }, { createMissing: state.createMissing });
+      }
+      const out = state.rows && state.result && !state.result.error ? apply(state.result, state.file) : { families: 0, registered: 0, linked: 0, familyOnly: 0 };
+      if (kDone) out.kDone = kDone;
       Utils.toast(t('fi.done', { families: out.families, registered: out.registered, linked: out.linked }), 'success');
       const result = state.result;
       preview.replaceChildren(
         el('h4', { class: 'st-card__title', text: t('fi.resultTitle') }),
         el('p', { class: 'fi-summary' }, [el('span', { class: 'badge', text: t('fi.done', { families: out.families, registered: out.registered, linked: out.linked }) })]),
+        out.kDone ? el('p', { class: 'fi-summary', dataset: { view: 'fi-k-done' }, text: t('fi.k.done', { added: out.kDone.added, updated: out.kDone.updated }) }) : '',
+        out.karyakartas ? el('p', { class: 'text-muted', dataset: { view: 'fi-kk-added' }, text: t('fi.kk.added', { n: out.karyakartas }) }) : '',
         table(result, true),
         el('div', { class: 'st-actions' }, [
           el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'fi-download' }, text: t('fi.download'), onclick: () => ExcelIO.downloadSheets(resultSheets(result), 'families-result') }),
@@ -19878,10 +19980,21 @@ function boot() {
       reader.onload = () => {
         try {
           const book = ExcelIO.readWorkbook(reader.result, file.name);
-          const sheet = book.sheets.find((s) => s.rows.length > 1) || book.sheets[0];
-          const result = plan(sheet.rows, { bhakts: DataService.list('bhakts'), families: DataService.list('families'), karyakartas: DataService.list('karyakartas'), today: Utils.todayISO() });
-          if (result.error) { status.textContent = t(`fi.err.${result.error}`); return; }
+          const M = SabhaConnect.MasterImport;
+          const kAt = M ? M.sheetIndexFor(book, 'karyakartas') : -1;
+          const looksLikeFamilies = (sh) => sh.rows.length > 1 && (sh.rows[0] || []).some((h) => norm(h).includes('family'));
+          const famSheet = book.sheets.find((sh, i) => i !== kAt && looksLikeFamilies(sh)) || book.sheets.find((sh, i) => i !== kAt && sh.rows.length > 1) || null;
+          state.kRows = kAt >= 0 ? book.sheets[kAt].rows : null;
+          state.rows = famSheet ? famSheet.rows : null;
+          planKaryakartas();
           status.textContent = file.name;
+          if (!state.rows) {
+            if (!state.kRows) { status.textContent = t('fi.err.empty'); return; }
+            showPlan({ counts: { families: 0, registered: 0, linked: 0, familyOnly: 0, skipped: 0 }, groups: [], people: [], newKaryakartas: [], missingKaryakartas: [] });
+            return;
+          }
+          const result = plan(state.rows, { bhakts: DataService.list('bhakts'), families: DataService.list('families'), karyakartas: pendingKaryakartas(), today: Utils.todayISO() }, { createMissing: state.createMissing });
+          if (result.error) { if (state.kPlan) { showPlan({ counts: { families: 0, registered: 0, linked: 0, familyOnly: 0, skipped: 0 }, groups: [], people: [], newKaryakartas: [], missingKaryakartas: [] }); return; } status.textContent = t(`fi.err.${result.error}`); return; }
           showPlan(result);
         } catch (e) { status.textContent = e && e.message ? e.message : t('fi.err.read'); }
       };
@@ -22582,7 +22695,7 @@ function boot() {
 
   /* ---------- Translations ---------- */
   const TXT = {
-    'mi.tab': ['Masters', 'માસ્ટર ડેટા'],
+    'mi.tab': ['Other masters', 'બીજા માસ્ટર'],
     'mi.all.title': ['Import everything from ONE file', 'એક જ ફાઇલથી બધું ઇમ્પોર્ટ કરો'],
     'mi.all.text': ['Download the all-masters template once, fill the sheets you need (leave the others empty) and upload the same file here. Every sheet goes to its own place in the right order.', 'બધા માસ્ટરનું ટેમ્પલેટ એક વાર ડાઉનલોડ કરો, જોઈતી શીટ ભરો (બાકીની ખાલી રાખો) અને એ જ ફાઇલ અહીં અપલોડ કરો. દરેક શીટ સાચા ક્રમમાં પોતાની જગ્યાએ જશે.'],
     'mi.all.choose': ['Choose the filled all-masters file', 'ભરેલી બધા-માસ્ટરની ફાઇલ પસંદ કરો'],
@@ -23333,7 +23446,7 @@ function boot() {
     return function cleanup() { host.removeEventListener('click', onClick); host.removeEventListener('change', onChange); };
   }
 
-  SabhaConnect.MasterImport = { sheetIndexFor, previewAll, applyAll, MASTERS, ORDER, columnMap, analyse, plan, applyRows, templateSheets, pickSheet, errorReport, timeOf, render, getState: () => ui };
+  SabhaConnect.MasterImport = { ctxNow, sheetIndexFor, previewAll, applyAll, MASTERS, ORDER, columnMap, analyse, plan, applyRows, templateSheets, pickSheet, errorReport, timeOf, render, getState: () => ui };
 })(window);
 
 /**
@@ -29748,7 +29861,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.44.0';
+  const APP_VERSION = '0.45.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
