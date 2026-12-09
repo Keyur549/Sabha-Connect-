@@ -386,6 +386,21 @@ svg.lucide {
   transition: background var(--transition), color var(--transition);
 }
 
+.nav-item--signout {
+  width: 100%;
+  margin: var(--space-2) 0 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+html[data-sidebar="collapsed"] .nav-item--signout .nav-item__label {
+  display: none;
+}
+
 .nav-item:hover {
   background: rgba(255, 255, 255, 0.07);
   color: #fff;
@@ -28954,7 +28969,7 @@ function boot() {
       'cl.status.syncing': 'Syncing…', 'cl.status.online': 'Connected and in sync', 'cl.status.error': 'Problem: {error}',
       'cl.signedAs': 'Signed in as {email}', 'cl.lastSync': 'Last saved to cloud: {time}', 'cl.pending': '{n} changes waiting',
       'cl.pw.btn': 'Change my password', 'cl.pw.title': 'Change password', 'cl.pw.save': 'Change password', 'cl.pw.current': 'Current password', 'cl.pw.next': 'New password (min 6 characters)', 'cl.pw.again': 'New password again', 'cl.pw.short': 'New password must be at least 6 characters.', 'cl.pw.mismatch': 'The two new passwords do not match.', 'cl.pw.done': 'Password changed.',
-      'cl.signOut': 'Sign out', 'cl.signOutWipe': 'Sign out and remove data from this device', 'cl.wipe.title': 'Sign out and remove data?', 'cl.wipe.message': 'My data will be removed from this device. It stays safe in the cloud and comes back when you sign in again.', 'cl.wipe.confirm': 'Sign out and remove',
+      'cl.signOut': 'Sign out', 'cl.menu.title': 'Sign out?', 'cl.menu.message': 'You will be signed out on this phone. Your data stays safe in the cloud and comes back when you sign in again.', 'cl.menu.messageLimited': 'You will be signed out and the sabha data will be removed from this phone. Sign in again to see it.', 'cl.signOutWipe': 'Sign out and remove data from this device', 'cl.wipe.title': 'Sign out and remove data?', 'cl.wipe.message': 'My data will be removed from this device. It stays safe in the cloud and comes back when you sign in again.', 'cl.wipe.confirm': 'Sign out and remove',
       'cl.users': 'Users and logins (add karyakarta)',
       'cl.upload': 'Upload this device\'s data to cloud', 'cl.download': 'Download cloud data to this device',
       'cl.upload.title': 'Replace the cloud data?', 'cl.upload.message': 'The data in the cloud will be replaced by My data of this device.', 'cl.upload.confirm': 'Replace cloud data',
@@ -28981,7 +28996,7 @@ function boot() {
       'cl.status.syncing': 'સિંક થઈ રહ્યું છે…', 'cl.status.online': 'જોડાયેલ અને સિંકમાં', 'cl.status.error': 'સમસ્યા: {error}',
       'cl.signedAs': '{email} તરીકે સાઇન ઇન', 'cl.lastSync': 'ક્લાઉડમાં છેલ્લે સચવાયું: {time}', 'cl.pending': '{n} ફેરફાર રાહ જુએ છે',
       'cl.pw.btn': 'મારો પાસવર્ડ બદલો', 'cl.pw.title': 'પાસવર્ડ બદલો', 'cl.pw.save': 'પાસવર્ડ બદલો', 'cl.pw.current': 'હાલનો પાસવર્ડ', 'cl.pw.next': 'નવો પાસવર્ડ (ઓછામાં ઓછા 6 અક્ષર)', 'cl.pw.again': 'નવો પાસવર્ડ ફરી', 'cl.pw.short': 'નવો પાસવર્ડ ઓછામાં ઓછા 6 અક્ષરનો હોવો જોઈએ.', 'cl.pw.mismatch': 'બંને નવા પાસવર્ડ સરખા નથી.', 'cl.pw.done': 'પાસવર્ડ બદલાઈ ગયો.',
-      'cl.signOut': 'સાઇન આઉટ', 'cl.signOutWipe': 'સાઇન આઉટ કરી આ ડિવાઇસમાંથી ડેટા કાઢો', 'cl.wipe.title': 'સાઇન આઉટ કરી ડેટા કાઢવો?', 'cl.wipe.message': 'મારો ડેટા આ ડિવાઇસમાંથી નીકળી જશે. તે ક્લાઉડમાં સુરક્ષિત રહે છે અને ફરી સાઇન ઇન કરતા પાછો આવશે.', 'cl.wipe.confirm': 'સાઇન આઉટ કરી કાઢો',
+      'cl.signOut': 'સાઇન આઉટ', 'cl.menu.title': 'સાઇન આઉટ કરવું છે?', 'cl.menu.message': 'આ ફોનમાંથી તમે સાઇન આઉટ થશો. તમારો ડેટા ક્લાઉડમાં સુરક્ષિત રહેશે અને ફરી સાઇન ઇન કરતા પાછો આવશે.', 'cl.menu.messageLimited': 'તમે સાઇન આઉટ થશો અને આ ફોનમાંથી સભાનો ડેટા દૂર થશે. ફરી સાઇન ઇન કરશો ત્યારે દેખાશે.', 'cl.signOutWipe': 'સાઇન આઉટ કરી આ ડિવાઇસમાંથી ડેટા કાઢો', 'cl.wipe.title': 'સાઇન આઉટ કરી ડેટા કાઢવો?', 'cl.wipe.message': 'મારો ડેટા આ ડિવાઇસમાંથી નીકળી જશે. તે ક્લાઉડમાં સુરક્ષિત રહે છે અને ફરી સાઇન ઇન કરતા પાછો આવશે.', 'cl.wipe.confirm': 'સાઇન આઉટ કરી કાઢો',
       'cl.users': 'યુઝર્સ અને લૉગિન (કાર્યકર્તા ઉમેરો)',
       'cl.upload': 'આ ડિવાઇસનો ડેટા ક્લાઉડમાં અપલોડ કરો', 'cl.download': 'ક્લાઉડનો ડેટા આ ડિવાઇસ પર ઉતારો',
       'cl.upload.title': 'ક્લાઉડનો ડેટા બદલવો?', 'cl.upload.message': 'ક્લાઉડનો ડેટા આ ડિવાઇસના મારો ડેટાથી બદલાઈ જશે.', 'cl.upload.confirm': 'ક્લાઉડનો ડેટા બદલો',
@@ -29037,8 +29052,30 @@ function boot() {
     pill.title = `${text.textContent}${kind === 'err' && state.error ? `: ${state.error}` : ''}${when}`;
   }
 
+  /** "Sign out" in the Menu (sidebar), shown only while someone is signed in. */
+  function menuSignOut() {
+    const doc = global.document;
+    const side = doc && doc.querySelector('.sidebar');
+    if (!side) return;
+    let item = side.querySelector('[data-action=menu-signout]');
+    if (!state.user) { if (item) item.remove(); return; }
+    if (!item) {
+      const ico = icon('log-out');
+      ico.dataset.initial = 'S';
+      item = el('button', { class: 'nav-item nav-item--signout', type: 'button', dataset: { action: 'menu-signout' } }, [ico, el('span', { class: 'nav-item__label', dataset: { i18n: 'cl.signOut' }, text: t('cl.signOut') })]);
+      item.addEventListener('click', () => {
+        const limited = Boolean(Access() && Access().isLimited());
+        Modal.confirm({ title: t('cl.menu.title'), message: limited ? t('cl.menu.messageLimited') : t('cl.menu.message'), confirmLabel: t('cl.signOut'), danger: true, onConfirm: () => { const app = doc.querySelector('.is-sidebar-open'); if (app) app.classList.remove('is-sidebar-open'); signOut(); } });
+      });
+      const footer = side.querySelector('.sidebar__footer');
+      side.insertBefore(item, footer || null);
+      Utils.renderIcons();
+    }
+  }
+
   function updateFooter() {
     updatePill();
+    menuSignOut();
     const node = global.document && global.document.querySelector('.sidebar__footer [data-i18n]');
     if (!node) return;
     const key = state.status === 'online' ? 'cl.footer.on' : state.status === 'syncing' ? 'cl.footer.sync' : state.status === 'error' ? 'cl.footer.err' : 'ui.footer';
@@ -29861,7 +29898,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.45.1';
+  const APP_VERSION = '0.46.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
