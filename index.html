@@ -2532,6 +2532,8 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 .fi-item--skipped .fi-item__out, .fi-item--failed .fi-item__out { color: var(--color-danger, #b42318); }
 .fi-summary { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 
+.dt__blood { margin-left: var(--space-2); font-size: var(--font-size-xs); font-weight: 700; vertical-align: middle; }
+
 </style>
   <style>
 /* ==========================================================================
@@ -7685,6 +7687,7 @@ function boot() {
       'bd.occupation': 'Occupation',
       'bd.allOccupations': 'All occupations',
       'bd.status': 'Status',
+      'bd.bloodGroup': 'Blood group', 'bd.allBloodGroups': 'All blood groups',
       'bd.allStatuses': 'All (Active + Inactive)',
       'bd.clear': 'Clear filters',
       'bd.sortBy': 'Sort by',
@@ -7776,6 +7779,7 @@ function boot() {
       'bd.status': 'સ્થિતિ',
       'bd.allStatuses': 'બધા (સક્રિય + નિષ્ક્રિય)',
       'bd.clear': 'ફિલ્ટર સાફ કરો',
+      'bd.bloodGroup': 'બ્લડ ગ્રુપ', 'bd.allBloodGroups': 'બધા બ્લડ ગ્રુપ',
       'bd.sortBy': 'ક્રમ મુજબ',
       'bd.rows': 'પાનાદીઠ પંક્તિ',
       'bd.showing': '{total} માંથી {from}–{to} બતાવ્યા',
@@ -7903,7 +7907,10 @@ function boot() {
         const byMobile = queryDigits.length > 0 && !/[a-z]/i.test(query) && (digitsOf(bhakt.mobile).includes(queryDigits) || digitsOf(bhakt.altMobile).includes(queryDigits));
         const byId = queryId.length > 0 && compactId(code).includes(queryId);
         const byPlace = [bhakt.city, bhakt.zone, bhakt.village].some((x) => (x || '').toLowerCase().includes(query));
-        if (!byName && !byMobile && !byId && !byPlace) return false;
+        // "O-", "b+", "AB positive" find that blood group (the sign is not letters, so it is parsed separately)
+        const parsedBlood = Domain.parseBloodGroup(query);
+        const byBlood = Boolean(parsedBlood) && bhakt.bloodGroup === parsedBlood;
+        if (!byName && !byMobile && !byId && !byPlace && !byBlood) return false;
       }
       if (filters.city && bhakt.city !== filters.city) return false;
       if (filters.zone && bhakt.zone !== filters.zone) return false;
@@ -7913,6 +7920,7 @@ function boot() {
       if (filters.qualification && bhakt.qualification !== filters.qualification) return false;
       if (filters.occupation && bhakt.occupation !== filters.occupation) return false;
       if (filters.status && (bhakt.status || 'active') !== filters.status) return false;
+      if (filters.bloodGroup && (bhakt.bloodGroup || '') !== filters.bloodGroup) return false;
       return true;
     });
   }
@@ -8051,7 +8059,7 @@ function boot() {
 
   // Search, filters, sort and page survive language switches and navigating away and back.
   const ui = {
-    filters: { query: '', city: '', zone: '', village: '', karyakarta: '', qualification: '', occupation: '', status: '' },
+    filters: { query: '', city: '', zone: '', village: '', karyakarta: '', qualification: '', occupation: '', status: '', bloodGroup: '' },
     sort: { key: 'code', dir: 'asc' },
     page: 1,
     size: PAGE_SIZES[0],
@@ -8099,6 +8107,7 @@ function boot() {
         makeFilter('qualification', 'bd.qualification'),
         makeFilter('occupation', 'bd.occupation'),
         makeFilter('status', 'bd.status'),
+        makeFilter('bloodGroup', 'bd.bloodGroup'),
         el('div', { class: 'filter-field bd-sort-field' }, [el('span', { text: t('bd.sortBy') }), el('div', { class: 'bd-sort-row' }, [sortSelect, sortDir])]),
       ]),
       el('div', { class: 'bd-filters__foot' }, [clearButton]),
@@ -8162,6 +8171,7 @@ function boot() {
       );
       f.qualification = fillSelect(filterSelects.qualification, t('bd.allQualifications'), Domain.options('qualification'), f.qualification);
       f.occupation = fillSelect(filterSelects.occupation, t('bd.allOccupations'), Domain.options('occupation'), f.occupation);
+      f.bloodGroup = fillSelect(filterSelects.bloodGroup, t('bd.allBloodGroups'), Domain.options('bloodGroup'), f.bloodGroup);
       f.status = fillSelect(
         filterSelects.status, t('bd.allStatuses'),
         [{ value: 'active', label: t('status.active') }, { value: 'inactive', label: t('status.inactive') }],
@@ -8186,7 +8196,7 @@ function boot() {
       return el('tr', { dataset: { id: bhakt.id } }, [
         el('td', { class: 'dt__photo', dataset: { col: 'photo' } }, [avatar(bhakt, 'avatar--md')]),
         cell('code', el('span', { class: 'code-chip', text: code || '—' })),
-        cell('name', el('span', { class: 'dt__person' }, [el('strong', { class: 'dt__name', text: bhakt.name })])),
+        cell('name', el('span', { class: 'dt__person' }, [el('strong', { class: 'dt__name', text: bhakt.name }), bhakt.bloodGroup ? el('span', { class: 'badge badge--danger dt__blood', title: t('bd.bloodGroup'), text: bhakt.bloodGroup }) : null].filter(Boolean))),
         cell('mobile', bhakt.mobile ? el('a', { class: 'dt__tel', href: `tel:${bhakt.mobile}`, text: bhakt.mobile }) : '—'),
         cell('city', bhakt.city || '—'),
         cell('zone', bhakt.zone || '—'),
@@ -8329,7 +8339,7 @@ function boot() {
         case 'delete': if (bhakt) confirmDelete(bhakt); break;
         case 'sort-dir': ui.sort.dir = ui.sort.dir === 'asc' ? 'desc' : 'asc'; draw(); break;
         case 'clear':
-          ui.filters = { query: '', city: '', zone: '', village: '', karyakarta: '', qualification: '', occupation: '', status: '' };
+          ui.filters = { query: '', city: '', zone: '', village: '', karyakarta: '', qualification: '', occupation: '', status: '', bloodGroup: '' };
           searchInput.value = '';
           ui.page = 1;
           draw();
@@ -29898,7 +29908,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.46.0';
+  const APP_VERSION = '0.47.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
