@@ -2542,6 +2542,19 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 .et-kk__row:hover, .et-kk__row:focus-visible { border-color: var(--primary, #5b2bd6); }
 .et-kk__name { margin: 12px 0 4px; }
 
+/* Big colourful karyakarta drop-down in the bhakt finder */
+.pk-kk {
+  appearance: none; -webkit-appearance: none; width: 100%; min-height: 54px; margin-bottom: 12px; padding: 0 48px 0 18px;
+  font: inherit; font-size: 1.1rem; font-weight: 700; color: #fff; cursor: pointer;
+  border: 2px solid #f5b400; border-radius: 14px;
+  background-color: #5b2bd6;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%23ffd54a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>"), linear-gradient(135deg, #6d28d9, #312e81);
+  background-repeat: no-repeat, no-repeat; background-position: right 14px center, 0 0; background-size: 22px 22px, 100% 100%;
+  box-shadow: 0 6px 16px rgba(91, 43, 214, .28);
+}
+.pk-kk:focus-visible { outline: 3px solid #ffd54a; outline-offset: 2px; }
+.pk-kk option { color: #1b1b3a; background: #fff; font-weight: 600; }
+
 </style>
   <style>
 /* ==========================================================================
@@ -20379,7 +20392,6 @@ function boot() {
         el('h3', { class: 'et-title', text: t('et.title') }),
         el('div', { class: 'et-actions' }, [
           canAdd() ? el('button', { class: 'btn btn--primary btn--sm', type: 'button', dataset: { action: 'et-add' }, onclick: () => addFlow(event, redraw) }, [icon('user-plus'), t('et.add')]) : null,
-          canAdd() ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'et-kk-list' }, onclick: () => karyakartaFlow(event, redraw) }, [icon('user-check'), t('et.byKk')]) : null,
           canAdd() ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'et-add-family' }, onclick: () => addFamily(event, redraw) }, [icon('users'), t('et.addFamily')]) : null,
         ].filter(Boolean)),
         el('p', { class: 'muted', dataset: { view: 'et-fare' }, text: fareLine }),
@@ -30277,7 +30289,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.49.2';
+  const APP_VERSION = '0.49.3';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
