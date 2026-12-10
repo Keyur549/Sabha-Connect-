@@ -8997,6 +8997,7 @@ function boot() {
       'bp.tab.karyakarta': 'Karyakarta Information',
       'bp.tab.followups': 'Follow-up History',
       'bp.tab.family': 'Family Details',
+      'bp.tab.events': 'Events & Bus',
 
       'bp.grp.identity': 'Identity',
       'bp.grp.contact': 'Contact & place',
@@ -9124,6 +9125,7 @@ function boot() {
       'bp.tab.karyakarta': 'કાર્યકર્તા માહિતી',
       'bp.tab.followups': 'ફોલો-અપ ઇતિહાસ',
       'bp.tab.family': 'પરિવારની વિગતો',
+      'bp.tab.events': 'કાર્યક્રમ અને બસ',
 
       'bp.grp.identity': 'ઓળખ',
       'bp.grp.contact': 'સંપર્ક અને સ્થળ',
@@ -9216,7 +9218,7 @@ function boot() {
      Calculation (pure)
      ====================================================================== */
 
-  const TABS = Object.freeze(['personal', 'work', 'attendance', 'karyakarta', 'followups', 'family']);
+  const TABS = Object.freeze(['personal', 'work', 'attendance', 'karyakarta', 'followups', 'family', 'events']);
   const STATUS_ORDER = AttendanceStats.STATUSES;
 
   const norm = (value) => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -9687,6 +9689,7 @@ function boot() {
     const PANEL_BUILDERS = {
       personal: personalPanel, work: workPanel, attendance: attendancePanel,
       karyakarta: karyakartaPanel, followups: followupPanel, family: familyPanel,
+      events: (p) => (SabhaConnect.EventTrips ? SabhaConnect.EventTrips.bhaktPanel(p.bhakt, scheduleDraw) : []),
     };
 
     /* --- Header --- */
@@ -18728,23 +18731,25 @@ function boot() {
       },
       list('visitorIds', 'ev.f.visitorList', visitors.map((v) => ({ value: v.id, label: [v.name, v.village].filter(Boolean).join(' · ') })), a.visitorIds),
     ];
+    // Simple form: name, date, start / end time, place, description, registration deadline (+ bus fare when the event is out of city).
+    // Who is invited is not asked: every karyakarta sees the event and registers their own bhakts.
+    const SIMPLE = ['name', 'date', 'time', 'endTime', 'location', 'description', 'registrationDeadline', 'busFare', 'busDetails'];
+    const shown = fields.filter((fd) => SIMPLE.includes(fd.name));
     form = Modal.form({
       title: existing ? t('ev.edit') : t('ev.create'),
       submitLabel: t('ui.save'),
-      fields,
+      fields: shown,
       onSubmit: (values, f) => {
-        const audience = read(f);
+        const audience = existing ? normalizeAudience(existing.audience) : normalizeAudience({ all: true });
         if (values.registrationDeadline && values.date && values.registrationDeadline > values.date) { f.showError(t('ev.err.deadline')); return false; }
         if (values.time && values.endTime && values.endTime <= values.time) { f.showError(t('ev.err.endTime')); return false; }
-        if (audienceIsEmpty(audience)) { f.showError(t('ev.err.noRecipients')); return false; }
-        const saved = existing ? update(existing.id, { ...values, audience }) : create({ ...values, audience });
+        const keep = { coordinatorId: initial.coordinatorId || '', targetAudience: initial.targetAudience || '', expectedAttendance: initial.expectedAttendance === undefined ? '' : initial.expectedAttendance };
+        const saved = existing ? update(existing.id, { ...values, ...keep, audience }) : create({ ...values, ...keep, audience });
         Utils.toast(t(existing ? 'ev.toast.saved' : 'ev.toast.created', { name: saved.name }), 'success');
         if (options.onSaved) options.onSaved(saved);
         return true;
       },
     });
-    form.fields.cities.el.before(count);
-    refresh();
     return form;
   }
 
@@ -20076,7 +20081,7 @@ function boot() {
   I18n.extend({
     en: {
       'et.title': 'Coming & Bus fare', 'et.add': 'Add bhakt', 'et.pickTitle': 'Add a bhakt to this event',
-      'et.stat.coming': 'Coming', 'et.stat.bus': 'By bus', 'et.stat.self': 'Self', 'et.stat.fare': 'Total fare', 'et.stat.paid': 'Paid', 'et.stat.pending': 'Pending',
+      'et.stat.coming': 'Total coming (Bus + Self)', 'et.stat.fullPaid': 'Fully paid (people)', 'et.stat.partPaid': 'Partly paid (people)', 'et.stat.notPaid': 'Not paid (people)', 'et.addFamily': 'Add family', 'et.famTitle': 'Add a whole family', 'et.f.family': 'Family', 'et.famNone': 'No family found with bhakts you can add.', 'et.famDone': '{n} added, {skip} already added or not yours.', 'et.tab': 'Events & Bus', 'et.stat.bus': 'By bus', 'et.stat.self': 'Self', 'et.stat.fare': 'Total fare', 'et.stat.paid': 'Paid', 'et.stat.pending': 'Pending',
       'et.mode.bus': 'Bus', 'et.mode.self': 'Self', 'et.pay.paid': 'Paid', 'et.pay.partial': 'Part paid', 'et.pay.pending': 'Pending', 'et.pay.none': '—',
       'et.col.name': 'Bhakt', 'et.col.kk': 'Karyakarta', 'et.col.mode': 'Comes by', 'et.col.persons': 'Persons', 'et.col.fare': 'Fare', 'et.col.paid': 'Paid', 'et.col.due': 'Pending', 'et.col.status': 'Payment', 'et.col.note': 'Note',
       'et.f.mode': 'How will they come?', 'et.f.persons': 'Number of persons (with family)', 'et.f.fare': 'Total bus fare (₹)', 'et.f.paid': 'Amount paid (₹)', 'et.f.note': 'Note', 'et.f.paidFull': 'Mark fare as fully paid',
@@ -20084,11 +20089,11 @@ function boot() {
       'et.empty': 'No one added yet. Add the bhakts who will come.', 'et.mine': 'Showing only the bhakts you added.',
       'et.err.own': 'You can add only your own bhakts.', 'et.err.dup': 'This bhakt is already added to this event.', 'et.err.bhakt': 'Choose a bhakt.', 'et.err.num': 'Enter a valid number.', 'et.err.paid': 'Paid amount cannot be more than the fare.',
       'et.toast.added': '{name} added.', 'et.toast.saved': 'Saved.', 'et.toast.removed': 'Removed.', 'et.remove': 'Remove {name} from this event?', 'et.edit': 'Edit — {name}',
-      'et.export': 'Bus & Fare', 'et.filter.all': 'All', 'et.view': 'View only: you cannot add.', 'et.yes': 'Yes, fully paid', 'et.no': 'No, use the amount above', 'et.editBtn': 'Edit',
+      'et.export': 'Bus & Fare', 'et.filter.all': 'All', 'et.view': 'View only: you cannot add.', 'et.noEvents': 'No upcoming events.', 'et.notComing': 'Not coming', 'et.yes': 'Yes, fully paid', 'et.no': 'No, use the amount above', 'et.editBtn': 'Edit',
     },
     gu: {
       'et.title': 'આવનાર અને બસ ભાડું', 'et.add': 'ભક્ત ઉમેરો', 'et.pickTitle': 'આ કાર્યક્રમમાં ભક્ત ઉમેરો',
-      'et.stat.coming': 'આવનાર', 'et.stat.bus': 'બસમાં', 'et.stat.self': 'જાતે', 'et.stat.fare': 'કુલ ભાડું', 'et.stat.paid': 'ભરાયેલ', 'et.stat.pending': 'બાકી',
+      'et.stat.coming': 'કુલ આવનાર (બસ + જાતે)', 'et.stat.fullPaid': 'પૂરું ભર્યું (વ્યક્તિ)', 'et.stat.partPaid': 'અડધું ભર્યું (વ્યક્તિ)', 'et.stat.notPaid': 'ભર્યું નથી (વ્યક્તિ)', 'et.addFamily': 'પરિવાર ઉમેરો', 'et.famTitle': 'આખો પરિવાર ઉમેરો', 'et.f.family': 'પરિવાર', 'et.famNone': 'તમે ઉમેરી શકો એવા ભક્તોવાળો કોઈ પરિવાર નથી.', 'et.famDone': '{n} ઉમેર્યા, {skip} પહેલેથી ઉમેરેલ કે તમારા નથી.', 'et.tab': 'કાર્યક્રમ અને બસ', 'et.stat.bus': 'બસમાં', 'et.stat.self': 'જાતે', 'et.stat.fare': 'કુલ ભાડું', 'et.stat.paid': 'ભરાયેલ', 'et.stat.pending': 'બાકી',
       'et.mode.bus': 'બસ', 'et.mode.self': 'જાતે', 'et.pay.paid': 'ભરાઈ ગયું', 'et.pay.partial': 'અડધું ભરાયું', 'et.pay.pending': 'બાકી', 'et.pay.none': '—',
       'et.col.name': 'ભક્ત', 'et.col.kk': 'કાર્યકર્તા', 'et.col.mode': 'કેમ આવશે', 'et.col.persons': 'સંખ્યા', 'et.col.fare': 'ભાડું', 'et.col.paid': 'ભરાયેલ', 'et.col.due': 'બાકી', 'et.col.status': 'ચુકવણી', 'et.col.note': 'નોંધ',
       'et.f.mode': 'કેવી રીતે આવશે?', 'et.f.persons': 'કેટલા વ્યક્તિ (પરિવાર સાથે)', 'et.f.fare': 'કુલ બસ ભાડું (₹)', 'et.f.paid': 'ભરેલી રકમ (₹)', 'et.f.note': 'નોંધ', 'et.f.paidFull': 'ભાડું પૂરું ભરાયું ગણો',
@@ -20096,7 +20101,7 @@ function boot() {
       'et.empty': 'હજી કોઈ ઉમેર્યું નથી. આવનાર ભક્તો ઉમેરો.', 'et.mine': 'ફક્ત તમે ઉમેરેલા ભક્તો દેખાય છે.',
       'et.err.own': 'તમે ફક્ત તમારા ભક્તો ઉમેરી શકો.', 'et.err.dup': 'આ ભક્ત આ કાર્યક્રમમાં પહેલેથી ઉમેરાયેલ છે.', 'et.err.bhakt': 'ભક્ત પસંદ કરો.', 'et.err.num': 'સાચો આંકડો લખો.', 'et.err.paid': 'ભરેલી રકમ ભાડા કરતાં વધુ ન હોઈ શકે.',
       'et.toast.added': '{name} ઉમેર્યા.', 'et.toast.saved': 'સેવ થયું.', 'et.toast.removed': 'કાઢી નાખ્યું.', 'et.remove': '{name} ને આ કાર્યક્રમમાંથી કાઢી નાખવા?', 'et.edit': 'સુધારો — {name}',
-      'et.export': 'બસ અને ભાડું', 'et.filter.all': 'બધા', 'et.view': 'ફક્ત જોવા: ઉમેરી શકાય નહીં.', 'et.yes': 'હા, પૂરું ભરાયું', 'et.no': 'ના, ઉપરની રકમ રાખો', 'et.editBtn': 'સુધારો',
+      'et.export': 'બસ અને ભાડું', 'et.filter.all': 'બધા', 'et.view': 'ફક્ત જોવા: ઉમેરી શકાય નહીં.', 'et.noEvents': 'આવનારો કોઈ કાર્યક્રમ નથી.', 'et.notComing': 'નહીં આવે', 'et.yes': 'હા, પૂરું ભરાયું', 'et.no': 'ના, ઉપરની રકમ રાખો', 'et.editBtn': 'સુધારો',
     },
   });
 
@@ -20126,11 +20131,11 @@ function boot() {
   }
 
   function summary(trips) {
-    const s = { coming: 0, entries: trips.length, bus: 0, self: 0, fare: 0, paid: 0, pending: 0 };
+    const s = { coming: 0, entries: trips.length, bus: 0, self: 0, fare: 0, paid: 0, pending: 0, fullPaid: 0, partPaid: 0, notPaid: 0 };
     trips.forEach((x) => {
       const p = Math.max(1, Math.round(num(x.persons)) || 1);
       s.coming += p;
-      if (x.mode === 'bus') { s.bus += p; s.fare += num(x.fare); s.paid += Math.min(num(x.paid), num(x.fare)); s.pending += due(x); } else s.self += p;
+      if (x.mode === 'bus') { const ps = payStatus(x); if (ps === 'paid') s.fullPaid += 1; else if (ps === 'partial') s.partPaid += 1; else if (ps === 'pending') s.notPaid += 1; s.bus += p; s.fare += num(x.fare); s.paid += Math.min(num(x.paid), num(x.fare)); s.pending += due(x); } else s.self += p;
     });
     return s;
   }
@@ -20162,7 +20167,7 @@ function boot() {
         if (paid > fare) { f.showError(t('et.err.paid')); return false; }
         const record = { eventId: event.id, bhaktId: bhakt.id, mode: v.mode === 'bus' ? 'bus' : 'self', persons, fare, paid, note: String(v.note || '').trim() };
         try {
-          if (existing) DataService.update(COL, existing.id, record); else DataService.create(COL, record);
+          if (existing) DataService.update(COL, existing.id, record); else DataService.create(COL, { ...record, addedBy: level() === 'admin' ? (bhakt.karyakartaId || '') : myId() });
         } catch (e) { f.showError(e && e.message ? t(e.message) : String(e)); return false; }
         Utils.toast(t('et.toast.saved'), 'success');
         if (onSaved) onSaved();
@@ -20189,6 +20194,69 @@ function boot() {
         return '';
       },
       onPick: (row) => openForm({ event, bhakt: row.record, onSaved: done }),
+    });
+  }
+
+  const allowedBhakt = (b) => !!b && (level() === 'admin' || (level() === 'karyakarta' && !!Access() && Access().canEditBhakt(b)));
+  const hasTrip = (eventId, bhaktId) => DataService.list(COL).some((x) => x.eventId === eventId && x.bhaktId === bhaktId);
+
+  /** Add every member (linked to a bhakt) of one family in one go. */
+  function addFamily(event, done) {
+    const fams = DataService.list('families').filter((fm) => (fm.members || []).some((m) => m.bhaktId && allowedBhakt(DataService.get('bhakts', m.bhaktId)))).sort((a, b) => a.name.localeCompare(b.name));
+    if (!fams.length) { Utils.toast(t('et.famNone'), 'info'); return null; }
+    return Modal.form({
+      title: t('et.famTitle'), submitLabel: t('et.add'),
+      fields: [
+        { name: 'family', type: 'select', label: t('et.f.family'), value: fams[0].id, options: fams.map((fm) => ({ value: fm.id, label: [fm.name, fm.village].filter(Boolean).join(' · ') })) },
+        { name: 'mode', type: 'select', label: t('et.f.mode'), value: 'self', options: [{ value: 'self', label: t('et.mode.self') }, { value: 'bus', label: t('et.mode.bus') }] },
+      ],
+      onSubmit: (v, f) => {
+        const fm = DataService.get('families', v.family);
+        let n = 0; let skip = 0;
+        ((fm && fm.members) || []).forEach((m) => {
+          const b = m.bhaktId ? DataService.get('bhakts', m.bhaktId) : null;
+          if (!b || !allowedBhakt(b) || hasTrip(event.id, b.id)) { skip += 1; return; }
+          const bus = v.mode === 'bus';
+          try { DataService.create(COL, { eventId: event.id, bhaktId: b.id, mode: bus ? 'bus' : 'self', persons: 1, fare: bus ? defaultFare(event, 1) : 0, paid: 0, note: '', addedBy: level() === 'admin' ? (b.karyakartaId || '') : myId() }); n += 1; } catch (e) { skip += 1; }
+        });
+        Utils.toast(t('et.famDone', { n, skip }), 'success');
+        if (done) done();
+        return true;
+      },
+    });
+  }
+
+  /** Bhakt profile: this bhakt's coming events with a Bus / Self drop-down. */
+  function bhaktPanel(bhakt, redraw) {
+    const today = Utils.todayISO();
+    const events = DataService.list('events').filter((e) => e.status !== 'cancelled' && e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+    const can = allowedBhakt(bhakt);
+    if (!events.length) return [el('p', { class: 'fx-empty', text: t('et.noEvents') })];
+    return events.map((e) => {
+      const trip = DataService.list(COL).find((x) => x.eventId === e.id && x.bhaktId === bhakt.id) || null;
+      const sel = el('select', { class: 'select', dataset: { field: 'et-mode', event: e.id }, disabled: !can || (trip && !canEditTrip(trip)) || undefined, 'aria-label': t('et.f.mode') }, [
+        el('option', { value: '', text: t('et.notComing') }), el('option', { value: 'self', text: t('et.mode.self') }), el('option', { value: 'bus', text: t('et.mode.bus') }),
+      ]);
+      sel.value = trip ? trip.mode : '';
+      sel.addEventListener('change', () => {
+        try {
+          if (!sel.value) { if (trip) DataService.remove(COL, trip.id); } else if (trip) {
+            const bus = sel.value === 'bus';
+            DataService.update(COL, trip.id, { mode: sel.value, fare: bus ? (num(trip.fare) || defaultFare(e, trip.persons || 1)) : 0, paid: bus ? num(trip.paid) : 0 });
+          } else {
+            const bus = sel.value === 'bus';
+            DataService.create(COL, { eventId: e.id, bhaktId: bhakt.id, mode: sel.value, persons: 1, fare: bus ? defaultFare(e, 1) : 0, paid: 0, note: '', addedBy: level() === 'admin' ? (bhakt.karyakartaId || '') : myId() });
+          }
+        } catch (err) { Utils.toast(err && err.message ? t(err.message) : String(err), 'error'); }
+        if (redraw) redraw();
+      });
+      const bus = trip && trip.mode === 'bus';
+      return el('div', { class: 'card et-prof', dataset: { event: e.id } }, [
+        el('div', { class: 'et-prof__top' }, [el('a', { class: 'plain-link', href: `#/events?id=${encodeURIComponent(e.id)}&tab=travel` }, [el('strong', { text: e.name })]), el('small', { class: 'muted', text: ` ${Utils.formatDate(e.date, { day: 'numeric', month: 'short', year: 'numeric' }, I18n.locale())}${e.location ? ' · ' + e.location : ''}` })]),
+        sel,
+        bus ? el('p', { class: 'muted', dataset: { view: 'et-prof-pay' }, text: `${t('et.col.fare')}: ${money(trip.fare)} · ${t('et.col.paid')}: ${money(trip.paid)} · ${t('et.col.due')}: ${money(due(trip))} · ${t(`et.pay.${payStatus(trip)}`)}` }) : null,
+        bus && can && canEditTrip(trip) ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'et-prof-edit' }, onclick: () => openForm({ event: e, trip, bhakt, onSaved: redraw }) }, [icon('pencil'), t('et.editBtn')]) : null,
+      ].filter(Boolean));
     });
   }
 
@@ -20246,11 +20314,13 @@ function boot() {
       el('div', { class: 'grid vs-stats' }, [
         stat('coming', fmt(s.coming), t('et.stat.coming')), stat('bus', fmt(s.bus), t('et.stat.bus')), stat('self', fmt(s.self), t('et.stat.self')),
         stat('fare', money(s.fare), t('et.stat.fare')), stat('paid', money(s.paid), t('et.stat.paid')), stat('pending', money(s.pending), t('et.stat.pending')),
+        stat('fullpaid', fmt(s.fullPaid), t('et.stat.fullPaid')), stat('partpaid', fmt(s.partPaid), t('et.stat.partPaid')), stat('notpaid', fmt(s.notPaid), t('et.stat.notPaid')),
       ]),
       el('section', { class: 'card' }, [
         el('div', { class: 'vs-actions' }, [
           el('strong', { text: t('et.title') }),
           canAdd() ? el('button', { class: 'btn btn--primary btn--sm', type: 'button', dataset: { action: 'et-add' }, onclick: () => addFlow(event, redraw) }, [icon('user-plus'), t('et.add')]) : null,
+          canAdd() ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'et-add-family' }, onclick: () => addFamily(event, redraw) }, [icon('users'), t('et.addFamily')]) : null,
         ].filter(Boolean)),
         el('p', { class: 'muted', dataset: { view: 'et-fare' }, text: fareLine }),
         level() === 'karyakarta' ? el('p', { class: 'muted', text: t('et.mine') }) : null,
@@ -20260,7 +20330,7 @@ function boot() {
     ]);
   }
 
-  SabhaConnect.EventTrips = { panel, list, rows, summary, payStatus, exportRows, openForm, addFlow, canEditTrip };
+  SabhaConnect.EventTrips = { bhaktPanel, addFamily, panel, list, rows, summary, payStatus, exportRows, openForm, addFlow, canEditTrip };
 })(window);
 
 /**
@@ -20290,7 +20360,7 @@ function boot() {
       'evp.dtab.registration': 'Registration',
       'evp.dtab.attendance': 'Attendance',
       'evp.dtab.list': 'Bhakt List',
-      'evp.dtab.travel': 'Bus & Fare',
+      'evp.dtab.travel': 'Registration',
       'evp.dtab.report': 'Report',
       'evp.stat.total': 'Events',
       'evp.stat.upcoming': 'Upcoming',
@@ -20368,7 +20438,7 @@ function boot() {
       'evp.dtab.registration': 'નોંધણી',
       'evp.dtab.attendance': 'હાજરી',
       'evp.dtab.list': 'ભક્ત યાદી',
-      'evp.dtab.travel': 'બસ અને ભાડું',
+      'evp.dtab.travel': 'નોંધણી',
       'evp.dtab.report': 'રિપોર્ટ',
       'evp.stat.total': 'કાર્યક્રમો',
       'evp.stat.upcoming': 'આવનાર',
@@ -20443,6 +20513,7 @@ function boot() {
   const ui = { tab: 'upcoming', query: '' };
   const STATUS_BADGE = { upcoming: 'badge--gold', today: 'badge--success', completed: 'badge--muted', cancelled: 'badge--danger' };
 
+  const isAdmin = () => !SabhaConnect.Access || !SabhaConnect.Access.isLimited(); // only the admin creates and changes events
   const statCard = (key, value, label, caption) => el('div', { class: 'card stat evp-stat', dataset: { stat: key } }, [
     el('div', { class: 'stat__body' }, [
       el('span', { class: 'stat__value', text: value }), el('span', { class: 'stat__label', text: label }), el('span', { class: 'stat__caption', text: caption || '' }),
@@ -20482,8 +20553,8 @@ function boot() {
   function render(container) {
     const params = Navigation.params();
     const eventId = params.id || '';
-    const DTABS = ['overview', 'registration', 'attendance', 'list', 'travel', 'report'];
-    let detailTab = DTABS.includes(params.tab) ? params.tab : 'overview';
+    const DTABS = ['overview', 'travel', 'attendance', 'report']; // the old Registration / Bhakt List tabs are replaced by Registration (travel)
+    let detailTab = DTABS.includes(params.tab) ? params.tab : ['registration', 'list'].includes(params.tab) ? 'travel' : 'overview';
     if (!eventId && ['upcoming', 'past', 'reports'].includes(params.tab)) ui.tab = params.tab;
     const peopleUi = { query: '', filter: '', selected: new Set() };
     let frame = null;
@@ -20517,7 +20588,7 @@ function boot() {
       const o = Events.overall(ctx.data, ctx.today);
       const tabs = el('div', { class: 'seg evp-tabs', role: 'group' }, ['upcoming', 'past', 'reports'].map((tab) => el('button', { class: 'seg__btn', type: 'button', dataset: { tab }, 'aria-pressed': String(ui.tab === tab), text: t(`evp.tab.${tab}`) })));
       host.replaceChildren(
-        el('section', { class: 'bd-toolbar sb-toolbar evp-toolbar' }, [tabs, el('span', { class: 'fmp-toolbar__actions' }, [el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'create' } }, [icon('calendar-plus'), t('ev.create')])])]),
+        el('section', { class: 'bd-toolbar sb-toolbar evp-toolbar' }, [tabs, el('span', { class: 'fmp-toolbar__actions' }, isAdmin() ? [el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'create' } }, [icon('calendar-plus'), t('ev.create')])] : [])]),
         el('div', { class: 'grid vs-stats evp-stats' }, [
           statCard('total', fmtNumber(o.total), t('evp.stat.total')), statCard('upcoming', fmtNumber(o.upcoming), t('evp.stat.upcoming')),
           statCard('completed', fmtNumber(o.completed), t('evp.stat.completed')), statCard('attended', fmtNumber(o.attended), t('evp.stat.attended')),
@@ -20540,7 +20611,7 @@ function boot() {
           listHost.replaceChildren(el('section', { class: 'card empty-state', dataset: { empty: filtered ? 'match' : 'none' } }, [
             el('span', { class: 'empty-state__icon' }, [icon('calendar-days')]),
             el('strong', { text: filtered ? t('evp.empty.match') : t(pastTab ? 'evp.empty.past' : 'evp.empty.upcoming') }), el('p', { text: t('evp.empty.text') }),
-            el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'create' }, text: t('ev.create') }),
+            isAdmin() ? el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'create' }, text: t('ev.create') }) : null,
           ]));
           Utils.renderIcons();
           return;
@@ -20767,14 +20838,14 @@ function boot() {
         ]),
         el('p', { class: 'evp-header__when', text: [whenText(event), event.location].filter(Boolean).join(' · ') }),
         el('div', { class: 'vs-actions' }, [
-          el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'edit' } }, [icon('pencil'), t('evp.act.edit')]),
-          status === 'cancelled'
+          isAdmin() ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'edit' } }, [icon('pencil'), t('evp.act.edit')]) : null,
+          !isAdmin() ? null : status === 'cancelled'
             ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'restore' } }, [icon('calendar-check'), t('evp.act.restore')])
             : el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'cancel' } }, [icon('calendar-x'), t('evp.act.cancel')]),
           SabhaConnect.WhatsApp ? SabhaConnect.WhatsApp.messageAllButton({ cat: 'event', event: event.id }) : null,
           SabhaConnect.WhatsApp ? SabhaConnect.WhatsApp.button(t('wa.btn'), () => SabhaConnect.WhatsApp.eventInvite(event), 'wa-invite') : null,
           el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'export' } }, [icon('file-spreadsheet'), t('evp.act.export')]),
-          el('button', { class: 'btn btn--ghost btn--sm btn--danger-text', type: 'button', dataset: { action: 'delete' } }, [icon('trash-2'), t('evp.act.delete')]),
+          isAdmin() ? el('button', { class: 'btn btn--ghost btn--sm btn--danger-text', type: 'button', dataset: { action: 'delete' } }, [icon('trash-2'), t('evp.act.delete')]) : null,
         ]),
       ]);
       const tabs = el('div', { class: 'seg evp-tabs', role: 'group' }, DTABS.map((tab) => el('button', { class: 'seg__btn', type: 'button', dataset: { dtab: tab }, 'aria-pressed': String(detailTab === tab), text: t(`evp.dtab.${tab}`) })));
@@ -20840,7 +20911,7 @@ function boot() {
       scheduleDraw();
     });
     draw();
-    if (params.add === '1' && !eventId) Events.openForm({ onSaved: (e) => Navigation.go('events', { id: e.id }) });
+    if (params.add === '1' && !eventId && isAdmin()) Events.openForm({ onSaved: (e) => Navigation.go('events', { id: e.id }) });
 
     return function cleanup() {
       unsubscribe();
@@ -23904,9 +23975,9 @@ function boot() {
       });
     });
 
-    data.events.filter((e) => cfg.eventAnnouncement && e.status !== 'cancelled' && e.date >= today && e.date <= Utils.addDays(today, cfg.eventWindowDays)).forEach((e) => {
+    data.events.filter((e) => cfg.eventAnnouncement && e.status !== 'cancelled' && e.date >= today && (e.date <= Utils.addDays(today, cfg.eventWindowDays) || String(e.createdAt || '').slice(0, 10) >= Utils.addDays(today, -7))).forEach((e) => {
       out.push({
-        kind: `event-announcement:${e.id}`, category: 'event-announcement', type: 'info', route: 'events', query: { id: e.id }, entity: e.id, at: e.createdAt,
+        kind: `event-announcement:${e.id}`, category: 'event-announcement', type: 'info', route: 'events', query: { id: e.id, tab: 'travel' }, entity: e.id, at: e.createdAt,
         title: e.date === today ? titleFor('nt.t.event-today', { name: e.name }) : {
           en: I18n.tIn('en', 'nt.t.event').replace('{name}', e.name).replace('{date}', Utils.formatDate(e.date, { day: 'numeric', month: 'short' }, 'en-IN')),
           gu: I18n.tIn('gu', 'nt.t.event').replace('{name}', e.name).replace('{date}', Utils.formatDate(e.date, { day: 'numeric', month: 'short' }, 'gu-IN')),
@@ -30134,7 +30205,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.48.0';
+  const APP_VERSION = '0.49.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
