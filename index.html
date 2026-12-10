@@ -2534,6 +2534,14 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 
 .dt__blood { margin-left: var(--space-2); font-size: var(--font-size-xs); font-weight: 700; vertical-align: middle; }
 
+/* Event registration: action buttons and the karyakarta list */
+.et-title { margin: 0 0 var(--space-2, 8px); }
+.et-actions { display: flex; flex-wrap: wrap; gap: var(--space-2, 8px); margin-bottom: var(--space-3, 12px); }
+.et-kk__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.et-kk__row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; text-align: left; padding: 12px 14px; border: 1px solid var(--border, #dfe3f0); border-radius: 12px; background: var(--surface, #fff); color: inherit; font: inherit; cursor: pointer; min-height: 48px; }
+.et-kk__row:hover, .et-kk__row:focus-visible { border-color: var(--primary, #5b2bd6); }
+.et-kk__name { margin: 12px 0 4px; }
+
 </style>
   <style>
 /* ==========================================================================
@@ -20081,7 +20089,7 @@ function boot() {
   I18n.extend({
     en: {
       'et.title': 'Coming & Bus fare', 'et.add': 'Add bhakt', 'et.pickTitle': 'Add a bhakt to this event',
-      'et.stat.coming': 'Total coming (Bus + Self)', 'et.stat.fullPaid': 'Fully paid (people)', 'et.stat.partPaid': 'Partly paid (people)', 'et.stat.notPaid': 'Not paid (people)', 'et.addFamily': 'Add family', 'et.famTitle': 'Add a whole family', 'et.f.family': 'Family', 'et.famNone': 'No family found with bhakts you can add.', 'et.famDone': '{n} added, {skip} already added or not yours.', 'et.tab': 'Events & Bus', 'et.stat.bus': 'By bus', 'et.stat.self': 'Self', 'et.stat.fare': 'Total fare', 'et.stat.paid': 'Paid', 'et.stat.pending': 'Pending',
+      'et.stat.coming': 'Total coming (Bus + Self)', 'et.stat.fullPaid': 'Fully paid (people)', 'et.stat.partPaid': 'Partly paid (people)', 'et.stat.notPaid': 'Not paid (people)', 'et.addFamily': 'Add family', 'et.famTitle': 'Add a whole family', 'et.f.family': 'Family', 'et.famNone': 'No family found with bhakts you can add.', 'et.famDone': '{n} added, {skip} already added or not yours.', 'et.tab': 'Events & Bus', 'et.byKk': 'Karyakarta list', 'et.kkTitle': 'Choose a karyakarta', 'et.kkCount': '{n} bhakts · {m} registered', 'et.back': 'Back', 'et.kkNoBhakt': 'This karyakarta has no bhakts yet.', 'et.notReg': 'Not registered', 'et.tapReg': 'Tap a bhakt to register and save.', 'et.stat.bus': 'By bus', 'et.stat.self': 'Self', 'et.stat.fare': 'Total fare', 'et.stat.paid': 'Paid', 'et.stat.pending': 'Pending',
       'et.mode.bus': 'Bus', 'et.mode.self': 'Self', 'et.pay.paid': 'Paid', 'et.pay.partial': 'Part paid', 'et.pay.pending': 'Pending', 'et.pay.none': '—',
       'et.col.name': 'Bhakt', 'et.col.kk': 'Karyakarta', 'et.col.mode': 'Comes by', 'et.col.persons': 'Persons', 'et.col.fare': 'Fare', 'et.col.paid': 'Paid', 'et.col.due': 'Pending', 'et.col.status': 'Payment', 'et.col.note': 'Note',
       'et.f.mode': 'How will they come?', 'et.f.persons': 'Number of persons (with family)', 'et.f.fare': 'Total bus fare (₹)', 'et.f.paid': 'Amount paid (₹)', 'et.f.note': 'Note', 'et.f.paidFull': 'Mark fare as fully paid',
@@ -20093,7 +20101,7 @@ function boot() {
     },
     gu: {
       'et.title': 'આવનાર અને બસ ભાડું', 'et.add': 'ભક્ત ઉમેરો', 'et.pickTitle': 'આ કાર્યક્રમમાં ભક્ત ઉમેરો',
-      'et.stat.coming': 'કુલ આવનાર (બસ + જાતે)', 'et.stat.fullPaid': 'પૂરું ભર્યું (વ્યક્તિ)', 'et.stat.partPaid': 'અડધું ભર્યું (વ્યક્તિ)', 'et.stat.notPaid': 'ભર્યું નથી (વ્યક્તિ)', 'et.addFamily': 'પરિવાર ઉમેરો', 'et.famTitle': 'આખો પરિવાર ઉમેરો', 'et.f.family': 'પરિવાર', 'et.famNone': 'તમે ઉમેરી શકો એવા ભક્તોવાળો કોઈ પરિવાર નથી.', 'et.famDone': '{n} ઉમેર્યા, {skip} પહેલેથી ઉમેરેલ કે તમારા નથી.', 'et.tab': 'કાર્યક્રમ અને બસ', 'et.stat.bus': 'બસમાં', 'et.stat.self': 'જાતે', 'et.stat.fare': 'કુલ ભાડું', 'et.stat.paid': 'ભરાયેલ', 'et.stat.pending': 'બાકી',
+      'et.stat.coming': 'કુલ આવનાર (બસ + જાતે)', 'et.stat.fullPaid': 'પૂરું ભર્યું (વ્યક્તિ)', 'et.stat.partPaid': 'અડધું ભર્યું (વ્યક્તિ)', 'et.stat.notPaid': 'ભર્યું નથી (વ્યક્તિ)', 'et.addFamily': 'પરિવાર ઉમેરો', 'et.famTitle': 'આખો પરિવાર ઉમેરો', 'et.f.family': 'પરિવાર', 'et.famNone': 'તમે ઉમેરી શકો એવા ભક્તોવાળો કોઈ પરિવાર નથી.', 'et.famDone': '{n} ઉમેર્યા, {skip} પહેલેથી ઉમેરેલ કે તમારા નથી.', 'et.tab': 'કાર્યક્રમ અને બસ', 'et.byKk': 'કાર્યકર્તા યાદી', 'et.kkTitle': 'કાર્યકર્તા પસંદ કરો', 'et.kkCount': '{n} ભક્તો · {m} નોંધાયા', 'et.back': 'પાછા', 'et.kkNoBhakt': 'આ કાર્યકર્તાના હજી કોઈ ભક્ત નથી.', 'et.notReg': 'નોંધાયા નથી', 'et.tapReg': 'નોંધણી કરવા ભક્ત પર ક્લિક કરો અને સેવ કરો.', 'et.stat.bus': 'બસમાં', 'et.stat.self': 'જાતે', 'et.stat.fare': 'કુલ ભાડું', 'et.stat.paid': 'ભરાયેલ', 'et.stat.pending': 'બાકી',
       'et.mode.bus': 'બસ', 'et.mode.self': 'જાતે', 'et.pay.paid': 'ભરાઈ ગયું', 'et.pay.partial': 'અડધું ભરાયું', 'et.pay.pending': 'બાકી', 'et.pay.none': '—',
       'et.col.name': 'ભક્ત', 'et.col.kk': 'કાર્યકર્તા', 'et.col.mode': 'કેમ આવશે', 'et.col.persons': 'સંખ્યા', 'et.col.fare': 'ભાડું', 'et.col.paid': 'ભરાયેલ', 'et.col.due': 'બાકી', 'et.col.status': 'ચુકવણી', 'et.col.note': 'નોંધ',
       'et.f.mode': 'કેવી રીતે આવશે?', 'et.f.persons': 'કેટલા વ્યક્તિ (પરિવાર સાથે)', 'et.f.fare': 'કુલ બસ ભાડું (₹)', 'et.f.paid': 'ભરેલી રકમ (₹)', 'et.f.note': 'નોંધ', 'et.f.paidFull': 'ભાડું પૂરું ભરાયું ગણો',
@@ -20234,6 +20242,41 @@ function boot() {
     });
   }
 
+  /** "Karyakarta list": every karyakarta by name -> their bhakts -> tap a bhakt to register (Bus / Self) and save. */
+  function karyakartaFlow(event, done) {
+    const host = el('div', { class: 'et-kk', dataset: { view: 'et-kk' } });
+    let current = '';
+    const tripOf = (bid) => DataService.list(COL).find((x) => x.eventId === event.id && x.bhaktId === bid) || null;
+    const mineOnly = level() === 'karyakarta';
+    const kks = DataService.list('karyakartas').filter((k) => k.status !== 'inactive' && (!mineOnly || k.id === myId())).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    const bhaktsOf = (id) => DataService.list('bhakts').filter((b) => b.karyakartaId === id && b.status !== 'inactive').sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    const refresh = () => { draw(); if (done) done(); };
+    function draw() {
+      if (!current) {
+        host.replaceChildren(el('ul', { class: 'et-kk__list' }, kks.map((k) => {
+          const bs = bhaktsOf(k.id); const m = bs.filter((b) => tripOf(b.id)).length;
+          return el('li', {}, [el('button', { class: 'et-kk__row', type: 'button', dataset: { kk: k.id }, onclick: () => { current = k.id; draw(); } }, [
+            el('strong', { text: k.name }), el('small', { class: 'muted', text: t('et.kkCount', { n: bs.length, m }) })]) ]);
+        })));
+        return;
+      }
+      const k = DataService.get('karyakartas', current); const bs = bhaktsOf(current);
+      host.replaceChildren(
+        el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'et-kk-back' }, onclick: () => { current = ''; draw(); } }, [icon('arrow-left'), t('et.back')]),
+        el('h3', { class: 'et-kk__name', text: k ? k.name : '' }), el('p', { class: 'muted', text: t('et.tapReg') }),
+        bs.length ? el('ul', { class: 'et-kk__list' }, bs.map((b) => {
+          const tr = tripOf(b.id); const st = tr ? payStatus(tr) : '';
+          const label = !tr ? t('et.notReg') : tr.mode === 'bus' ? `${t('et.mode.bus')} · ${t(`et.pay.${st === 'free' ? 'none' : st}`)}` : t('et.mode.self');
+          return el('li', {}, [el('button', { class: 'et-kk__row', type: 'button', dataset: { bhakt: b.id, registered: tr ? '1' : '0' }, onclick: () => {
+            if (!allowedBhakt(b) || (tr && !canEditTrip(tr))) return;
+            openForm({ event, trip: tr, bhakt: b, onSaved: refresh });
+          } }, [el('span', {}, [el('strong', { text: b.name }), b.code ? el('small', { class: 'muted', text: ` ${b.code}` }) : null].filter(Boolean)), el('span', { class: `badge ${!tr ? 'badge--neutral' : tr.mode === 'bus' ? 'badge--gold' : 'badge--success'}`, text: label })])]);
+        })) : el('p', { class: 'fx-empty', text: t('et.kkNoBhakt') }));
+    }
+    draw();
+    return Modal.open({ title: t('et.kkTitle'), body: host, wide: false, actions: [] });
+  }
+
   /** Bhakt profile: this bhakt's coming events with a Bus / Self drop-down. */
   function bhaktPanel(bhakt, redraw) {
     const today = Utils.todayISO();
@@ -20327,15 +20370,16 @@ function boot() {
     const filters = el('div', { class: 'seg', role: 'group' }, [['', 'et.filter.all'], ['bus', 'et.mode.bus'], ['self', 'et.mode.self'], ['pending', 'et.pay.pending'], ['partial', 'et.pay.partial'], ['paid', 'et.pay.paid']].map(([v, k]) => el('button', { class: 'seg__btn', type: 'button', dataset: { etFilter: v }, 'aria-pressed': String(state.filter === v), text: t(k), onclick: (e) => { state.filter = v; filters.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); draw(); } })));
     const kkIds = Array.from(new Set(all.map((r) => r.bhakt.karyakartaId || r.trip.addedBy).filter(Boolean)));
     const kkNames = new Map(DataService.list('karyakartas').map((k) => [k.id, k.name]));
-    const kkFilter = level() === 'admin' && kkIds.length ? el('select', { class: 'select', dataset: { field: 'et-kk' }, 'aria-label': t('et.col.kk'), onchange: (ev) => { state.kk = ev.target.value; draw(); } }, [el('option', { value: '', text: t('pk.kkAll') })].concat(kkIds.map((id) => ({ id, name: kkNames.get(id) || id })).sort((a, b) => a.name.localeCompare(b.name)).map((k) => el('option', { value: k.id, text: k.name })))) : null;
+    const kkFilter = false && kkIds.length ? el('select', { class: 'select', dataset: { field: 'et-kk' }, 'aria-label': t('et.col.kk'), onchange: (ev) => { state.kk = ev.target.value; draw(); } }, [el('option', { value: '', text: t('pk.kkAll') })].concat(kkIds.map((id) => ({ id, name: kkNames.get(id) || id })).sort((a, b) => a.name.localeCompare(b.name)).map((k) => el('option', { value: k.id, text: k.name })))) : null;
     const fareLine = event.busFare !== '' && event.busFare !== undefined ? t('et.fareInfo', { fare: money(event.busFare) }) + (event.busDetails ? ` · ${event.busDetails}` : '') : t('et.noFare');
     draw();
     return el('section', { class: 'et-panel', dataset: { panel: 'trips' } }, [
       statsHost,
       el('section', { class: 'card' }, [
-        el('div', { class: 'vs-actions' }, [
-          el('strong', { text: t('et.title') }),
+        el('h3', { class: 'et-title', text: t('et.title') }),
+        el('div', { class: 'et-actions' }, [
           canAdd() ? el('button', { class: 'btn btn--primary btn--sm', type: 'button', dataset: { action: 'et-add' }, onclick: () => addFlow(event, redraw) }, [icon('user-plus'), t('et.add')]) : null,
+          canAdd() ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'et-kk-list' }, onclick: () => karyakartaFlow(event, redraw) }, [icon('user-check'), t('et.byKk')]) : null,
           canAdd() ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'et-add-family' }, onclick: () => addFamily(event, redraw) }, [icon('users'), t('et.addFamily')]) : null,
         ].filter(Boolean)),
         el('p', { class: 'muted', dataset: { view: 'et-fare' }, text: fareLine }),
@@ -20346,7 +20390,7 @@ function boot() {
     ]);
   }
 
-  SabhaConnect.EventTrips = { bhaktPanel, addFamily, panel, list, rows, summary, payStatus, exportRows, openForm, addFlow, canEditTrip };
+  SabhaConnect.EventTrips = { karyakartaFlow, bhaktPanel, addFamily, panel, list, rows, summary, payStatus, exportRows, openForm, addFlow, canEditTrip };
 })(window);
 
 /**
@@ -30233,7 +30277,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.49.1';
+  const APP_VERSION = '0.49.2';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
