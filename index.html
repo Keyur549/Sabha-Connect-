@@ -3731,6 +3731,7 @@ function boot() {
     'sevaAvailability', // { eventId, personKind, personId, availability, services[] ... } (see seva.js)
     'sevaTasks',    // (first version of Other Seva; no longer shown, kept so old backups and data stay valid)
     'sevaCustom',   // custom seva names of an event, e.g. Stage Arrangement (see seva-page.js)
+    'eventTrips',   // { eventId, bhaktId, mode:'bus'|'self', persons, fare, paid, note, addedBy }: who comes to an event by bus or on their own (see event-trips.js)
     'sevaParticipants', // bhakts added to a job / mithai order (see seva-page.js)
     'mithaiOrders', // supplier-side mithai purchase of an event (see seva.js)
     'mithaiItems',  // MITHAI SEVA master list: name, unit, price (see mithai.js)
@@ -18215,6 +18216,7 @@ function boot() {
       'ev.f.targetHint': 'Shown on the event. Leave empty to use the recipient summary.',
       'ev.f.deadline': 'Registration Deadline',
       'ev.f.expected': 'Expected Attendance',
+      'ev.f.busFare': 'Bus fare per person (₹)', 'ev.f.busFareHint': 'Leave empty if the event is in the city and no bus is needed.', 'ev.f.busDetails': 'Bus details (time, pickup point)',
       'ev.f.none': '— None —',
       'ev.f.all': 'All Bhakts (every active bhakt)',
       'ev.f.cities': 'City',
@@ -18302,6 +18304,7 @@ function boot() {
       'ev.f.targetHint': 'કાર્યક્રમ પર બતાવાય છે. ખાલી રાખો તો પ્રાપ્તકર્તાનો સારાંશ વપરાશે.',
       'ev.f.deadline': 'નોંધણીની છેલ્લી તારીખ',
       'ev.f.expected': 'અપેક્ષિત હાજરી',
+      'ev.f.busFare': 'બસ ભાડું પ્રતિ વ્યક્તિ (₹)', 'ev.f.busFareHint': 'શહેરમાં જ કાર્યક્રમ હોય અને બસ ન હોય તો ખાલી રાખો.', 'ev.f.busDetails': 'બસ વિગત (સમય, બેસવાની જગ્યા)',
       'ev.f.none': '— કોઈ નહીં —',
       'ev.f.all': 'બધા ભક્તો (દરેક સક્રિય ભક્ત)',
       'ev.f.cities': 'શહેર',
@@ -18589,6 +18592,8 @@ function boot() {
       audience,
       registrationDeadline: values.registrationDeadline || '',
       expectedAttendance: toInt(values.expectedAttendance),
+      busFare: values.busFare === undefined || values.busFare === '' ? '' : Math.max(0, Number(values.busFare) || 0),
+      busDetails: String(values.busDetails || '').trim(),
     };
   }
 
@@ -18702,6 +18707,8 @@ function boot() {
       { name: 'coordinatorId', type: 'select', label: t('ev.f.coordinator'), options: [{ value: '', label: t('ev.f.none') }].concat(karyakartas.map((k) => ({ value: k.id, label: k.name }))), value: initial.coordinatorId || '' },
       { name: 'registrationDeadline', type: 'date', label: t('ev.f.deadline'), value: initial.registrationDeadline || '' },
       { name: 'expectedAttendance', type: 'number', label: t('ev.f.expected'), value: initial.expectedAttendance === undefined ? '' : String(initial.expectedAttendance), attrs: { min: '0', step: '1', inputmode: 'numeric' }, validate: (v) => (v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0) ? '' : t('ev.err.expected')) },
+      { name: 'busFare', type: 'number', label: t('ev.f.busFare'), value: initial.busFare === undefined || initial.busFare === '' ? '' : String(initial.busFare), attrs: { min: '0', step: '1', inputmode: 'numeric' }, hint: t('ev.f.busFareHint') },
+      { name: 'busDetails', label: t('ev.f.busDetails'), value: initial.busDetails || '' },
       { name: 'targetAudience', label: t('ev.f.target'), value: initial.targetAudience || '', hint: t('ev.f.targetHint') },
       {
         name: 'all', type: 'select', label: t('ev.f.recipients'),
@@ -20052,6 +20059,211 @@ function boot() {
 })(window);
 
 /**
+ * SABHA CONNECT — event-trips.js
+ * "Who comes to this event, by Bus or on their own, and has the bus fare been paid?"
+ *   trip = { eventId, bhaktId, mode: 'bus' | 'self', persons, fare (total), paid, note, addedBy }
+ * Admin sees and edits all; a karyakarta adds only their own bhakts and sees / changes only their own entries.
+ * The fare per person is set on the event (event.busFare); it is only the default, each entry can differ.
+ */
+(function (global) {
+  'use strict';
+
+  const SabhaConnect = (global.SabhaConnect = global.SabhaConnect || {});
+  const { Utils, I18n, DataService, Modal } = SabhaConnect;
+  const { el, icon } = Utils;
+  const COL = 'eventTrips';
+
+  I18n.extend({
+    en: {
+      'et.title': 'Coming & Bus fare', 'et.add': 'Add bhakt', 'et.pickTitle': 'Add a bhakt to this event',
+      'et.stat.coming': 'Coming', 'et.stat.bus': 'By bus', 'et.stat.self': 'Self', 'et.stat.fare': 'Total fare', 'et.stat.paid': 'Paid', 'et.stat.pending': 'Pending',
+      'et.mode.bus': 'Bus', 'et.mode.self': 'Self', 'et.pay.paid': 'Paid', 'et.pay.partial': 'Part paid', 'et.pay.pending': 'Pending', 'et.pay.none': '—',
+      'et.col.name': 'Bhakt', 'et.col.kk': 'Karyakarta', 'et.col.mode': 'Comes by', 'et.col.persons': 'Persons', 'et.col.fare': 'Fare', 'et.col.paid': 'Paid', 'et.col.due': 'Pending', 'et.col.status': 'Payment', 'et.col.note': 'Note',
+      'et.f.mode': 'How will they come?', 'et.f.persons': 'Number of persons (with family)', 'et.f.fare': 'Total bus fare (₹)', 'et.f.paid': 'Amount paid (₹)', 'et.f.note': 'Note', 'et.f.paidFull': 'Mark fare as fully paid',
+      'et.fareInfo': 'Bus fare per person: {fare}', 'et.noFare': 'No bus fare is set for this event. Admin can set it in Edit event.',
+      'et.empty': 'No one added yet. Add the bhakts who will come.', 'et.mine': 'Showing only the bhakts you added.',
+      'et.err.own': 'You can add only your own bhakts.', 'et.err.dup': 'This bhakt is already added to this event.', 'et.err.bhakt': 'Choose a bhakt.', 'et.err.num': 'Enter a valid number.', 'et.err.paid': 'Paid amount cannot be more than the fare.',
+      'et.toast.added': '{name} added.', 'et.toast.saved': 'Saved.', 'et.toast.removed': 'Removed.', 'et.remove': 'Remove {name} from this event?', 'et.edit': 'Edit — {name}',
+      'et.export': 'Bus & Fare', 'et.filter.all': 'All', 'et.view': 'View only: you cannot add.', 'et.yes': 'Yes, fully paid', 'et.no': 'No, use the amount above', 'et.editBtn': 'Edit',
+    },
+    gu: {
+      'et.title': 'આવનાર અને બસ ભાડું', 'et.add': 'ભક્ત ઉમેરો', 'et.pickTitle': 'આ કાર્યક્રમમાં ભક્ત ઉમેરો',
+      'et.stat.coming': 'આવનાર', 'et.stat.bus': 'બસમાં', 'et.stat.self': 'જાતે', 'et.stat.fare': 'કુલ ભાડું', 'et.stat.paid': 'ભરાયેલ', 'et.stat.pending': 'બાકી',
+      'et.mode.bus': 'બસ', 'et.mode.self': 'જાતે', 'et.pay.paid': 'ભરાઈ ગયું', 'et.pay.partial': 'અડધું ભરાયું', 'et.pay.pending': 'બાકી', 'et.pay.none': '—',
+      'et.col.name': 'ભક્ત', 'et.col.kk': 'કાર્યકર્તા', 'et.col.mode': 'કેમ આવશે', 'et.col.persons': 'સંખ્યા', 'et.col.fare': 'ભાડું', 'et.col.paid': 'ભરાયેલ', 'et.col.due': 'બાકી', 'et.col.status': 'ચુકવણી', 'et.col.note': 'નોંધ',
+      'et.f.mode': 'કેવી રીતે આવશે?', 'et.f.persons': 'કેટલા વ્યક્તિ (પરિવાર સાથે)', 'et.f.fare': 'કુલ બસ ભાડું (₹)', 'et.f.paid': 'ભરેલી રકમ (₹)', 'et.f.note': 'નોંધ', 'et.f.paidFull': 'ભાડું પૂરું ભરાયું ગણો',
+      'et.fareInfo': 'બસ ભાડું પ્રતિ વ્યક્તિ: {fare}', 'et.noFare': 'આ કાર્યક્રમ માટે બસ ભાડું નક્કી નથી. એડમિન "કાર્યક્રમ સુધારો" માં નક્કી કરી શકે.',
+      'et.empty': 'હજી કોઈ ઉમેર્યું નથી. આવનાર ભક્તો ઉમેરો.', 'et.mine': 'ફક્ત તમે ઉમેરેલા ભક્તો દેખાય છે.',
+      'et.err.own': 'તમે ફક્ત તમારા ભક્તો ઉમેરી શકો.', 'et.err.dup': 'આ ભક્ત આ કાર્યક્રમમાં પહેલેથી ઉમેરાયેલ છે.', 'et.err.bhakt': 'ભક્ત પસંદ કરો.', 'et.err.num': 'સાચો આંકડો લખો.', 'et.err.paid': 'ભરેલી રકમ ભાડા કરતાં વધુ ન હોઈ શકે.',
+      'et.toast.added': '{name} ઉમેર્યા.', 'et.toast.saved': 'સેવ થયું.', 'et.toast.removed': 'કાઢી નાખ્યું.', 'et.remove': '{name} ને આ કાર્યક્રમમાંથી કાઢી નાખવા?', 'et.edit': 'સુધારો — {name}',
+      'et.export': 'બસ અને ભાડું', 'et.filter.all': 'બધા', 'et.view': 'ફક્ત જોવા: ઉમેરી શકાય નહીં.', 'et.yes': 'હા, પૂરું ભરાયું', 'et.no': 'ના, ઉપરની રકમ રાખો', 'et.editBtn': 'સુધારો',
+    },
+  });
+
+  const t = (k, v) => I18n.t(k, v);
+  const fmt = (n) => Utils.formatNumber(n, I18n.locale());
+  const money = (n) => `₹${fmt(Math.round((Number(n) || 0) * 100) / 100)}`;
+  const num = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : 0; };
+  const Access = () => SabhaConnect.Access;
+  const level = () => (Access() ? Access().level() : 'admin');
+  const myId = () => (Access() ? Access().myKaryakartaId() : '');
+  const canAdd = () => level() !== 'viewer';
+  const canEditTrip = (trip) => level() === 'admin' || (level() === 'karyakarta' && !!trip && trip.addedBy === myId());
+
+  /** Trips of one event that the signed-in person may see. */
+  function list(eventId) {
+    return DataService.list(COL).filter((x) => x.eventId === eventId && (level() !== 'karyakarta' || x.addedBy === myId()));
+  }
+
+  const due = (trip) => (trip.mode === 'bus' ? Math.max(0, num(trip.fare) - num(trip.paid)) : 0);
+  /** 'self' | 'free' | 'paid' | 'partial' | 'pending' */
+  function payStatus(trip) {
+    if (trip.mode !== 'bus') return 'self';
+    const fare = num(trip.fare); const paid = num(trip.paid);
+    if (fare <= 0) return 'free';
+    if (paid >= fare) return 'paid';
+    return paid > 0 ? 'partial' : 'pending';
+  }
+
+  function summary(trips) {
+    const s = { coming: 0, entries: trips.length, bus: 0, self: 0, fare: 0, paid: 0, pending: 0 };
+    trips.forEach((x) => {
+      const p = Math.max(1, Math.round(num(x.persons)) || 1);
+      s.coming += p;
+      if (x.mode === 'bus') { s.bus += p; s.fare += num(x.fare); s.paid += Math.min(num(x.paid), num(x.fare)); s.pending += due(x); } else s.self += p;
+    });
+    return s;
+  }
+
+  const defaultFare = (event, persons) => (event && event.busFare !== '' && event.busFare !== undefined ? num(event.busFare) * persons : 0);
+
+  function openForm({ event, trip, bhakt, onSaved }) {
+    const existing = trip || null;
+    const persons0 = existing ? existing.persons || 1 : 1;
+    const form = Modal.form({
+      title: existing ? t('et.edit', { name: bhakt.name }) : `${t('et.add')} — ${bhakt.name}`,
+      submitLabel: t('ui.save'),
+      fields: [
+        { name: 'mode', type: 'select', label: t('et.f.mode'), value: existing ? existing.mode : 'self', options: [{ value: 'self', label: t('et.mode.self') }, { value: 'bus', label: t('et.mode.bus') }] },
+        { name: 'persons', type: 'number', label: t('et.f.persons'), value: String(persons0), attrs: { min: '1', step: '1', inputmode: 'numeric' } },
+        { name: 'fare', type: 'number', label: t('et.f.fare'), value: String(existing ? existing.fare || 0 : defaultFare(event, persons0)), attrs: { min: '0', step: '1', inputmode: 'numeric' },
+          hint: event && event.busFare !== '' && event.busFare !== undefined ? t('et.fareInfo', { fare: money(event.busFare) }) : t('et.noFare') },
+        { name: 'paid', type: 'number', label: t('et.f.paid'), value: String(existing ? existing.paid || 0 : 0), attrs: { min: '0', step: '1', inputmode: 'numeric' } },
+        { name: 'paidFull', type: 'select', label: t('et.f.paidFull'), value: 'no', options: [{ value: 'no', label: t('et.no') }, { value: 'yes', label: t('et.yes') }] },
+        { name: 'note', label: t('et.f.note'), value: existing ? existing.note || '' : '' },
+      ],
+      onSubmit: (v, f) => {
+        const persons = Math.max(1, Math.round(Number(v.persons)) || 1);
+        const bus = v.mode === 'bus';
+        const fare = bus ? Number(v.fare === '' ? 0 : v.fare) : 0;
+        let paid = bus ? Number(v.paid === '' ? 0 : v.paid) : 0;
+        if (!Number.isFinite(fare) || fare < 0 || !Number.isFinite(paid) || paid < 0) { f.showError(t('et.err.num')); return false; }
+        if (bus && v.paidFull === 'yes') paid = fare;
+        if (paid > fare) { f.showError(t('et.err.paid')); return false; }
+        const record = { eventId: event.id, bhaktId: bhakt.id, mode: v.mode === 'bus' ? 'bus' : 'self', persons, fare, paid, note: String(v.note || '').trim() };
+        try {
+          if (existing) DataService.update(COL, existing.id, record); else DataService.create(COL, record);
+        } catch (e) { f.showError(e && e.message ? t(e.message) : String(e)); return false; }
+        Utils.toast(t('et.toast.saved'), 'success');
+        if (onSaved) onSaved();
+        return true;
+      },
+    });
+    // typing persons or choosing bus refreshes the default fare for a new entry
+    if (!existing && form && form.fields) {
+      const refill = () => { if (form.fields.mode.get() === 'bus') form.set('fare', String(defaultFare(event, Math.max(1, Math.round(Number(form.get('persons'))) || 1)))); };
+      ['mode', 'persons'].forEach((n) => { const node = form.fields[n].el; if (node) node.addEventListener('change', refill); if (node) node.addEventListener('input', refill); });
+    }
+    return form;
+  }
+
+  function addFlow(event, done) {
+    if (!SabhaConnect.BhaktPicker) return null;
+    return SabhaConnect.BhaktPicker.pick({
+      title: t('et.pickTitle'),
+      exclude: (kind, id) => {
+        if (kind !== 'bhakt') return t('et.err.bhakt');
+        if (list(event.id).concat(level() === 'karyakarta' ? DataService.list(COL).filter((x) => x.eventId === event.id) : []).some((x) => x.bhaktId === id)) return t('et.err.dup');
+        const b = DataService.get('bhakts', id);
+        if (level() === 'karyakarta' && !(Access() && Access().canEditBhakt(b))) return t('et.err.own');
+        return '';
+      },
+      onPick: (row) => openForm({ event, bhakt: row.record, onSaved: done }),
+    });
+  }
+
+  /** Rows for the screen and the Excel sheet. */
+  function rows(event) {
+    const kks = new Map(DataService.list('karyakartas').map((k) => [k.id, k.name]));
+    return list(event.id).map((x) => {
+      const b = DataService.get('bhakts', x.bhaktId) || {};
+      return { trip: x, name: b.name || '—', code: b.code || '', mobile: b.mobile || '', kk: kks.get(b.karyakartaId) || kks.get(x.addedBy) || '—', bhakt: b, status: payStatus(x) };
+    }).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  function exportRows(event) {
+    const head = [t('et.col.name'), 'Code', t('evp.col.mobile'), t('et.col.kk'), t('et.col.mode'), t('et.col.persons'), t('et.col.fare'), t('et.col.paid'), t('et.col.due'), t('et.col.status'), t('et.col.note')];
+    return [head].concat(rows(event).map((r) => [r.name, r.code, r.mobile, r.kk, t(`et.mode.${r.trip.mode}`), r.trip.persons || 1, r.trip.mode === 'bus' ? num(r.trip.fare) : '', r.trip.mode === 'bus' ? num(r.trip.paid) : '', r.trip.mode === 'bus' ? due(r.trip) : '', r.status === 'self' || r.status === 'free' ? '' : t(`et.pay.${r.status}`), r.trip.note || '']));
+  }
+
+  /** The "Coming & Bus fare" tab of one event. redraw() is called after every change. */
+  function panel(event, redraw) {
+    const all = rows(event);
+    const s = summary(all.map((r) => r.trip));
+    const stat = (key, value, label) => el('div', { class: 'card stat evp-stat', dataset: { stat: `et-${key}` } }, [el('div', { class: 'stat__body' }, [el('span', { class: 'stat__value', text: value }), el('span', { class: 'stat__label', text: label })])]);
+    const badge = (st) => el('span', { class: `badge ${st === 'paid' ? 'badge--success' : st === 'partial' ? 'badge--warning' : st === 'pending' ? 'badge--danger' : 'badge--neutral'}`, text: st === 'self' || st === 'free' ? t('et.pay.none') : t(`et.pay.${st}`) });
+    const state = { filter: '' };
+    const body = el('div', { class: 'dt-wrap' });
+    const draw = () => {
+      const shown = all.filter((r) => !state.filter || (state.filter === 'bus' ? r.trip.mode === 'bus' : state.filter === 'self' ? r.trip.mode === 'self' : r.status === state.filter));
+      if (!all.length) { body.replaceChildren(el('p', { class: 'fx-empty', dataset: { empty: 'trips' }, text: t('et.empty') })); return; }
+      body.replaceChildren(el('table', { class: 'dt', dataset: { view: 'trips' } }, [
+        el('thead', {}, [el('tr', {}, ['name', 'kk', 'mode', 'persons', 'fare', 'paid', 'due', 'status', ''].map((c) => el('th', { scope: 'col', text: c ? t(`et.col.${c}`) : '' })))]),
+        el('tbody', {}, shown.map((r) => {
+          const x = r.trip; const bus = x.mode === 'bus'; const mine = canEditTrip(x);
+          return el('tr', { dataset: { trip: x.id, bhakt: x.bhaktId, mode: x.mode, status: r.status } }, [
+            el('td', { dataset: { label: t('et.col.name') } }, [el('strong', { text: r.name }), r.code ? el('small', { class: 'muted', text: ` ${r.code}` }) : null].filter(Boolean)),
+            el('td', { dataset: { label: t('et.col.kk') }, text: r.kk }),
+            el('td', { dataset: { label: t('et.col.mode') } }, [el('span', { class: `badge ${bus ? 'badge--gold' : 'badge--neutral'}`, text: t(`et.mode.${x.mode}`) })]),
+            el('td', { dataset: { label: t('et.col.persons') }, text: fmt(x.persons || 1) }),
+            el('td', { dataset: { label: t('et.col.fare') }, text: bus ? money(x.fare) : '—' }),
+            el('td', { dataset: { label: t('et.col.paid') }, text: bus ? money(x.paid) : '—' }),
+            el('td', { dataset: { label: t('et.col.due') }, text: bus ? money(due(x)) : '—' }),
+            el('td', { dataset: { label: t('et.col.status') } }, [badge(r.status)]),
+            el('td', { class: 'dt__actions' }, mine ? [
+              el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'et-edit', id: x.id }, 'aria-label': t('et.editBtn'), onclick: () => openForm({ event, trip: x, bhakt: r.bhakt, onSaved: redraw }) }, [icon('pencil')]),
+              el('button', { class: 'btn btn--ghost btn--sm btn--danger-text', type: 'button', dataset: { action: 'et-remove', id: x.id }, 'aria-label': t('ui.delete'), onclick: () => Modal.confirm({ title: t('et.title'), message: t('et.remove', { name: r.name }), danger: true, confirmLabel: t('ui.delete'), onConfirm() { DataService.remove(COL, x.id); Utils.toast(t('et.toast.removed'), 'success'); redraw(); } }) }, [icon('trash-2')]),
+            ] : []),
+          ]);
+        })),
+      ]));
+      Utils.renderIcons();
+    };
+    const filters = el('div', { class: 'seg', role: 'group' }, [['', 'et.filter.all'], ['bus', 'et.mode.bus'], ['self', 'et.mode.self'], ['pending', 'et.pay.pending'], ['partial', 'et.pay.partial'], ['paid', 'et.pay.paid']].map(([v, k]) => el('button', { class: 'seg__btn', type: 'button', dataset: { etFilter: v }, 'aria-pressed': String(state.filter === v), text: t(k), onclick: (e) => { state.filter = v; filters.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); draw(); } })));
+    const fareLine = event.busFare !== '' && event.busFare !== undefined ? t('et.fareInfo', { fare: money(event.busFare) }) + (event.busDetails ? ` · ${event.busDetails}` : '') : t('et.noFare');
+    draw();
+    return el('section', { class: 'et-panel', dataset: { panel: 'trips' } }, [
+      el('div', { class: 'grid vs-stats' }, [
+        stat('coming', fmt(s.coming), t('et.stat.coming')), stat('bus', fmt(s.bus), t('et.stat.bus')), stat('self', fmt(s.self), t('et.stat.self')),
+        stat('fare', money(s.fare), t('et.stat.fare')), stat('paid', money(s.paid), t('et.stat.paid')), stat('pending', money(s.pending), t('et.stat.pending')),
+      ]),
+      el('section', { class: 'card' }, [
+        el('div', { class: 'vs-actions' }, [
+          el('strong', { text: t('et.title') }),
+          canAdd() ? el('button', { class: 'btn btn--primary btn--sm', type: 'button', dataset: { action: 'et-add' }, onclick: () => addFlow(event, redraw) }, [icon('user-plus'), t('et.add')]) : null,
+        ].filter(Boolean)),
+        el('p', { class: 'muted', dataset: { view: 'et-fare' }, text: fareLine }),
+        level() === 'karyakarta' ? el('p', { class: 'muted', text: t('et.mine') }) : null,
+        !canAdd() ? el('p', { class: 'muted', text: t('et.view') }) : null,
+        filters, body,
+      ].filter(Boolean)),
+    ]);
+  }
+
+  SabhaConnect.EventTrips = { panel, list, rows, summary, payStatus, exportRows, openForm, addFlow, canEditTrip };
+})(window);
+
+/**
  * SABHA CONNECT — events-page.js
  * The Events page: the event list (Upcoming / Past / Reports) and the page of one event
  * (Overview, Registration, Attendance, Bhakt List, Report). Rules and saving live in events.js.
@@ -20078,6 +20290,7 @@ function boot() {
       'evp.dtab.registration': 'Registration',
       'evp.dtab.attendance': 'Attendance',
       'evp.dtab.list': 'Bhakt List',
+      'evp.dtab.travel': 'Bus & Fare',
       'evp.dtab.report': 'Report',
       'evp.stat.total': 'Events',
       'evp.stat.upcoming': 'Upcoming',
@@ -20155,6 +20368,7 @@ function boot() {
       'evp.dtab.registration': 'નોંધણી',
       'evp.dtab.attendance': 'હાજરી',
       'evp.dtab.list': 'ભક્ત યાદી',
+      'evp.dtab.travel': 'બસ અને ભાડું',
       'evp.dtab.report': 'રિપોર્ટ',
       'evp.stat.total': 'કાર્યક્રમો',
       'evp.stat.upcoming': 'આવનાર',
@@ -20261,13 +20475,14 @@ function boot() {
         ])),
       });
     }
+    if (eventId && events[0] && SabhaConnect.EventTrips) sheets.push({ name: t('et.export'), rows: SabhaConnect.EventTrips.exportRows(events[0]) });
     return sheets;
   }
 
   function render(container) {
     const params = Navigation.params();
     const eventId = params.id || '';
-    const DTABS = ['overview', 'registration', 'attendance', 'list', 'report'];
+    const DTABS = ['overview', 'registration', 'attendance', 'list', 'travel', 'report'];
     let detailTab = DTABS.includes(params.tab) ? params.tab : 'overview';
     if (!eventId && ['upcoming', 'past', 'reports'].includes(params.tab)) ui.tab = params.tab;
     const peopleUi = { query: '', filter: '', selected: new Set() };
@@ -20566,6 +20781,7 @@ function boot() {
       let body;
       if (detailTab === 'overview') body = overviewTab(event, stats);
       else if (detailTab === 'report') body = reportTab(event, stats);
+      else if (detailTab === 'travel') body = SabhaConnect.EventTrips.panel(event, scheduleDraw);
       else body = peopleTable(event, stats, detailTab);
       host.replaceChildren(header, el('section', { class: 'bd-toolbar sb-toolbar' }, [tabs]), body);
       Utils.renderIcons();
@@ -28731,7 +28947,7 @@ function boot() {
     if (!isLimited() || ALWAYS.includes(collection)) return record;
     if (level() === 'viewer') throw new ForbiddenError('ac.denied.view');
     // a karyakarta may take back a bhakt they added to a seva
-    if ((collection === 'sevaParticipants' || collection === 'sevaAvailability' || collection === 'sevaClaims') && op === 'remove' && previous && previous.addedBy === myId()) return record;
+    if ((collection === 'sevaParticipants' || collection === 'sevaAvailability' || collection === 'sevaClaims' || collection === 'eventTrips') && op === 'remove' && previous && previous.addedBy === myId()) return record;
     if (op === 'remove' || op === 'clear') throw new ForbiddenError('ac.denied');
 
     switch (collection) {
@@ -28787,6 +29003,15 @@ function boot() {
         // Seva names: only an authorised karyakarta may create them; changing or deleting stays with the admin.
         if (op === 'create' && member && member.sevaAdmin) return { ...record, addedBy: myId() };
         throw new ForbiddenError('ac.denied');
+      }
+      case 'eventTrips': {
+        // A karyakarta adds only their own bhakts to an event trip and changes only entries they added.
+        if (op === 'create') {
+          if (!ownsBhakt(DataService.get('bhakts', record.bhaktId))) throw new ForbiddenError('ac.denied.own');
+          return { ...record, addedBy: myId() };
+        }
+        if (!previous || previous.addedBy !== myId()) throw new ForbiddenError('ac.denied.own');
+        return { ...record, addedBy: myId() };
       }
       case 'sevaParticipants': {
         if (op === 'create') return { ...record, addedBy: myId() };
@@ -28883,7 +29108,7 @@ function boot() {
     if (level() === 'viewer') return action === 'view';
     if (action === 'view') return true;
     if (action === 'delete') return false;
-    return ['bhakts', 'visitors', 'followups', 'attendance', 'sevaAvailability', 'sevaParticipants', 'mithaiSales'].includes(collection);
+    return ['bhakts', 'visitors', 'followups', 'attendance', 'sevaAvailability', 'sevaParticipants', 'mithaiSales', 'eventTrips'].includes(collection);
   }
 
   function start() {
@@ -29203,6 +29428,7 @@ function boot() {
     if (name === 'audit') return record.forKk || record.actorKk || '';
     // seva entries belong to whoever added them; an admin's entry is marked for the bhakt's own karyakarta, so they can see it
     if (name === 'sevaParticipants' || name === 'sevaAvailability') return record.addedBy || ((DataService.get('bhakts', record.bhaktId || record.personId) || {}).karyakartaId) || '';
+    if (name === 'eventTrips') return record.addedBy || ((DataService.get('bhakts', record.bhaktId) || {}).karyakartaId) || '';
     if (name === 'mithaiSales') return record.addedBy || record.karyakartaId || '';
     return '';
   }
@@ -29281,7 +29507,7 @@ function boot() {
    * Collections a karyakarta reads only in part: their own seva entries and mithai orders (rules: resource.data.kk == myKk()).
    * Firestore needs the query itself to say so, so a karyakarta's reads are limited to their own mark.
    */
-  const PRIVATE_FOR_KK = Object.freeze(['sevaAvailability', 'sevaParticipants', 'mithaiSales', 'audit']);
+  const PRIVATE_FOR_KK = Object.freeze(['sevaAvailability', 'sevaParticipants', 'eventTrips', 'mithaiSales', 'audit']);
   function scopeOf(name) {
     if (!PRIVATE_FOR_KK.includes(name) || !Access() || Access().level() !== 'karyakarta') return '';
     return Access().myKaryakartaId() || '-';
@@ -29376,7 +29602,7 @@ function boot() {
 
   /** Owner only: records stored before a mark existed (or whose karyakarta changed) are stamped again, without touching their content. */
   async function fixMarks(remote) {
-    const names = ['bhakts', 'visitors', 'followups', 'sevaAvailability', 'sevaParticipants', 'sevaCustom', 'sevaClaims', 'mithaiSales'];
+    const names = ['bhakts', 'visitors', 'followups', 'sevaAvailability', 'sevaParticipants', 'eventTrips', 'sevaCustom', 'sevaClaims', 'mithaiSales'];
     const ops = [];
     names.forEach((name) => (remote[name] || []).forEach((doc) => {
       if (typeof doc.json !== 'string') return;
@@ -29696,9 +29922,9 @@ service cloud.firestore {
     match /workspaces/main/{col}/{id} {
       // A karyakarta reads everything except other karyakartas' seva entries and mithai orders; admin and view-only see all.
       allow read: if isOwner() || (isMember() && col != 'members'
-        && !(isKk() && (col == 'sevaAvailability' || col == 'sevaParticipants' || col == 'mithaiSales' || col == 'audit') && resource.data.kk != myKk()));
+        && !(isKk() && (col == 'sevaAvailability' || col == 'sevaParticipants' || col == 'eventTrips' || col == 'mithaiSales' || col == 'audit') && resource.data.kk != myKk()));
       allow write: if isOwner();
-      allow delete: if isKk() && (col == 'sevaParticipants' || col == 'sevaAvailability' || col == 'sevaClaims') && resource.data.kk == myKk();
+      allow delete: if isKk() && (col == 'sevaParticipants' || col == 'sevaAvailability' || col == 'sevaClaims' || col == 'eventTrips') && resource.data.kk == myKk();
       // a claim ("this bhakt is on this seva") can be made once; nobody but the owner can change it, so a duplicate is refused here
       allow create: if isKk() && col == 'sevaClaims' && request.resource.data.kk == myKk();
       // only karyakartas assigned to Mithai Seva (a team record named after their id) may take orders
@@ -29706,7 +29932,7 @@ service cloud.firestore {
       allow update: if isKk() && col == 'mithaiSales' && resource.data.kk == myKk() && request.resource.data.kk == myKk();
       allow create: if isKk() && col == 'sevaCustom' && get(memberPath()).data.sevaAdmin == true && request.resource.data.kk == myKk();
       allow create, update: if isKk() && (col == 'attendance' || col == 'audit');
-      allow create, update: if isKk() && (col == 'bhakts' || col == 'visitors' || col == 'followups' || col == 'sevaAvailability' || col == 'sevaParticipants')
+      allow create, update: if isKk() && (col == 'bhakts' || col == 'visitors' || col == 'followups' || col == 'sevaAvailability' || col == 'sevaParticipants' || col == 'eventTrips')
         && request.resource.data.kk == myKk()
         && (request.method == 'create' || resource.data.kk == myKk());
     }
@@ -29757,7 +29983,7 @@ service cloud.firestore {
   /** Write every bhakt, visitor and follow-up again with its owner mark (kk) so the rules can check it. */
   async function restampAll() {
     if (!backend) return 0;
-    const ops = ['bhakts', 'visitors', 'followups', 'sevaAvailability', 'sevaParticipants', 'sevaCustom', 'sevaClaims', 'mithaiSales'].flatMap((name) => DataService.list(name).map((r) => ({ collection: name, id: r.id, json: jsonOf(r), kk: kkOf(name, r) })));
+    const ops = ['bhakts', 'visitors', 'followups', 'sevaAvailability', 'sevaParticipants', 'eventTrips', 'sevaCustom', 'sevaClaims', 'mithaiSales'].flatMap((name) => DataService.list(name).map((r) => ({ collection: name, id: r.id, json: jsonOf(r), kk: kkOf(name, r) })));
     if (ops.length) await backend.commit(ops, state.user && state.user.uid);
     return ops.length;
   }
@@ -29908,7 +30134,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.47.0';
+  const APP_VERSION = '0.48.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
