@@ -20151,7 +20151,7 @@ function boot() {
       fields: [
         { name: 'mode', type: 'select', label: t('et.f.mode'), value: existing ? existing.mode : 'self', options: [{ value: 'self', label: t('et.mode.self') }, { value: 'bus', label: t('et.mode.bus') }] },
         { name: 'persons', type: 'number', label: t('et.f.persons'), value: String(persons0), attrs: { min: '1', step: '1', inputmode: 'numeric' } },
-        { name: 'fare', type: 'number', label: t('et.f.fare'), value: String(existing ? existing.fare || 0 : defaultFare(event, persons0)), attrs: { min: '0', step: '1', inputmode: 'numeric' },
+        { name: 'fare', type: 'number', label: t('et.f.fare'), value: String(existing ? (existing.fare || (existing.mode === 'bus' ? defaultFare(event, persons0) : 0)) : defaultFare(event, persons0)), attrs: { min: '0', step: '1', inputmode: 'numeric' },
           hint: event && event.busFare !== '' && event.busFare !== undefined ? t('et.fareInfo', { fare: money(event.busFare) }) : t('et.noFare') },
         { name: 'paid', type: 'number', label: t('et.f.paid'), value: String(existing ? existing.paid || 0 : 0), attrs: { min: '0', step: '1', inputmode: 'numeric' } },
         { name: 'paidFull', type: 'select', label: t('et.f.paidFull'), value: 'no', options: [{ value: 'no', label: t('et.no') }, { value: 'yes', label: t('et.yes') }] },
@@ -20175,8 +20175,16 @@ function boot() {
       },
     });
     // typing persons or choosing bus refreshes the default fare for a new entry
-    if (!existing && form && form.fields) {
-      const refill = () => { if (form.fields.mode.get() === 'bus') form.set('fare', String(defaultFare(event, Math.max(1, Math.round(Number(form.get('persons'))) || 1)))); };
+    if (form && form.fields) {
+      let lastAuto = String(defaultFare(event, persons0));
+      const refill = () => {
+        if (form.fields.mode.get() !== 'bus') return;
+        const now = String(form.get('fare') || '').trim();
+        if (now !== '' && now !== '0' && now !== lastAuto) return; // the person typed their own fare: keep it
+        lastAuto = String(defaultFare(event, Math.max(1, Math.round(Number(form.get('persons'))) || 1)));
+        form.set('fare', lastAuto);
+      };
+      if (existing && existing.mode === 'bus' && !num(existing.fare)) refill();
       ['mode', 'persons'].forEach((n) => { const node = form.fields[n].el; if (node) node.addEventListener('change', refill); if (node) node.addEventListener('input', refill); });
     }
     return form;
@@ -20185,7 +20193,7 @@ function boot() {
   function addFlow(event, done) {
     if (!SabhaConnect.BhaktPicker) return null;
     return SabhaConnect.BhaktPicker.pick({
-      title: t('et.pickTitle'),
+      title: t('et.pickTitle'), karyakartaFilter: true, karyakartaId: level() === 'karyakarta' ? myId() : '',
       exclude: (kind, id) => {
         if (kind !== 'bhakt') return t('et.err.bhakt');
         if (list(event.id).concat(level() === 'karyakarta' ? DataService.list(COL).filter((x) => x.eventId === event.id) : []).some((x) => x.bhaktId === id)) return t('et.err.dup');
@@ -20277,13 +20285,22 @@ function boot() {
   /** The "Coming & Bus fare" tab of one event. redraw() is called after every change. */
   function panel(event, redraw) {
     const all = rows(event);
-    const s = summary(all.map((r) => r.trip));
     const stat = (key, value, label) => el('div', { class: 'card stat evp-stat', dataset: { stat: `et-${key}` } }, [el('div', { class: 'stat__body' }, [el('span', { class: 'stat__value', text: value }), el('span', { class: 'stat__label', text: label })])]);
     const badge = (st) => el('span', { class: `badge ${st === 'paid' ? 'badge--success' : st === 'partial' ? 'badge--warning' : st === 'pending' ? 'badge--danger' : 'badge--neutral'}`, text: st === 'self' || st === 'free' ? t('et.pay.none') : t(`et.pay.${st}`) });
-    const state = { filter: '' };
+    const state = { filter: '', kk: '' };
+    const statsHost = el('div', { class: 'grid vs-stats', dataset: { view: 'et-stats' } });
+    const inKk = (r) => !state.kk || r.bhakt.karyakartaId === state.kk || (!r.bhakt.karyakartaId && r.trip.addedBy === state.kk);
+    const drawStats = () => {
+      const s = summary(all.filter(inKk).map((r) => r.trip));
+      statsHost.replaceChildren(
+        stat('coming', fmt(s.coming), t('et.stat.coming')), stat('bus', fmt(s.bus), t('et.stat.bus')), stat('self', fmt(s.self), t('et.stat.self')),
+        stat('fare', money(s.fare), t('et.stat.fare')), stat('paid', money(s.paid), t('et.stat.paid')), stat('pending', money(s.pending), t('et.stat.pending')),
+        stat('fullpaid', fmt(s.fullPaid), t('et.stat.fullPaid')), stat('partpaid', fmt(s.partPaid), t('et.stat.partPaid')), stat('notpaid', fmt(s.notPaid), t('et.stat.notPaid')));
+    };
     const body = el('div', { class: 'dt-wrap' });
     const draw = () => {
-      const shown = all.filter((r) => !state.filter || (state.filter === 'bus' ? r.trip.mode === 'bus' : state.filter === 'self' ? r.trip.mode === 'self' : r.status === state.filter));
+      drawStats();
+      const shown = all.filter(inKk).filter((r) => !state.filter || (state.filter === 'bus' ? r.trip.mode === 'bus' : state.filter === 'self' ? r.trip.mode === 'self' : r.status === state.filter));
       if (!all.length) { body.replaceChildren(el('p', { class: 'fx-empty', dataset: { empty: 'trips' }, text: t('et.empty') })); return; }
       body.replaceChildren(el('table', { class: 'dt', dataset: { view: 'trips' } }, [
         el('thead', {}, [el('tr', {}, ['name', 'kk', 'mode', 'persons', 'fare', 'paid', 'due', 'status', ''].map((c) => el('th', { scope: 'col', text: c ? t(`et.col.${c}`) : '' })))]),
@@ -20308,14 +20325,13 @@ function boot() {
       Utils.renderIcons();
     };
     const filters = el('div', { class: 'seg', role: 'group' }, [['', 'et.filter.all'], ['bus', 'et.mode.bus'], ['self', 'et.mode.self'], ['pending', 'et.pay.pending'], ['partial', 'et.pay.partial'], ['paid', 'et.pay.paid']].map(([v, k]) => el('button', { class: 'seg__btn', type: 'button', dataset: { etFilter: v }, 'aria-pressed': String(state.filter === v), text: t(k), onclick: (e) => { state.filter = v; filters.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); draw(); } })));
+    const kkIds = Array.from(new Set(all.map((r) => r.bhakt.karyakartaId || r.trip.addedBy).filter(Boolean)));
+    const kkNames = new Map(DataService.list('karyakartas').map((k) => [k.id, k.name]));
+    const kkFilter = level() === 'admin' && kkIds.length ? el('select', { class: 'select', dataset: { field: 'et-kk' }, 'aria-label': t('et.col.kk'), onchange: (ev) => { state.kk = ev.target.value; draw(); } }, [el('option', { value: '', text: t('pk.kkAll') })].concat(kkIds.map((id) => ({ id, name: kkNames.get(id) || id })).sort((a, b) => a.name.localeCompare(b.name)).map((k) => el('option', { value: k.id, text: k.name })))) : null;
     const fareLine = event.busFare !== '' && event.busFare !== undefined ? t('et.fareInfo', { fare: money(event.busFare) }) + (event.busDetails ? ` · ${event.busDetails}` : '') : t('et.noFare');
     draw();
     return el('section', { class: 'et-panel', dataset: { panel: 'trips' } }, [
-      el('div', { class: 'grid vs-stats' }, [
-        stat('coming', fmt(s.coming), t('et.stat.coming')), stat('bus', fmt(s.bus), t('et.stat.bus')), stat('self', fmt(s.self), t('et.stat.self')),
-        stat('fare', money(s.fare), t('et.stat.fare')), stat('paid', money(s.paid), t('et.stat.paid')), stat('pending', money(s.pending), t('et.stat.pending')),
-        stat('fullpaid', fmt(s.fullPaid), t('et.stat.fullPaid')), stat('partpaid', fmt(s.partPaid), t('et.stat.partPaid')), stat('notpaid', fmt(s.notPaid), t('et.stat.notPaid')),
-      ]),
+      statsHost,
       el('section', { class: 'card' }, [
         el('div', { class: 'vs-actions' }, [
           el('strong', { text: t('et.title') }),
@@ -20325,7 +20341,7 @@ function boot() {
         el('p', { class: 'muted', dataset: { view: 'et-fare' }, text: fareLine }),
         level() === 'karyakarta' ? el('p', { class: 'muted', text: t('et.mine') }) : null,
         !canAdd() ? el('p', { class: 'muted', text: t('et.view') }) : null,
-        filters, body,
+        kkFilter, filters, body,
       ].filter(Boolean)),
     ]);
   }
@@ -21215,7 +21231,7 @@ function boot() {
 
   I18n.extend({
     en: {
-      'pk.title': 'Find a bhakt', 'pk.search': 'Search by name, mobile number or Bhakt ID', 'pk.hint': 'Type at least 2 letters or 3 digits.',
+      'pk.kk': 'Karyakarta', 'pk.kkAll': 'All karyakartas', 'pk.title': 'Find a bhakt', 'pk.search': 'Search by name, mobile number or Bhakt ID', 'pk.hint': 'Type at least 2 letters or 3 digits.',
       'pk.none': 'No bhakt found.', 'pk.count': '{n} found', 'pk.more': 'Showing the first {n}. Type more to narrow down.', 'pk.select': 'Select',
       'pk.pickFirst': 'Choose a person from the list first.', 'pk.inactive': 'Inactive', 'pk.karyakarta': 'Karyakarta', 'pk.addNew': 'Add a new bhakt',
       'pk.addTitle': 'Add a new bhakt', 'pk.addHint': 'Only the basics. The full profile can be completed later in Bhakt Directory.', 'pk.save': 'Add and select',
@@ -21225,7 +21241,7 @@ function boot() {
       'pk.d.mobile': 'Mobile', 'pk.d.place': 'Address / Zone', 'pk.d.qualification': 'Qualification', 'pk.d.occupation': 'Occupation', 'pk.d.karyakarta': 'Assigned karyakarta', 'pk.d.role': 'Role',
     },
     gu: {
-      'pk.title': 'ભક્ત શોધો', 'pk.search': 'નામ, મોબાઇલ નંબર અથવા ભક્ત ID થી શોધો', 'pk.hint': 'ઓછામાં ઓછા 2 અક્ષર અથવા 3 આંકડા લખો.',
+      'pk.kk': 'કાર્યકર્તા', 'pk.kkAll': 'બધા કાર્યકર્તા', 'pk.title': 'ભક્ત શોધો', 'pk.search': 'નામ, મોબાઇલ નંબર અથવા ભક્ત ID થી શોધો', 'pk.hint': 'ઓછામાં ઓછા 2 અક્ષર અથવા 3 આંકડા લખો.',
       'pk.none': 'કોઈ ભક્ત મળ્યા નહીં.', 'pk.count': '{n} મળ્યા', 'pk.more': 'પહેલા {n} બતાવ્યા. વધુ લખીને ઘટાડો.', 'pk.select': 'પસંદ કરો',
       'pk.pickFirst': 'પહેલા યાદીમાંથી વ્યક્તિ પસંદ કરો.', 'pk.inactive': 'નિષ્ક્રિય', 'pk.karyakarta': 'કાર્યકર્તા', 'pk.addNew': 'નવો ભક્ત ઉમેરો',
       'pk.addTitle': 'નવો ભક્ત ઉમેરો', 'pk.addHint': 'ફક્ત મૂળભૂત વિગત. આખી પ્રોફાઇલ પછી ભક્ત ડાયરેક્ટરીમાં પૂરી કરી શકાય.', 'pk.save': 'ઉમેરો અને પસંદ કરો',
@@ -21349,8 +21365,19 @@ function boot() {
       detail.replaceChildren(details(row.record, row.kind));
       list.querySelectorAll('li').forEach((li) => li.classList.toggle('is-selected', li.dataset.id === row.id));
     }
+    // optional "Karyakarta" drop-down: shows that karyakarta's bhakts even before anything is typed
+    const kkSelect = config.karyakartaFilter ? el('select', { class: 'select pk-kk', dataset: { field: 'pk-kk' }, 'aria-label': t('pk.kk') }, [
+      el('option', { value: '', text: t('pk.kkAll') }),
+      ...DataService.list('karyakartas').filter((k) => k.status !== 'inactive').sort((a, b) => String(a.name).localeCompare(String(b.name))).map((k) => el('option', { value: k.id, text: k.name })),
+    ]) : null;
+    if (kkSelect) { kkSelect.value = config.karyakartaId || ''; kkSelect.addEventListener('change', () => { chosen = null; detail.replaceChildren(); showError(''); draw(); }); }
     function draw() {
-      const rows = search(input.value, { includeKaryakartas: config.includeKaryakartas });
+      const kk = kkSelect ? kkSelect.value : '';
+      const typedNow = norm(input.value).length >= 2 || digits(input.value).length >= 3;
+      let rows = typedNow || !kk
+        ? search(input.value, { includeKaryakartas: config.includeKaryakartas })
+        : DataService.list('bhakts').filter((b) => b.karyakartaId === kk).sort((a, b) => String(a.name).localeCompare(String(b.name))).map((b) => ({ kind: 'bhakt', id: b.id, record: b, score: 1 }));
+      if (kk) rows = rows.filter((r) => r.kind !== 'bhakt' || r.record.karyakartaId === kk);
       list.replaceChildren(...rows.slice(0, LIMIT).map((row) => {
         const r = row.record;
         const sub = [r.code, r.mobile, [r.village, r.zone, r.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
@@ -21363,7 +21390,7 @@ function boot() {
           ].filter(Boolean)),
         ]);
       }));
-      const typed = norm(input.value).length >= 2 || digits(input.value).length >= 3;
+      const typed = typedNow || (kkSelect && kkSelect.value);
       status.textContent = !typed ? t('pk.hint') : rows.length ? (rows.length > LIMIT ? t('pk.more', { n: LIMIT }) : t('pk.count', { n: rows.length })) : t('pk.none');
     }
     input.addEventListener('input', Utils.debounce(draw, 150));
@@ -21372,7 +21399,7 @@ function boot() {
       ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'pk-new' }, onclick: () => addNew((record) => { input.value = record.name; draw(); choose({ kind: 'bhakt', id: record.id, record }); }), text: t('pk.addNew') })
       : null;
 
-    const body = el('div', { class: 'pk' }, [input, status, list, error, detail, addButton ? el('div', { class: 'pk-new' }, [addButton]) : null].filter(Boolean));
+    const body = el('div', { class: 'pk' }, [kkSelect, input, status, list, error, detail, addButton ? el('div', { class: 'pk-new' }, [addButton]) : null].filter(Boolean));
     const api = Modal.open({
       title: config.title || t('pk.title'), body, wide: false,
       actions: [{
@@ -21386,6 +21413,7 @@ function boot() {
         },
       }],
     });
+    if (kkSelect && kkSelect.value) draw();
     setTimeout(() => input.focus(), 50);
     return api;
   }
@@ -30205,7 +30233,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.49.0';
+  const APP_VERSION = '0.49.1';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
