@@ -2555,6 +2555,27 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 .pk-kk:focus-visible { outline: 3px solid #ffd54a; outline-offset: 2px; }
 .pk-kk option { color: #1b1b3a; background: #fff; font-weight: 600; }
 
+/* Seva availability: big colourful clickable seva tiles */
+.sv-tile-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-3); }
+.sv-tile { --c1: #6d28d9; --c2: #a855f7; display: grid; gap: 2px; text-align: left; padding: var(--space-4); border: 3px solid transparent; border-radius: 18px; color: #fff; cursor: pointer; font: inherit; background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: 0 6px 16px rgba(0,0,0,.15); transition: transform .15s, box-shadow .15s; }
+.sv-tile:hover { transform: translateY(-2px); }
+.sv-tile.is-open { border-color: #fbbf24; box-shadow: 0 0 0 3px rgba(251,191,36,.45), 0 8px 20px rgba(0,0,0,.22); }
+.sv-tile__n { font-size: 2rem; font-weight: 800; line-height: 1; }
+.sv-tile__t { font-size: 1rem; font-weight: 700; }
+.sv-tile__s { font-size: .8rem; opacity: .9; }
+.sv-tile--0, .sv-tile-detail--0 { --c1: #6d28d9; --c2: #a855f7; }
+.sv-tile--1, .sv-tile-detail--1 { --c1: #0369a1; --c2: #38bdf8; }
+.sv-tile--2, .sv-tile-detail--2 { --c1: #15803d; --c2: #4ade80; }
+.sv-tile--3, .sv-tile-detail--3 { --c1: #c2410c; --c2: #fb923c; }
+.sv-tile--4, .sv-tile-detail--4 { --c1: #be185d; --c2: #f472b6; }
+.sv-tile--5, .sv-tile-detail--5 { --c1: #0f766e; --c2: #2dd4bf; }
+.sv-tile--6, .sv-tile-detail--6 { --c1: #a16207; --c2: #facc15; }
+.sv-tile--7, .sv-tile-detail--7 { --c1: #4338ca; --c2: #818cf8; }
+.sv-tile-detail { margin-top: var(--space-3); padding: var(--space-3); border-radius: 14px; border: 2px solid var(--c1); background: color-mix(in srgb, var(--c2) 12%, var(--surface, #fff)); display: grid; gap: var(--space-2); }
+.sv-tile-detail[hidden] { display: none; }
+.sv-tile-detail h4 { margin: 0; color: var(--c1); }
+.sv-person { display: grid; gap: 2px; padding: var(--space-2) var(--space-3); background: var(--surface, #fff); border-left: 5px solid var(--c1); border-radius: 8px; }
+
 </style>
   <style>
 /* ==========================================================================
@@ -21329,7 +21350,7 @@ function boot() {
       'sva.col.lead': 'Lead karyakarta', 'sva.f.lead': 'Lead karyakarta (dedicated for this seva)', 'sva.lead.none': '— Not decided —', 'sva.f.otherName': 'Name of the seva', 'sva.err.otherName': 'Write the name of the seva.',
       'sva.f.type': 'Seva type', 'sva.f.qty': 'Number of bhaktas / quantity', 'sva.f.qtyBus': 'Number of bhaktas travelling by bus', 'sva.f.qtyCar': 'Number of bhaktas travelling by own car',
       'sva.f.availability': 'Availability status', 'sva.f.from': 'Available from (time)', 'sva.f.to': 'Available until (time)', 'sva.f.pickup': 'Pickup location', 'sva.f.cars': 'Number of cars',
-      'sva.f.seats': 'Available seats (optional)', 'sva.f.remarks': 'Remarks', 'sva.add': 'Add availability', 'sva.byType': 'Available by seva (bhaktas)',
+      'sva.f.seats': 'Available seats (optional)', 'sva.f.remarks': 'Remarks', 'sva.add': 'Add availability', 'sva.byType': 'Available by seva (bhaktas)', 'sva.tile.people': '{n} entries',
       'sva.cars': '{n} cars', 'sva.seats': '{n} seats', 'sva.forBhakt': 'Bhakt: {name} · {mobile} · Karyakarta: {kk}', 'sva.noKk': 'not assigned',
       'sva.err.qty': 'Enter how many bhaktas (1 or more)', 'sva.err.time': 'Enter the available from and until time', 'sva.err.timeOrder': 'The until time must be after the from time',
       'sva.err.pickup': 'Enter the pickup location', 'sva.err.type': 'Choose the seva type', 'sva.err.dupe': '{name} is already added to {seva} for {event}. Edit that entry.',
@@ -21388,7 +21409,7 @@ function boot() {
       'sva.col.lead': 'લીડ કાર્યકર્તા', 'sva.f.lead': 'લીડ કાર્યકર્તા (આ સેવા માટે સમર્પિત)', 'sva.lead.none': '— નક્કી નથી —', 'sva.f.otherName': 'સેવાનું નામ', 'sva.err.otherName': 'સેવાનું નામ લખો.',
       'sva.f.type': 'સેવાનો પ્રકાર', 'sva.f.qty': 'ભક્તોની સંખ્યા / જથ્થો', 'sva.f.qtyBus': 'બસમાં આવનાર ભક્તોની સંખ્યા', 'sva.f.qtyCar': 'પોતાની કારમાં આવનાર ભક્તોની સંખ્યા',
       'sva.f.availability': 'ઉપલબ્ધતાની સ્થિતિ', 'sva.f.from': 'ક્યારથી ઉપલબ્ધ (સમય)', 'sva.f.to': 'ક્યાં સુધી ઉપલબ્ધ (સમય)', 'sva.f.pickup': 'પિકઅપ સ્થળ', 'sva.f.cars': 'કારની સંખ્યા',
-      'sva.f.seats': 'ખાલી બેઠકો (વૈકલ્પિક)', 'sva.f.remarks': 'નોંધ', 'sva.add': 'ઉપલબ્ધતા ઉમેરો', 'sva.byType': 'સેવા મુજબ ઉપલબ્ધ (ભક્તો)',
+      'sva.f.seats': 'ખાલી બેઠકો (વૈકલ્પિક)', 'sva.f.remarks': 'નોંધ', 'sva.add': 'ઉપલબ્ધતા ઉમેરો', 'sva.byType': 'સેવા મુજબ ઉપલબ્ધ (ભક્તો)', 'sva.tile.people': '{n} નોંધ',
       'sva.cars': '{n} કાર', 'sva.seats': '{n} બેઠક', 'sva.forBhakt': 'ભક્ત: {name} · {mobile} · કાર્યકર્તા: {kk}', 'sva.noKk': 'સોંપેલ નથી',
       'sva.err.qty': 'કેટલા ભક્તો લખો (1 કે વધુ)', 'sva.err.time': 'ક્યારથી અને ક્યાં સુધી ઉપલબ્ધ તે સમય લખો', 'sva.err.timeOrder': 'અંતિમ સમય શરૂના સમય પછી હોવો જોઈએ',
       'sva.err.pickup': 'પિકઅપ સ્થળ લખો', 'sva.err.type': 'સેવાનો પ્રકાર પસંદ કરો', 'sva.err.dupe': '{name} {event} માટે {seva} માં પહેલેથી ઉમેરાયેલ છે. તે નોંધ સુધારો.',
@@ -21890,10 +21911,38 @@ function boot() {
         ['no', count('not-available'), 'sva.stat.no'], ['qty', rows.filter((r) => r.availability === 'available').reduce((n, r) => n + Seva.num(r.quantity), 0), 'sva.stat.qty']];
     },
     extra(rows) {
-      const items = Seva.SEVA_TYPES_ALL.map((x) => [x, rows.filter((r) => r.availability === 'available' && Seva.typeOf(r) === x).reduce((n, r) => n + Seva.num(r.quantity), 0)]).filter(([, n]) => n);
+      const live = rows.filter((r) => r.availability === 'available');
+      const items = Seva.SEVA_TYPES_ALL.map((x) => {
+        const list = live.filter((r) => Seva.typeOf(r) === x);
+        return [x, list.reduce((n, r) => n + Seva.num(r.quantity), 0), list];
+      }).filter(([, , list]) => list.length);
       if (!items.length) return null;
+      const detail = el('div', { class: 'sv-tile-detail', dataset: { view: 'by-type-people' }, hidden: true });
+      const tiles = items.map(([x, n, list], i) => {
+        const btn = el('button', { type: 'button', class: `sv-tile sv-tile--${i % 8}`, dataset: { seva: x }, 'aria-pressed': 'false' }, [
+          el('span', { class: 'sv-tile__n', text: fmt(n) }),
+          el('span', { class: 'sv-tile__t', text: t(`sv.type.${x}`) }),
+          el('span', { class: 'sv-tile__s', text: t('sva.tile.people', { n: fmt(list.length) }) }),
+        ]);
+        btn.addEventListener('click', () => {
+          const open = btn.getAttribute('aria-pressed') === 'true';
+          tiles.forEach((b2) => { b2.setAttribute('aria-pressed', 'false'); b2.classList.remove('is-open'); });
+          detail.replaceChildren();
+          if (open) { detail.hidden = true; return; }
+          btn.setAttribute('aria-pressed', 'true'); btn.classList.add('is-open');
+          detail.className = `sv-tile-detail sv-tile-detail--${i % 8}`;
+          detail.hidden = false;
+          detail.appendChild(el('h4', { text: `${t(`sv.type.${x}`)} — ${t('sva.tile.people', { n: fmt(list.length) })}` }));
+          list.forEach((r) => {
+            const p = Seva.personOf(r);
+            const bits = [p.mobile, p.karyakarta && `${t('sva.col.karyakarta')}: ${p.karyakarta}`, leadName(r) && `${t('sva.col.lead')}: ${leadName(r)}`, r.timeFrom || r.timeTo ? `${r.timeFrom || '…'} – ${r.timeTo || '…'}` : '', `${t('sva.col.qty')}: ${fmt(r.quantity || 0)}`].filter(Boolean);
+            detail.appendChild(el('div', { class: 'sv-person' }, [el('strong', { text: x === 'other' && r.otherName ? `${p.name} (${r.otherName})` : p.name }), el('span', { class: 'muted', text: bits.join(' · ') })]));
+          });
+        });
+        return btn;
+      });
       return el('section', { class: 'card sv-chips', dataset: { view: 'by-type' } }, [el('strong', { text: t('sva.byType') }),
-        el('div', { class: 'sv-chip-row' }, items.map(([x, n]) => el('span', { class: 'badge badge--gold', text: `${t(`sv.type.${x}`)}: ${fmt(n)}` })))]);
+        el('div', { class: 'sv-tile-row' }, tiles), detail]);
     },
     exportRows: (rows) => [[t('sva.col.person'), t('sva.col.mobile'), t('sva.col.karyakarta'), t('sv.event'), t('sva.col.type'), t('sva.col.lead'), t('sva.col.qty'), t('sva.col.availability'), t('sva.f.from'), t('sva.f.to'), t('sva.f.pickup'), t('sva.f.cars'), t('sva.f.seats'), t('sva.col.remarks')]]
       .concat(rows.map((r) => { const p = Seva.personOf(r); return [p.name, p.mobile, p.karyakarta, Seva.eventName(r.eventId), sevaText(r), leadName(r), r.quantity || 0, t(`sv.av.${r.availability}`), r.timeFrom || '', r.timeTo || '', r.pickupLocation || '', r.carCount || '', r.seats || '', r.remarks || '']; })),
@@ -30601,7 +30650,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.53.1';
+  const APP_VERSION = '0.54.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
