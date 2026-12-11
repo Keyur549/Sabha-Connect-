@@ -14001,6 +14001,214 @@ function boot() {
 })(window);
 
 /**
+ * SABHA CONNECT — xlsx-premium.js
+ * Writes "premium" Excel (.xlsx) files without any library: app logo, brand banner, coloured header,
+ * zebra rows, borders, frozen header, filter, column widths and print setup.
+ *
+ *   PremiumXlsx.build(sheets) -> Uint8Array
+ *   sheets: [{ name, title?, rows: [[header...], [row...]], plain? }]
+ *   plain: true  -> no banner / logo, header stays in row 1 (templates and files that are imported again).
+ *
+ * The logo is the app icon (icon-192.png), fetched once in the background; without it the banner is text only.
+ */
+(function (global) {
+  'use strict';
+
+  const SabhaConnect = (global.SabhaConnect = global.SabhaConnect || {});
+  const BRAND = 'SABHA CONNECT';
+  const C = { dark: '3B1FA8', main: '5B2BD6', gold: 'FFD54A', zebra: 'F3F0FF', line: 'D9D2F5', text: '1B1B3A', grey: '6B6B8A' };
+
+  /* ---------- logo ---------- */
+  let logo = null;
+  function setLogo(bytes) { logo = bytes && bytes.length ? bytes : null; }
+  function preload() {
+    if (logo || !global.fetch) return;
+    try {
+      global.fetch('icon-192.png').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => { if (b) logo = new Uint8Array(b); }).catch(() => {});
+    } catch (e) { /* no logo */ }
+  }
+
+  /* ---------- tiny zip (store) ---------- */
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n += 1) { let c = n; for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (bytes) => { let c = 0xffffffff; for (let i = 0; i < bytes.length; i += 1) c = CRC[(c ^ bytes[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const enc = new global.TextEncoder();
+  const u8 = (v) => (typeof v === 'string' ? enc.encode(v) : v);
+
+  function zip(files) {
+    const chunks = []; const central = []; let offset = 0;
+    const push = (b) => { chunks.push(b); offset += b.length; };
+    files.forEach(({ name, data }) => {
+      const nameB = enc.encode(name); const body = u8(data); const crc = crc32(body);
+      const head = new global.DataView(new ArrayBuffer(30));
+      head.setUint32(0, 0x04034b50, true); head.setUint16(4, 20, true); head.setUint16(6, 0x0800, true); head.setUint16(8, 0, true);
+      head.setUint16(10, 0, true); head.setUint16(12, 0x21, true); head.setUint32(14, crc, true); head.setUint32(18, body.length, true); head.setUint32(22, body.length, true);
+      head.setUint16(26, nameB.length, true); head.setUint16(28, 0, true);
+      central.push({ nameB, crc, size: body.length, offset });
+      push(new Uint8Array(head.buffer)); push(nameB); push(body);
+    });
+    const start = offset;
+    central.forEach((f) => {
+      const d = new global.DataView(new ArrayBuffer(46));
+      d.setUint32(0, 0x02014b50, true); d.setUint16(4, 20, true); d.setUint16(6, 20, true); d.setUint16(8, 0x0800, true); d.setUint16(10, 0, true);
+      d.setUint16(12, 0, true); d.setUint16(14, 0x21, true); d.setUint32(16, f.crc, true); d.setUint32(20, f.size, true); d.setUint32(24, f.size, true);
+      d.setUint16(28, f.nameB.length, true); d.setUint32(42, f.offset, true);
+      push(new Uint8Array(d.buffer)); push(f.nameB);
+    });
+    const end = new global.DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, central.length, true); end.setUint16(10, central.length, true);
+    end.setUint32(12, offset - start, true); end.setUint32(16, start, true);
+    push(new Uint8Array(end.buffer));
+    const out = new Uint8Array(offset); let p = 0; chunks.forEach((c) => { out.set(c, p); p += c.length; });
+    return out;
+  }
+
+  /* ---------- helpers ---------- */
+  const esc = (s) => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const colName = (i) => { let n = i + 1; let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+  const textOf = (v) => (v === undefined || v === null ? '' : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v));
+  // wide characters (Gujarati, CJK) take more room than Latin letters
+  const widthOf = (s) => { let w = 0; for (const ch of s) w += ch.charCodeAt(0) > 0x2e80 ? 2 : ch.charCodeAt(0) > 0x0800 ? 1.25 : 1; return w; };
+
+  /* ---------- styles (indexes used by the sheets) ---------- */
+  const S = { base: 0, band: 1, bandSub: 2, bandMeta: 3, accent: 4, head: 5, body: 6, bodyZ: 7, num: 8, numZ: 9, foot: 10 };
+  function stylesXml() {
+    const font = (sz, color, bold, italic) => `<font>${bold ? '<b/>' : ''}${italic ? '<i/>' : ''}<sz val="${sz}"/><color rgb="FF${color}"/><name val="Calibri"/><family val="2"/></font>`;
+    const fill = (rgb) => `<fill><patternFill patternType="solid"><fgColor rgb="FF${rgb}"/><bgColor indexed="64"/></patternFill></fill>`;
+    const edge = (n) => `<${n} style="thin"><color rgb="FF${C.line}"/></${n}>`;
+    const fonts = [font(11, C.text), font(22, 'FFFFFF', true), font(13, 'FFFFFF', false), font(10, C.gold, true), font(11, 'FFFFFF', true), font(9, C.grey, false, true)];
+    const fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>', fill(C.dark), fill(C.gold), fill(C.main), fill('FFFFFF'), fill(C.zebra)];
+    const borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>', `<border>${edge('left')}${edge('right')}${edge('top')}${edge('bottom')}<diagonal/></border>`];
+    const xf = (font_, fill_, border_, align) => `<xf numFmtId="0" fontId="${font_}" fillId="${fill_}" borderId="${border_}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment ${align}/></xf>`;
+    const xfs = [
+      xf(0, 0, 0, 'vertical="center"'),
+      xf(1, 2, 0, 'horizontal="left" vertical="center" indent="11"'),
+      xf(2, 2, 0, 'horizontal="left" vertical="center" indent="11"'),
+      xf(3, 2, 0, 'horizontal="left" vertical="center" indent="11"'),
+      xf(0, 3, 0, 'vertical="center"'),
+      xf(4, 4, 1, 'horizontal="center" vertical="center" wrapText="1"'),
+      xf(0, 5, 1, 'horizontal="left" vertical="center" wrapText="1" indent="1"'),
+      xf(0, 6, 1, 'horizontal="left" vertical="center" wrapText="1" indent="1"'),
+      xf(0, 5, 1, 'horizontal="right" vertical="center" indent="1"'),
+      xf(0, 6, 1, 'horizontal="right" vertical="center" indent="1"'),
+      xf(5, 0, 0, 'horizontal="left" vertical="center"'),
+    ];
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`
+      + `<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders>`
+      + `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs>`
+      + `<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  }
+
+  /* ---------- one sheet ---------- */
+  function sheetXml(sheet, hasLogo) {
+    const rows = sheet.rows && sheet.rows.length ? sheet.rows : [['']];
+    const cols = Math.max(4, ...rows.map((r) => r.length));
+    const banner = !sheet.plain;
+    const widths = [];
+    rows.slice(0, 300).forEach((r) => {
+      for (let i = 0; i < cols; i += 1) {
+        const w = widthOf(textOf(r[i]).split('\n').reduce((a, b) => (b.length > a.length ? b : a), ''));
+        widths[i] = Math.min(46, Math.max(widths[i] || 10, w + 3));
+      }
+    });
+    const last = colName(cols - 1);
+    const merges = []; const out = [];
+    const cell = (ref, style, v) => {
+      if (typeof v === 'number' && Number.isFinite(v)) return `<c r="${ref}" s="${style}"><v>${v}</v></c>`;
+      const txt = textOf(v);
+      return txt === '' ? `<c r="${ref}" s="${style}"/>` : `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${esc(txt)}</t></is></c>`;
+    };
+    const fillRow = (r, style, first, ht) => {
+      const cells = [];
+      for (let i = 0; i < cols; i += 1) cells.push(i === 0 ? first : `<c r="${colName(i)}${r}" s="${style}"/>`);
+      return `<row r="${r}" ht="${ht}" customHeight="1">${cells.join('')}</row>`;
+    };
+    if (banner) {
+      const n = Math.max(0, rows.length - 1);
+      const stamp = new Date();
+      const when = `${stamp.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })} ${stamp.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+      out.push(fillRow(1, S.band, cell('A1', S.band, BRAND), 30));
+      out.push(fillRow(2, S.bandSub, cell('A2', S.bandSub, sheet.title || sheet.name || ''), 24));
+      out.push(fillRow(3, S.bandMeta, cell('A3', S.bandMeta, `${n} record${n === 1 ? '' : 's'}  •  ${when}`), 22));
+      out.push(fillRow(4, S.accent, `<c r="A4" s="${S.accent}"/>`, 5));
+      out.push(`<row r="5" ht="8" customHeight="1"/>`.replace('r="5"', 'r="5"'));
+      [1, 2, 3, 4].forEach((r) => merges.push(`A${r}:${last}${r}`));
+    }
+    // heading row: row 6 when there is a banner (row 5 is a spacer), else row 1
+    const hRow = banner ? 6 : 1;
+    rows.forEach((r, idx) => {
+      const rowNo = hRow + idx;
+      const cells = [];
+      for (let i = 0; i < cols; i += 1) {
+        const ref = `${colName(i)}${rowNo}`;
+        const v = r[i];
+        if (idx === 0) cells.push(cell(ref, S.head, v));
+        else {
+          const z = idx % 2 === 0;
+          const isNum = typeof v === 'number' && Number.isFinite(v);
+          cells.push(cell(ref, isNum ? (z ? S.numZ : S.num) : (z ? S.bodyZ : S.body), v));
+        }
+      }
+      out.push(`<row r="${rowNo}"${idx === 0 ? ' ht="30" customHeight="1"' : ' ht="21"'}>${cells.join('')}</row>`);
+    });
+    const lastRow = hRow + rows.length - 1;
+    if (banner) {
+      const f = lastRow + 2;
+      out.push(`<row r="${f}" ht="18" customHeight="1">${cell(`A${f}`, S.foot, `${BRAND}  •  Community management`)}</row>`);
+      merges.push(`A${f}:${last}${f}`);
+    }
+    const colsXml = `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w.toFixed(1)}" customWidth="1"/>`).join('')}</cols>`;
+    const freeze = `<sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="${hRow}" topLeftCell="A${hRow + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${hRow + 1}" sqref="A${hRow + 1}"/></sheetView></sheetViews>`;
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">`
+      + `<sheetPr><tabColor rgb="FF${C.main}"/><pageSetUpPr fitToPage="1"/></sheetPr>${freeze}<sheetFormatPr defaultRowHeight="21"/>${colsXml}<sheetData>${out.join('')}</sheetData>`
+      + `<autoFilter ref="A${hRow}:${last}${lastRow}"/>`
+      + (merges.length ? `<mergeCells count="${merges.length}">${merges.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : '')
+      + `<pageMargins left="0.4" right="0.4" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>`
+      + `<headerFooter><oddFooter>&amp;L${BRAND}&amp;RPage &amp;P of &amp;N</oddFooter></headerFooter>`
+      + (banner && hasLogo ? '<drawing r:id="rId1"/>' : '') + '</worksheet>';
+  }
+
+  const drawingXml = () => {
+    const px = 9525; const size = 58 * px; const off = 6 * px;
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">`
+      + `<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>${off * 2}</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>${off}</xdr:rowOff></xdr:from><xdr:ext cx="${size}" cy="${size}"/>`
+      + `<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Logo" descr="SABHA CONNECT"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>`
+      + `<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${size}" cy="${size}"/></a:xfrm><a:prstGeom prst="roundRect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`;
+  };
+
+  /** Builds the .xlsx bytes. `names` must be valid, unique sheet names (same order as `sheets`). */
+  function build(sheets, names) {
+    const list = sheets.length ? sheets : [{ name: 'Sheet1', rows: [['']] }];
+    const hasLogo = !!logo;
+    const files = [];
+    const NS = 'http://schemas.openxmlformats.org/officeDocument/2006';
+    const used = list.map((s, i) => (names && names[i]) || String(s.name || `Sheet${i + 1}`).slice(0, 31));
+    let drawings = 0;
+    list.forEach((s, i) => {
+      files.push({ name: `xl/worksheets/sheet${i + 1}.xml`, data: sheetXml(s, hasLogo) });
+      if (hasLogo && !s.plain) {
+        drawings += 1;
+        files.push({ name: `xl/worksheets/_rels/sheet${i + 1}.xml.rels`, data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/relationships/drawing" Target="../drawings/drawing${drawings}.xml"/></Relationships>` });
+        files.push({ name: `xl/drawings/drawing${drawings}.xml`, data: drawingXml() });
+        files.push({ name: `xl/drawings/_rels/drawing${drawings}.xml.rels`, data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/relationships/image" Target="../media/logo.png"/></Relationships>` });
+      }
+    });
+    // sheets that are plain must not reference a drawing: fix numbering already handled above (drawing only when banner)
+    if (hasLogo && drawings) files.push({ name: 'xl/media/logo.png', data: logo });
+    files.push({ name: 'xl/styles.xml', data: stylesXml() });
+    files.push({ name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${NS}/relationships"><bookViews><workbookView/></bookViews><sheets>${used.map((n, i) => `<sheet name="${esc(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>` });
+    files.push({ name: 'xl/_rels/workbook.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${list.map((s, i) => `<Relationship Id="rId${i + 1}" Type="${NS}/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${list.length + 1}" Type="${NS}/relationships/styles" Target="styles.xml"/></Relationships>` });
+    files.push({ name: '_rels/.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` });
+    files.push({ name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${list.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}${Array.from({ length: drawings }, (_, i) => `<Override PartName="/xl/drawings/drawing${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`).join('')}</Types>` });
+    // [Content_Types].xml first, as Excel expects
+    files.unshift(files.pop());
+    return zip(files);
+  }
+
+  SabhaConnect.PremiumXlsx = { build, setLogo, preload, hasLogo: () => !!logo };
+  preload();
+})(window);
+
+/**
  * SABHA CONNECT — excel.js
  * Excel Import / Export:  #/excel   (tabs: Import · Export)
  *
@@ -15103,6 +15311,11 @@ function boot() {
   /** sheets: [{ name, rows }] -> Blob in the chosen format. CSV can only hold one sheet (the first one). */
   function buildFile(sheets, format) {
     if (format === 'csv') return new global.Blob([toCsv(sheets[0].rows)], { type: FORMATS.csv.mime });
+    if (format === 'xlsx' && global.SabhaConnect.PremiumXlsx) {
+      // premium file: logo, banner, coloured header, zebra rows (sheets marked plain keep the heading in row 1)
+      const names = new Set(); const safe = sheets.map((s) => safeSheetName(s.name, names));
+      return new global.Blob([global.SabhaConnect.PremiumXlsx.build(sheets, safe)], { type: FORMATS.xlsx.mime });
+    }
     if (!global.XLSX) throw new Error(t('xl.err.noLib'));
     const X = global.XLSX;
     const book = X.utils.book_new();
@@ -15151,10 +15364,14 @@ function boot() {
 
   const modeLabel = () => t(`xl.mode.${DataService.getMode()}`);
   const libReady = () => Boolean(global.XLSX);
+  /** An .xlsx can be made: by the built-in premium writer, or by SheetJS. */
+  const xlsxReady = () => Boolean(global.XLSX || (global.SabhaConnect && global.SabhaConnect.PremiumXlsx));
+  /** Marks sheets that are imported again (templates, data exports): no banner, heading stays in row 1. */
+  const plainSheets = (sheets) => sheets.map((s) => ({ ...s, plain: true }));
 
   /** Download sheets as an Excel file (or CSV of the first sheet when SheetJS is not available). Returns the file name. */
   function downloadSheets(sheets, baseName) {
-    const format = libReady() ? 'xlsx' : 'csv';
+    const format = xlsxReady() ? 'xlsx' : 'csv';
     const file = `sabha-connect-${baseName}-${stamp()}.${FORMATS[format].ext}`;
     saveBlob(file, buildFile(sheets, format));
     return file;
@@ -15162,7 +15379,7 @@ function boot() {
 
   /** Download one or more sheets as 'xlsx' or 'csv' (CSV holds the first sheet; Excel needs SheetJS, otherwise CSV is made). Returns { file, format }. */
   function downloadAs(sheets, baseName, format) {
-    const used = format === 'xlsx' && libReady() ? 'xlsx' : 'csv';
+    const used = format === 'xlsx' && xlsxReady() ? 'xlsx' : (format === 'xls' && libReady() ? 'xls' : 'csv');
     const file = `sabha-connect-${baseName}-${stamp()}.${FORMATS[used].ext}`;
     saveBlob(file, buildFile(sheets, used));
     return { file, format: used };
@@ -15496,11 +15713,11 @@ function boot() {
       const now = SabhaConnect.Sabha.nowLocal();
       const sabhaId = (container.querySelector('#xl-sabha') || {}).value || '';
       const builders = {
-        bhakts: () => [exportBhakts(data, now), 'bhakts'],
+        bhakts: () => [plainSheets(exportBhakts(data, now)), 'bhakts'],
         attendance: () => [exportAttendance(data, sabhaId), 'attendance'],
-        karyakartas: () => [exportKaryakartas(data), 'karyakartas'],
+        karyakartas: () => [plainSheets(exportKaryakartas(data)), 'karyakartas'],
         reports: () => [exportReports(data, now), 'reports'],
-        template: () => [templateSheets(), 'import-template'],
+        template: () => [plainSheets(templateSheets()), 'import-template'],
       };
       if (!builders[key]) return;
       let format = ui.exportFormat;
@@ -15519,7 +15736,7 @@ function boot() {
     function downloadErrorReport() {
       const w = wiz();
       const report = buildErrorReport(w.validated, w.result.plan, w.built.headers);
-      const format = libReady() ? 'xlsx' : 'csv';
+      const format = xlsxReady() ? 'xlsx' : 'csv';
       const file = `sabha-connect-import-errors-${stamp()}.${FORMATS[format].ext}`;
       saveBlob(file, buildFile([report], format));
     }
@@ -15609,7 +15826,7 @@ function boot() {
     FIELDS, FIELD_ORDER, TEMPLATE_HEADERS, FORMATS, STEPS, MAX_BYTES, MAX_ROWS,
     parseCsv, toCsv, cellText, parseDate, mobileFrom, matchCode, findKaryakarta, guessMapping, buildRows, readWorkbook,
     validateRows, summarizeValidation, diffForUpdate, planImport, applyImport, buildErrorReport,
-    mapLinkFrom, fullRecord, templateSheets, exportBhakts, exportAttendance, exportKaryakartas, exportReports, buildFile, downloadSheets, downloadAs,
+    mapLinkFrom, fullRecord, templateSheets, exportBhakts, exportAttendance, exportKaryakartas, exportReports, buildFile, downloadSheets, downloadAs, plainSheets,
     render,
     getState: () => ui,
   };
@@ -20106,7 +20323,7 @@ function boot() {
     body.append(
       el('p', { text: t('fi.intro') }),
       el('div', { class: 'st-actions' }, [
-        el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'fi-template' }, onclick: () => ExcelIO.downloadSheets(templateSheets(), 'family-template') }, [icon('download'), t('fi.template')]),
+        el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'fi-template' }, onclick: () => ExcelIO.downloadSheets(ExcelIO.plainSheets(templateSheets()), 'family-template') }, [icon('download'), t('fi.template')]),
       ]),
       input, status, preview
     );
@@ -20120,7 +20337,7 @@ function boot() {
       el('p', { text: t('fi.panel.text') }),
       el('div', { class: 'st-actions' }, [
         el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'fi-open' }, onclick: () => open() }, [icon('file-up'), t('fi.panel.open')]),
-        el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'fi-template-tab' }, onclick: () => ExcelIO.downloadSheets(templateSheets(), 'master-template') }, [icon('download'), t('fi.template')]),
+        el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'fi-template-tab' }, onclick: () => ExcelIO.downloadSheets(ExcelIO.plainSheets(templateSheets()), 'master-template') }, [icon('download'), t('fi.template')]),
       ]),
     ]);
   }
@@ -23878,8 +24095,8 @@ function boot() {
       const btn = event.target.closest('[data-mi]');
       if (!btn || !host.contains(btn)) return;
       switch (btn.dataset.mi) {
-        case 'tpl-one': save(templateSheets(ui.master), `template-${ui.master}`); break;
-        case 'tpl-all': save(templateSheets(null), 'master-template'); break;
+        case 'tpl-one': save(X().plainSheets(templateSheets(ui.master)), `template-${ui.master}`); break;
+        case 'tpl-all': save(X().plainSheets(templateSheets(null)), 'master-template'); break;
         case 'all-import': {
           if (!ui.allBook) break;
           try { ui.allDone = applyAll(ui.allBook, ui.existing, ui.allFile); ui.all = null; Utils.toast(t('mi.all.done', ui.allDone.total), 'success'); } catch (e) { ui.allError = e.message || String(e); Utils.toast(ui.allError, 'error'); }
@@ -30362,7 +30579,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.51.1';
+  const APP_VERSION = '0.52.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
