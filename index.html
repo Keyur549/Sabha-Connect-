@@ -18240,7 +18240,7 @@ function boot() {
       'ev.f.targetHint': 'Shown on the event. Leave empty to use the recipient summary.',
       'ev.f.deadline': 'Registration Deadline',
       'ev.f.expected': 'Expected Attendance',
-      'ev.f.busFare': 'Bus fare per person (₹)', 'ev.f.busFareHint': 'Leave empty if the event is in the city and no bus is needed.', 'ev.f.busDetails': 'Bus details (time, pickup point)',
+      'ev.f.bf.acSleeper': 'AC Sleeper bus fare per person (₹)', 'ev.f.bf.acSitting': 'AC Sitting bus fare per person (₹)', 'ev.f.bf.nonAcSleeper': 'Non-AC Sleeper bus fare per person (₹)', 'ev.f.bf.nonAcSitting': 'Non-AC Sitting bus fare per person (₹)', 'ev.f.busFare': 'Common bus fare per person (₹) — only if one kind of bus', 'ev.f.busFareHint': 'Leave empty if the event is in the city and no bus is needed.', 'ev.f.busDetails': 'Bus details (time, pickup point)',
       'ev.f.none': '— None —',
       'ev.f.all': 'All Bhakts (every active bhakt)',
       'ev.f.cities': 'City',
@@ -18328,7 +18328,7 @@ function boot() {
       'ev.f.targetHint': 'કાર્યક્રમ પર બતાવાય છે. ખાલી રાખો તો પ્રાપ્તકર્તાનો સારાંશ વપરાશે.',
       'ev.f.deadline': 'નોંધણીની છેલ્લી તારીખ',
       'ev.f.expected': 'અપેક્ષિત હાજરી',
-      'ev.f.busFare': 'બસ ભાડું પ્રતિ વ્યક્તિ (₹)', 'ev.f.busFareHint': 'શહેરમાં જ કાર્યક્રમ હોય અને બસ ન હોય તો ખાલી રાખો.', 'ev.f.busDetails': 'બસ વિગત (સમય, બેસવાની જગ્યા)',
+      'ev.f.bf.acSleeper': 'AC સ્લીપર બસ ભાડું પ્રતિ વ્યક્તિ (₹)', 'ev.f.bf.acSitting': 'AC સીટિંગ બસ ભાડું પ્રતિ વ્યક્તિ (₹)', 'ev.f.bf.nonAcSleeper': 'નોન-AC સ્લીપર બસ ભાડું પ્રતિ વ્યક્તિ (₹)', 'ev.f.bf.nonAcSitting': 'નોન-AC સીટિંગ બસ ભાડું પ્રતિ વ્યક્તિ (₹)', 'ev.f.busFare': 'સામાન્ય બસ ભાડું પ્રતિ વ્યક્તિ (₹) — ફક્ત એક જ પ્રકારની બસ હોય તો', 'ev.f.busFareHint': 'શહેરમાં જ કાર્યક્રમ હોય અને બસ ન હોય તો ખાલી રાખો.', 'ev.f.busDetails': 'બસ વિગત (સમય, બેસવાની જગ્યા)',
       'ev.f.none': '— કોઈ નહીં —',
       'ev.f.all': 'બધા ભક્તો (દરેક સક્રિય ભક્ત)',
       'ev.f.cities': 'શહેર',
@@ -18600,6 +18600,7 @@ function boot() {
      ====================================================================== */
 
   const logActivity = (type, subject) => DataService.create('activities', { type, subject: subject || '', at: Utils.nowISO() });
+  const busFareOf = (value) => (value === '' || value === null || value === undefined ? '' : Math.max(0, Number(value) || 0));
   const toInt = (value) => (value === '' || value === null || value === undefined ? '' : Math.max(0, Math.floor(Number(value))));
 
   function fromValues(values) {
@@ -18617,6 +18618,7 @@ function boot() {
       registrationDeadline: values.registrationDeadline || '',
       expectedAttendance: toInt(values.expectedAttendance),
       busFare: values.busFare === undefined || values.busFare === '' ? '' : Math.max(0, Number(values.busFare) || 0),
+      busFares: { acSleeper: busFareOf(values.busFareAcSleeper), acSitting: busFareOf(values.busFareAcSitting), nonAcSleeper: busFareOf(values.busFareNonAcSleeper), nonAcSitting: busFareOf(values.busFareNonAcSitting) },
       busDetails: String(values.busDetails || '').trim(),
     };
   }
@@ -18732,6 +18734,9 @@ function boot() {
       { name: 'registrationDeadline', type: 'date', label: t('ev.f.deadline'), value: initial.registrationDeadline || '' },
       { name: 'expectedAttendance', type: 'number', label: t('ev.f.expected'), value: initial.expectedAttendance === undefined ? '' : String(initial.expectedAttendance), attrs: { min: '0', step: '1', inputmode: 'numeric' }, validate: (v) => (v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0) ? '' : t('ev.err.expected')) },
       { name: 'busFare', type: 'number', label: t('ev.f.busFare'), value: initial.busFare === undefined || initial.busFare === '' ? '' : String(initial.busFare), attrs: { min: '0', step: '1', inputmode: 'numeric' }, hint: t('ev.f.busFareHint') },
+      ...[['busFareAcSleeper', 'acSleeper', 'ev.f.bf.acSleeper'], ['busFareAcSitting', 'acSitting', 'ev.f.bf.acSitting'], ['busFareNonAcSleeper', 'nonAcSleeper', 'ev.f.bf.nonAcSleeper'], ['busFareNonAcSitting', 'nonAcSitting', 'ev.f.bf.nonAcSitting']].map(([name, key, label]) => ({
+        name, type: 'number', label: t(label), value: initial.busFares && initial.busFares[key] !== undefined && initial.busFares[key] !== '' ? String(initial.busFares[key]) : '', attrs: { min: '0', step: '1', inputmode: 'numeric' },
+      })),
       { name: 'busDetails', label: t('ev.f.busDetails'), value: initial.busDetails || '' },
       { name: 'targetAudience', label: t('ev.f.target'), value: initial.targetAudience || '', hint: t('ev.f.targetHint') },
       {
@@ -18754,7 +18759,7 @@ function boot() {
     ];
     // Simple form: name, date, start / end time, place, description, registration deadline (+ bus fare when the event is out of city).
     // Who is invited is not asked: every karyakarta sees the event and registers their own bhakts.
-    const SIMPLE = ['name', 'date', 'time', 'endTime', 'location', 'description', 'registrationDeadline', 'busFare', 'busDetails'];
+    const SIMPLE = ['name', 'date', 'time', 'endTime', 'location', 'description', 'registrationDeadline', 'busFareAcSleeper', 'busFareAcSitting', 'busFareNonAcSleeper', 'busFareNonAcSitting', 'busFare', 'busDetails'];
     const shown = fields.filter((fd) => SIMPLE.includes(fd.name));
     form = Modal.form({
       title: existing ? t('ev.edit') : t('ev.create'),
@@ -20102,7 +20107,7 @@ function boot() {
   I18n.extend({
     en: {
       'et.title': 'Coming & Bus fare', 'et.add': 'Add bhakt', 'et.pickTitle': 'Add a bhakt to this event',
-      'et.stat.coming': 'Total coming (Bus + Self)', 'et.stat.fullPaid': 'Fully paid (people)', 'et.stat.partPaid': 'Partly paid (people)', 'et.stat.notPaid': 'Not paid (people)', 'et.addFamily': 'Add family', 'et.famTitle': 'Add a whole family', 'et.f.family': 'Family', 'et.famNone': 'No family found with bhakts you can add.', 'et.famDone': '{n} added, {skip} already added or not yours.', 'et.tab': 'Events & Bus', 'et.byKk': 'Karyakarta list', 'et.kkTitle': 'Choose a karyakarta', 'et.kkCount': '{n} bhakts · {m} registered', 'et.back': 'Back', 'et.kkNoBhakt': 'This karyakarta has no bhakts yet.', 'et.notReg': 'Not registered', 'et.tapReg': 'Tap a bhakt to register and save.', 'et.stat.bus': 'By bus', 'et.stat.self': 'Self', 'et.stat.fare': 'Total fare', 'et.stat.paid': 'Paid', 'et.stat.pending': 'Pending',
+      'et.stat.coming': 'Total coming (Bus + Self)', 'et.stat.fullPaid': 'Fully paid (people)', 'et.stat.partPaid': 'Partly paid (people)', 'et.stat.notPaid': 'Not paid (people)', 'et.addFamily': 'Add family', 'et.famTitle': 'Add a whole family', 'et.f.family': 'Family', 'et.famNone': 'No family found with bhakts you can add.', 'et.famDone': '{n} added, {skip} already added or not yours.', 'et.tab': 'Events & Bus', 'et.f.busType': 'Bus type (when coming by bus)', 'et.bt.acSleeper': 'AC Sleeper', 'et.bt.acSitting': 'AC Sitting', 'et.bt.nonAcSleeper': 'Non-AC Sleeper', 'et.bt.nonAcSitting': 'Non-AC Sitting', 'et.col.type': 'Bus type', 'et.fares': 'Bus fares per person: {text}', 'et.typesLine': 'By bus type: {text}', 'et.byKk': 'Karyakarta list', 'et.kkTitle': 'Choose a karyakarta', 'et.kkCount': '{n} bhakts · {m} registered', 'et.back': 'Back', 'et.kkNoBhakt': 'This karyakarta has no bhakts yet.', 'et.notReg': 'Not registered', 'et.tapReg': 'Tap a bhakt to register and save.', 'et.stat.bus': 'By bus', 'et.stat.self': 'Self', 'et.stat.fare': 'Total fare', 'et.stat.paid': 'Paid', 'et.stat.pending': 'Pending',
       'et.mode.bus': 'Bus', 'et.mode.self': 'Self', 'et.pay.paid': 'Paid', 'et.pay.partial': 'Part paid', 'et.pay.pending': 'Pending', 'et.pay.none': '—',
       'et.col.name': 'Bhakt', 'et.col.kk': 'Karyakarta', 'et.col.mode': 'Comes by', 'et.col.persons': 'Persons', 'et.col.fare': 'Fare', 'et.col.paid': 'Paid', 'et.col.due': 'Pending', 'et.col.status': 'Payment', 'et.col.note': 'Note',
       'et.f.mode': 'How will they come?', 'et.f.persons': 'Number of persons (with family)', 'et.f.fare': 'Total bus fare (₹)', 'et.f.paid': 'Amount paid (₹)', 'et.f.note': 'Note', 'et.f.paidFull': 'Mark fare as fully paid',
@@ -20114,7 +20119,7 @@ function boot() {
     },
     gu: {
       'et.title': 'આવનાર અને બસ ભાડું', 'et.add': 'ભક્ત ઉમેરો', 'et.pickTitle': 'આ કાર્યક્રમમાં ભક્ત ઉમેરો',
-      'et.stat.coming': 'કુલ આવનાર (બસ + જાતે)', 'et.stat.fullPaid': 'પૂરું ભર્યું (વ્યક્તિ)', 'et.stat.partPaid': 'અડધું ભર્યું (વ્યક્તિ)', 'et.stat.notPaid': 'ભર્યું નથી (વ્યક્તિ)', 'et.addFamily': 'પરિવાર ઉમેરો', 'et.famTitle': 'આખો પરિવાર ઉમેરો', 'et.f.family': 'પરિવાર', 'et.famNone': 'તમે ઉમેરી શકો એવા ભક્તોવાળો કોઈ પરિવાર નથી.', 'et.famDone': '{n} ઉમેર્યા, {skip} પહેલેથી ઉમેરેલ કે તમારા નથી.', 'et.tab': 'કાર્યક્રમ અને બસ', 'et.byKk': 'કાર્યકર્તા યાદી', 'et.kkTitle': 'કાર્યકર્તા પસંદ કરો', 'et.kkCount': '{n} ભક્તો · {m} નોંધાયા', 'et.back': 'પાછા', 'et.kkNoBhakt': 'આ કાર્યકર્તાના હજી કોઈ ભક્ત નથી.', 'et.notReg': 'નોંધાયા નથી', 'et.tapReg': 'નોંધણી કરવા ભક્ત પર ક્લિક કરો અને સેવ કરો.', 'et.stat.bus': 'બસમાં', 'et.stat.self': 'જાતે', 'et.stat.fare': 'કુલ ભાડું', 'et.stat.paid': 'ભરાયેલ', 'et.stat.pending': 'બાકી',
+      'et.stat.coming': 'કુલ આવનાર (બસ + જાતે)', 'et.stat.fullPaid': 'પૂરું ભર્યું (વ્યક્તિ)', 'et.stat.partPaid': 'અડધું ભર્યું (વ્યક્તિ)', 'et.stat.notPaid': 'ભર્યું નથી (વ્યક્તિ)', 'et.addFamily': 'પરિવાર ઉમેરો', 'et.famTitle': 'આખો પરિવાર ઉમેરો', 'et.f.family': 'પરિવાર', 'et.famNone': 'તમે ઉમેરી શકો એવા ભક્તોવાળો કોઈ પરિવાર નથી.', 'et.famDone': '{n} ઉમેર્યા, {skip} પહેલેથી ઉમેરેલ કે તમારા નથી.', 'et.tab': 'કાર્યક્રમ અને બસ', 'et.f.busType': 'બસનો પ્રકાર (બસમાં આવે તો)', 'et.bt.acSleeper': 'AC સ્લીપર', 'et.bt.acSitting': 'AC સીટિંગ', 'et.bt.nonAcSleeper': 'નોન-AC સ્લીપર', 'et.bt.nonAcSitting': 'નોન-AC સીટિંગ', 'et.col.type': 'બસનો પ્રકાર', 'et.fares': 'બસ ભાડું પ્રતિ વ્યક્તિ: {text}', 'et.typesLine': 'બસના પ્રકાર મુજબ: {text}', 'et.byKk': 'કાર્યકર્તા યાદી', 'et.kkTitle': 'કાર્યકર્તા પસંદ કરો', 'et.kkCount': '{n} ભક્તો · {m} નોંધાયા', 'et.back': 'પાછા', 'et.kkNoBhakt': 'આ કાર્યકર્તાના હજી કોઈ ભક્ત નથી.', 'et.notReg': 'નોંધાયા નથી', 'et.tapReg': 'નોંધણી કરવા ભક્ત પર ક્લિક કરો અને સેવ કરો.', 'et.stat.bus': 'બસમાં', 'et.stat.self': 'જાતે', 'et.stat.fare': 'કુલ ભાડું', 'et.stat.paid': 'ભરાયેલ', 'et.stat.pending': 'બાકી',
       'et.mode.bus': 'બસ', 'et.mode.self': 'જાતે', 'et.pay.paid': 'ભરાઈ ગયું', 'et.pay.partial': 'અડધું ભરાયું', 'et.pay.pending': 'બાકી', 'et.pay.none': '—',
       'et.col.name': 'ભક્ત', 'et.col.kk': 'કાર્યકર્તા', 'et.col.mode': 'કેમ આવશે', 'et.col.persons': 'સંખ્યા', 'et.col.fare': 'ભાડું', 'et.col.paid': 'ભરાયેલ', 'et.col.due': 'બાકી', 'et.col.status': 'ચુકવણી', 'et.col.note': 'નોંધ',
       'et.f.mode': 'કેવી રીતે આવશે?', 'et.f.persons': 'કેટલા વ્યક્તિ (પરિવાર સાથે)', 'et.f.fare': 'કુલ બસ ભાડું (₹)', 'et.f.paid': 'ભરેલી રકમ (₹)', 'et.f.note': 'નોંધ', 'et.f.paidFull': 'ભાડું પૂરું ભરાયું ગણો',
@@ -20161,7 +20166,22 @@ function boot() {
     return s;
   }
 
-  const defaultFare = (event, persons) => (event && event.busFare !== '' && event.busFare !== undefined ? num(event.busFare) * persons : 0);
+  const BUS_TYPES = ['acSleeper', 'acSitting', 'nonAcSleeper', 'nonAcSitting'];
+  const hasVal = (x) => x !== '' && x !== undefined && x !== null;
+  const ownFare = (event, type) => (event && event.busFares && hasVal(event.busFares[type]) ? num(event.busFares[type]) : null);
+  /** Fare per person for a bus type: the type's own fare, else the common bus fare of the event. */
+  const fareFor = (event, type) => { const own = ownFare(event, type); if (own !== null) return own; return event && hasVal(event.busFare) ? num(event.busFare) : 0; };
+  /** Bus types offered for an event: those with a fare; all four when the admin set none. */
+  const typeKeys = (event) => { const withFare = BUS_TYPES.filter((k) => ownFare(event, k) !== null); return withFare.length ? withFare : BUS_TYPES; };
+  const typeLabel = (k) => (k ? t(`et.bt.${k}`) : '');
+  const typeOptions = (event) => typeKeys(event).map((k) => ({ value: k, label: ownFare(event, k) !== null ? `${typeLabel(k)} — ${money(ownFare(event, k))}` : typeLabel(k) }));
+  const defaultType = (event) => typeKeys(event)[0];
+  const defaultFare = (event, persons, type) => fareFor(event, type || defaultType(event)) * persons;
+  const fareText = (event) => {
+    const parts = BUS_TYPES.filter((k) => ownFare(event, k) !== null).map((k) => `${typeLabel(k)} ${money(ownFare(event, k))}`);
+    if (hasVal(event && event.busFare) && !parts.length) parts.push(money(event.busFare));
+    return parts.join(' · ');
+  };
 
   function openForm({ event, trip, bhakt, onSaved }) {
     const existing = trip || null;
@@ -20171,9 +20191,10 @@ function boot() {
       submitLabel: t('ui.save'),
       fields: [
         { name: 'mode', type: 'select', label: t('et.f.mode'), value: existing ? existing.mode : 'self', options: [{ value: 'self', label: t('et.mode.self') }, { value: 'bus', label: t('et.mode.bus') }] },
+        { name: 'busType', type: 'select', label: t('et.f.busType'), value: (existing && existing.busType) || defaultType(event), options: typeOptions(event) },
         { name: 'persons', type: 'number', label: t('et.f.persons'), value: String(persons0), attrs: { min: '1', step: '1', inputmode: 'numeric' } },
-        { name: 'fare', type: 'number', label: t('et.f.fare'), value: String(existing ? (existing.fare || (existing.mode === 'bus' ? defaultFare(event, persons0) : 0)) : defaultFare(event, persons0)), attrs: { min: '0', step: '1', inputmode: 'numeric' },
-          hint: event && event.busFare !== '' && event.busFare !== undefined ? t('et.fareInfo', { fare: money(event.busFare) }) : t('et.noFare') },
+        { name: 'fare', type: 'number', label: t('et.f.fare'), value: String(existing ? (existing.fare || (existing.mode === 'bus' ? defaultFare(event, persons0, existing.busType) : 0)) : defaultFare(event, persons0)), attrs: { min: '0', step: '1', inputmode: 'numeric' },
+          hint: fareText(event) ? t('et.fares', { text: fareText(event) }) : t('et.noFare') },
         { name: 'paid', type: 'number', label: t('et.f.paid'), value: String(existing ? existing.paid || 0 : 0), attrs: { min: '0', step: '1', inputmode: 'numeric' } },
         { name: 'paidFull', type: 'select', label: t('et.f.paidFull'), value: 'no', options: [{ value: 'no', label: t('et.no') }, { value: 'yes', label: t('et.yes') }] },
         { name: 'note', label: t('et.f.note'), value: existing ? existing.note || '' : '' },
@@ -20186,7 +20207,7 @@ function boot() {
         if (!Number.isFinite(fare) || fare < 0 || !Number.isFinite(paid) || paid < 0) { f.showError(t('et.err.num')); return false; }
         if (bus && v.paidFull === 'yes') paid = fare;
         if (paid > fare) { f.showError(t('et.err.paid')); return false; }
-        const record = { eventId: event.id, bhaktId: bhakt.id, mode: v.mode === 'bus' ? 'bus' : 'self', persons, fare, paid, note: String(v.note || '').trim() };
+        const record = { eventId: event.id, bhaktId: bhakt.id, mode: v.mode === 'bus' ? 'bus' : 'self', busType: bus ? (v.busType || defaultType(event)) : '', persons, fare, paid, note: String(v.note || '').trim() };
         try {
           if (existing) DataService.update(COL, existing.id, record); else DataService.create(COL, { ...record, addedBy: level() === 'admin' ? (bhakt.karyakartaId || '') : myId() });
         } catch (e) { f.showError(e && e.message ? t(e.message) : String(e)); return false; }
@@ -20197,16 +20218,17 @@ function boot() {
     });
     // typing persons or choosing bus refreshes the default fare for a new entry
     if (form && form.fields) {
-      let lastAuto = String(defaultFare(event, persons0));
+      const curType = () => form.get('busType') || defaultType(event);
+      let lastAuto = String(defaultFare(event, persons0, existing && existing.busType));
       const refill = () => {
         if (form.fields.mode.get() !== 'bus') return;
         const now = String(form.get('fare') || '').trim();
         if (now !== '' && now !== '0' && now !== lastAuto) return; // the person typed their own fare: keep it
-        lastAuto = String(defaultFare(event, Math.max(1, Math.round(Number(form.get('persons'))) || 1)));
+        lastAuto = String(defaultFare(event, Math.max(1, Math.round(Number(form.get('persons'))) || 1), curType()));
         form.set('fare', lastAuto);
       };
       if (existing && existing.mode === 'bus' && !num(existing.fare)) refill();
-      ['mode', 'persons'].forEach((n) => { const node = form.fields[n].el; if (node) node.addEventListener('change', refill); if (node) node.addEventListener('input', refill); });
+      ['mode', 'persons', 'busType'].forEach((n) => { const node = form.fields[n].el; if (node) node.addEventListener('change', refill); if (node) node.addEventListener('input', refill); });
     }
     return form;
   }
@@ -20238,6 +20260,7 @@ function boot() {
       fields: [
         { name: 'family', type: 'select', label: t('et.f.family'), value: fams[0].id, options: fams.map((fm) => ({ value: fm.id, label: [fm.name, fm.village].filter(Boolean).join(' · ') })) },
         { name: 'mode', type: 'select', label: t('et.f.mode'), value: 'self', options: [{ value: 'self', label: t('et.mode.self') }, { value: 'bus', label: t('et.mode.bus') }] },
+        { name: 'busType', type: 'select', label: t('et.f.busType'), value: defaultType(event), options: typeOptions(event) },
       ],
       onSubmit: (v, f) => {
         const fm = DataService.get('families', v.family);
@@ -20246,7 +20269,7 @@ function boot() {
           const b = m.bhaktId ? DataService.get('bhakts', m.bhaktId) : null;
           if (!b || !allowedBhakt(b) || hasTrip(event.id, b.id)) { skip += 1; return; }
           const bus = v.mode === 'bus';
-          try { DataService.create(COL, { eventId: event.id, bhaktId: b.id, mode: bus ? 'bus' : 'self', persons: 1, fare: bus ? defaultFare(event, 1) : 0, paid: 0, note: '', addedBy: level() === 'admin' ? (b.karyakartaId || '') : myId() }); n += 1; } catch (e) { skip += 1; }
+          try { DataService.create(COL, { eventId: event.id, bhaktId: b.id, mode: bus ? 'bus' : 'self', busType: bus ? v.busType : '', persons: 1, fare: bus ? defaultFare(event, 1, v.busType) : 0, paid: 0, note: '', addedBy: level() === 'admin' ? (b.karyakartaId || '') : myId() }); n += 1; } catch (e) { skip += 1; }
         });
         Utils.toast(t('et.famDone', { n, skip }), 'success');
         if (done) done();
@@ -20306,10 +20329,11 @@ function boot() {
         try {
           if (!sel.value) { if (trip) DataService.remove(COL, trip.id); } else if (trip) {
             const bus = sel.value === 'bus';
-            DataService.update(COL, trip.id, { mode: sel.value, fare: bus ? (num(trip.fare) || defaultFare(e, trip.persons || 1)) : 0, paid: bus ? num(trip.paid) : 0 });
+            const bt = bus ? (trip.busType || defaultType(e)) : '';
+            DataService.update(COL, trip.id, { mode: sel.value, busType: bt, fare: bus ? (num(trip.fare) || defaultFare(e, trip.persons || 1, bt)) : 0, paid: bus ? num(trip.paid) : 0 });
           } else {
             const bus = sel.value === 'bus';
-            DataService.create(COL, { eventId: e.id, bhaktId: bhakt.id, mode: sel.value, persons: 1, fare: bus ? defaultFare(e, 1) : 0, paid: 0, note: '', addedBy: level() === 'admin' ? (bhakt.karyakartaId || '') : myId() });
+            DataService.create(COL, { eventId: e.id, bhaktId: bhakt.id, mode: sel.value, busType: bus ? defaultType(e) : '', persons: 1, fare: bus ? defaultFare(e, 1) : 0, paid: 0, note: '', addedBy: level() === 'admin' ? (bhakt.karyakartaId || '') : myId() });
           }
         } catch (err) { Utils.toast(err && err.message ? t(err.message) : String(err), 'error'); }
         if (redraw) redraw();
@@ -20334,8 +20358,8 @@ function boot() {
   }
 
   function exportRows(event) {
-    const head = [t('et.col.name'), 'Code', t('evp.col.mobile'), t('et.col.kk'), t('et.col.mode'), t('et.col.persons'), t('et.col.fare'), t('et.col.paid'), t('et.col.due'), t('et.col.status'), t('et.col.note')];
-    return [head].concat(rows(event).map((r) => [r.name, r.code, r.mobile, r.kk, t(`et.mode.${r.trip.mode}`), r.trip.persons || 1, r.trip.mode === 'bus' ? num(r.trip.fare) : '', r.trip.mode === 'bus' ? num(r.trip.paid) : '', r.trip.mode === 'bus' ? due(r.trip) : '', r.status === 'self' || r.status === 'free' ? '' : t(`et.pay.${r.status}`), r.trip.note || '']));
+    const head = [t('et.col.name'), 'Code', t('evp.col.mobile'), t('et.col.kk'), t('et.col.mode'), t('et.col.type'), t('et.col.persons'), t('et.col.fare'), t('et.col.paid'), t('et.col.due'), t('et.col.status'), t('et.col.note')];
+    return [head].concat(rows(event).map((r) => [r.name, r.code, r.mobile, r.kk, t(`et.mode.${r.trip.mode}`), r.trip.mode === 'bus' ? typeLabel(r.trip.busType) : '', r.trip.persons || 1, r.trip.mode === 'bus' ? num(r.trip.fare) : '', r.trip.mode === 'bus' ? num(r.trip.paid) : '', r.trip.mode === 'bus' ? due(r.trip) : '', r.status === 'self' || r.status === 'free' ? '' : t(`et.pay.${r.status}`), r.trip.note || '']));
   }
 
   /** The "Coming & Bus fare" tab of one event. redraw() is called after every change. */
@@ -20365,7 +20389,7 @@ function boot() {
           return el('tr', { dataset: { trip: x.id, bhakt: x.bhaktId, mode: x.mode, status: r.status } }, [
             el('td', { dataset: { label: t('et.col.name') } }, [el('strong', { text: r.name }), r.code ? el('small', { class: 'muted', text: ` ${r.code}` }) : null].filter(Boolean)),
             el('td', { dataset: { label: t('et.col.kk') }, text: r.kk }),
-            el('td', { dataset: { label: t('et.col.mode') } }, [el('span', { class: `badge ${bus ? 'badge--gold' : 'badge--neutral'}`, text: t(`et.mode.${x.mode}`) })]),
+            el('td', { dataset: { label: t('et.col.mode') } }, [el('span', { class: `badge ${bus ? 'badge--gold' : 'badge--neutral'}`, text: bus ? `${t('et.mode.bus')}${x.busType ? ' · ' + typeLabel(x.busType) : ''}` : t('et.mode.self') })]),
             el('td', { dataset: { label: t('et.col.persons') }, text: fmt(x.persons || 1) }),
             el('td', { dataset: { label: t('et.col.fare') }, text: bus ? money(x.fare) : '—' }),
             el('td', { dataset: { label: t('et.col.paid') }, text: bus ? money(x.paid) : '—' }),
@@ -20384,7 +20408,9 @@ function boot() {
     const kkIds = Array.from(new Set(all.map((r) => r.bhakt.karyakartaId || r.trip.addedBy).filter(Boolean)));
     const kkNames = new Map(DataService.list('karyakartas').map((k) => [k.id, k.name]));
     const kkFilter = false && kkIds.length ? el('select', { class: 'select', dataset: { field: 'et-kk' }, 'aria-label': t('et.col.kk'), onchange: (ev) => { state.kk = ev.target.value; draw(); } }, [el('option', { value: '', text: t('pk.kkAll') })].concat(kkIds.map((id) => ({ id, name: kkNames.get(id) || id })).sort((a, b) => a.name.localeCompare(b.name)).map((k) => el('option', { value: k.id, text: k.name })))) : null;
-    const fareLine = event.busFare !== '' && event.busFare !== undefined ? t('et.fareInfo', { fare: money(event.busFare) }) + (event.busDetails ? ` · ${event.busDetails}` : '') : t('et.noFare');
+    const fareLine = fareText(event) ? t('et.fares', { text: fareText(event) }) + (event.busDetails ? ` · ${event.busDetails}` : '') : t('et.noFare');
+    const typeCount = BUS_TYPES.map((k) => [k, all.filter((r) => r.trip.mode === 'bus' && r.trip.busType === k).reduce((n, r) => n + (Math.round(num(r.trip.persons)) || 1), 0)]).filter(([, n]) => n > 0);
+    const typesLine = typeCount.length ? el('p', { class: 'muted', dataset: { view: 'et-types' }, text: t('et.typesLine', { text: typeCount.map(([k, n]) => `${typeLabel(k)} ${fmt(n)}`).join(' · ') }) }) : null;
     draw();
     return el('section', { class: 'et-panel', dataset: { panel: 'trips' } }, [
       statsHost,
@@ -20395,6 +20421,7 @@ function boot() {
           canAdd() ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'et-add-family' }, onclick: () => addFamily(event, redraw) }, [icon('users'), t('et.addFamily')]) : null,
         ].filter(Boolean)),
         el('p', { class: 'muted', dataset: { view: 'et-fare' }, text: fareLine }),
+        typesLine,
         level() === 'karyakarta' ? el('p', { class: 'muted', text: t('et.mine') }) : null,
         !canAdd() ? el('p', { class: 'muted', text: t('et.view') }) : null,
         kkFilter, filters, body,
@@ -30289,7 +30316,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.49.3';
+  const APP_VERSION = '0.50.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
