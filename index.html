@@ -5986,7 +5986,6 @@ function boot() {
     { id: 'followups',     group: 'community',     icon: 'phone-call' },
     { id: 'events',        group: 'community',     icon: 'calendar-days' },
     { id: 'seva-availability', group: 'seva',      icon: 'hand-heart' },
-    { id: 'seva-other',    group: 'seva',          icon: 'handshake' },
     { id: 'seva-mithai',  group: 'seva',          icon: 'cookie' },
     { id: 'seva-report',  group: 'seva',          icon: 'clipboard-list' },
     { id: 'mithai-orders', group: 'mithai',       icon: 'cookie' },
@@ -21949,9 +21948,15 @@ function boot() {
     sync(api);
   }
 
+  /** A karyakarta login starts with their own name in the karyakarta drop-down of the bhakt finder. */
+  function ownKaryakartaId() {
+    const A = SabhaConnect.Access;
+    return A && A.level() === 'karyakarta' ? A.myKaryakartaId() : '';
+  }
+
   /** Add availability: find the bhakt in the existing database first; the form then asks only for seva details. */
   function addAvailability() {
-    SabhaConnect.BhaktPicker.pick({ onPick: (row) => openAvailability(null, row.record) });
+    SabhaConnect.BhaktPicker.pick({ karyakartaFilter: true, karyakartaId: ownKaryakartaId(), onPick: (row) => openAvailability(null, row.record) });
   }
 
   KINDS.mithai = {
@@ -22073,6 +22078,7 @@ function boot() {
 
   function addParticipant(kind, parent) {
     SabhaConnect.BhaktPicker.pick({
+      karyakartaFilter: true, karyakartaId: ownKaryakartaId(),
       exclude: (pickKind, id) => (pickKind === 'bhakt' ? alreadyMessage(kind, parent, id) : ''),
       onPick: (row) => openEntry(kind, parent, row.record, null),
     });
@@ -24396,7 +24402,7 @@ function boot() {
         else if (statusTo === 'ready') { category = 'mithai-ready'; key = 'nt.t.mithai-ready'; }
         else if (statusTo === 'cancelled') { category = 'mithai-update'; key = 'nt.t.mithai-cancelled'; }
         else { category = 'mithai-update'; key = 'nt.t.mithai-update'; }
-      } else if (e.action === 'create') { category = 'seva-bhakt'; key = 'nt.t.seva-bhakt'; route = e.collection === 'sevaAvailability' ? 'seva-availability' : 'seva-other'; } else return;
+      } else if (e.action === 'create') { category = 'seva-bhakt'; key = 'nt.t.seva-bhakt'; route = 'seva-availability'; } else return;
       out.push({ kind: `act:${e.id}`, category, type: category === 'mithai-ready' ? 'success' : 'info', route, at: e.at, title: titleFor(key, { who, name }) });
     });
   }
@@ -30583,7 +30589,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.52.1';
+  const APP_VERSION = '0.53.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
