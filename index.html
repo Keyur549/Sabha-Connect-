@@ -5986,7 +5986,6 @@ function boot() {
     { id: 'followups',     group: 'community',     icon: 'phone-call' },
     { id: 'events',        group: 'community',     icon: 'calendar-days' },
     { id: 'seva-availability', group: 'seva',      icon: 'hand-heart' },
-    { id: 'seva-mithai',  group: 'seva',          icon: 'cookie' },
     { id: 'seva-report',  group: 'seva',          icon: 'clipboard-list' },
     { id: 'mithai-orders', group: 'mithai',       icon: 'cookie' },
     { id: 'mithai-items',  group: 'mithai',       icon: 'list-checks' },
@@ -21310,7 +21309,9 @@ function boot() {
   const { Utils, I18n, DataService } = SabhaConnect;
 
   /** Seva types for availability (the order of the dropdown). */
-  const SEVA_TYPES = Object.freeze(['bus', 'car', 'pirasvani', 'preparation', 'seva-registration', 'cleaning', 'parking', 'welcome', 'registration', 'decoration', 'management', 'other']);
+  // Bus service and Car (Self) are no longer offered; older entries keep their type and still show.
+  const SEVA_TYPES_ALL = Object.freeze(['bus', 'car', 'pirasvani', 'preparation', 'seva-registration', 'cleaning', 'parking', 'welcome', 'registration', 'decoration', 'management', 'other']);
+  const SEVA_TYPES = Object.freeze(['pirasvani', 'preparation', 'seva-registration', 'cleaning', 'parking', 'welcome', 'registration', 'decoration', 'management', 'other']);
   const AVAILABILITY = Object.freeze(['available', 'not-available', 'maybe']);
   const MITHAI_STATUS = Object.freeze(['planned', 'ordered', 'delivered', 'cancelled']);
   const UNITS = Object.freeze(['kg', 'box', 'piece', 'plate']);
@@ -21325,6 +21326,7 @@ function boot() {
       'sva.stat.entries': 'Entries', 'sva.stat.available': 'Available', 'sva.stat.maybe': 'Maybe', 'sva.stat.no': 'Not available', 'sva.stat.qty': 'Bhaktas available',
       'sva.col.person': 'Bhakt', 'sva.col.mobile': 'Mobile', 'sva.col.karyakarta': 'Karyakarta', 'sva.col.type': 'Seva', 'sva.col.qty': 'Quantity', 'sva.col.availability': 'Status',
       'sva.col.time': 'Time', 'sva.col.details': 'Details', 'sva.col.remarks': 'Remarks', 'sva.col.actions': 'Actions',
+      'sva.col.lead': 'Lead karyakarta', 'sva.f.lead': 'Lead karyakarta (dedicated for this seva)', 'sva.lead.none': '— Not decided —', 'sva.f.otherName': 'Name of the seva', 'sva.err.otherName': 'Write the name of the seva.',
       'sva.f.type': 'Seva type', 'sva.f.qty': 'Number of bhaktas / quantity', 'sva.f.qtyBus': 'Number of bhaktas travelling by bus', 'sva.f.qtyCar': 'Number of bhaktas travelling by own car',
       'sva.f.availability': 'Availability status', 'sva.f.from': 'Available from (time)', 'sva.f.to': 'Available until (time)', 'sva.f.pickup': 'Pickup location', 'sva.f.cars': 'Number of cars',
       'sva.f.seats': 'Available seats (optional)', 'sva.f.remarks': 'Remarks', 'sva.add': 'Add availability', 'sva.byType': 'Available by seva (bhaktas)',
@@ -21383,6 +21385,7 @@ function boot() {
       'sva.stat.entries': 'નોંધ', 'sva.stat.available': 'ઉપલબ્ધ', 'sva.stat.maybe': 'કદાચ', 'sva.stat.no': 'ઉપલબ્ધ નથી', 'sva.stat.qty': 'ઉપલબ્ધ ભક્તો',
       'sva.col.person': 'ભક્ત', 'sva.col.mobile': 'મોબાઇલ', 'sva.col.karyakarta': 'કાર્યકર્તા', 'sva.col.type': 'સેવા', 'sva.col.qty': 'જથ્થો', 'sva.col.availability': 'સ્થિતિ',
       'sva.col.time': 'સમય', 'sva.col.details': 'વિગત', 'sva.col.remarks': 'નોંધ', 'sva.col.actions': 'ક્રિયા',
+      'sva.col.lead': 'લીડ કાર્યકર્તા', 'sva.f.lead': 'લીડ કાર્યકર્તા (આ સેવા માટે સમર્પિત)', 'sva.lead.none': '— નક્કી નથી —', 'sva.f.otherName': 'સેવાનું નામ', 'sva.err.otherName': 'સેવાનું નામ લખો.',
       'sva.f.type': 'સેવાનો પ્રકાર', 'sva.f.qty': 'ભક્તોની સંખ્યા / જથ્થો', 'sva.f.qtyBus': 'બસમાં આવનાર ભક્તોની સંખ્યા', 'sva.f.qtyCar': 'પોતાની કારમાં આવનાર ભક્તોની સંખ્યા',
       'sva.f.availability': 'ઉપલબ્ધતાની સ્થિતિ', 'sva.f.from': 'ક્યારથી ઉપલબ્ધ (સમય)', 'sva.f.to': 'ક્યાં સુધી ઉપલબ્ધ (સમય)', 'sva.f.pickup': 'પિકઅપ સ્થળ', 'sva.f.cars': 'કારની સંખ્યા',
       'sva.f.seats': 'ખાલી બેઠકો (વૈકલ્પિક)', 'sva.f.remarks': 'નોંધ', 'sva.add': 'ઉપલબ્ધતા ઉમેરો', 'sva.byType': 'સેવા મુજબ ઉપલબ્ધ (ભક્તો)',
@@ -21550,7 +21553,7 @@ function boot() {
   }
 
   SabhaConnect.Seva = {
-    SEVA_TYPES, AVAILABILITY, MITHAI_STATUS, UNITS,
+    SEVA_TYPES, SEVA_TYPES_ALL, AVAILABILITY, MITHAI_STATUS, UNITS,
     events, eventName, bhaktOf, karyakartaName, personOf, typeOf, typeLabel, sevaTypeOf, parentOf, participantsOf, jobNameOf, existingEntry,
     taken, claimKey, reconcileClaims, mithaiAmount, paymentState, eventSummary, historyOf, eventState, num,
   };
@@ -21849,18 +21852,23 @@ function boot() {
 
   const KINDS = {};
 
+  /** Name of the seva of an entry: "Other Seva" shows the typed name; the lead karyakarta is the one dedicated to it. */
+  const sevaText = (r) => (Seva.typeOf(r) === 'other' && r.otherName ? r.otherName : Seva.typeLabel(Seva.typeOf(r)));
+  const leadName = (r) => (r.leadId ? Seva.karyakartaName({ karyakartaId: r.leadId }) : '');
+
   KINDS.availability = {
     collection: 'sevaAvailability', route: 'seva-availability', prefix: 'sva', addKey: 'sva.add', exportName: 'seva-availability',
     statuses: Seva.AVAILABILITY, statusLabel: (s) => t(`sv.av.${s}`), statusOf: (r) => r.availability,
-    search: (r) => { const p = Seva.personOf(r); return [p.name, p.mobile, p.karyakarta, Seva.typeLabel(Seva.typeOf(r)), r.remarks, r.pickupLocation]; },
-    columns: ['person', 'mobile', 'karyakarta', 'type', 'qty', 'availability', 'time', 'details', 'remarks'],
+    search: (r) => { const p = Seva.personOf(r); return [p.name, p.mobile, p.karyakarta, sevaText(r), leadName(r), r.remarks, r.pickupLocation]; },
+    columns: ['person', 'mobile', 'karyakarta', 'type', 'lead', 'qty', 'availability', 'time', 'details', 'remarks'],
     cell(col, r) {
       const p = Seva.personOf(r);
       switch (col) {
         case 'person': return [el('strong', { text: p.name })];
         case 'mobile': return dash(p.mobile);
         case 'karyakarta': return dash(p.karyakarta);
-        case 'type': return Seva.typeLabel(Seva.typeOf(r));
+        case 'type': return sevaText(r);
+        case 'lead': return dash(leadName(r));
         case 'qty': return r.availability === 'not-available' ? '—' : fmt(r.quantity || 0);
         case 'availability': return badge(t(`sv.av.${r.availability}`), tone[r.availability] || 'neutral');
         case 'time': return r.timeFrom || r.timeTo ? `${r.timeFrom || '…'} – ${r.timeTo || '…'}` : '—';
@@ -21875,20 +21883,20 @@ function boot() {
         default: return '';
       }
     },
-    filters: () => [{ key: 'type', label: t('sva.f.type'), options: Seva.SEVA_TYPES.map((x) => ({ value: x, label: t(`sv.type.${x}`) })), match: (r, v) => Seva.typeOf(r) === v }],
+    filters: () => [{ key: 'type', label: t('sva.f.type'), options: Seva.SEVA_TYPES_ALL.map((x) => ({ value: x, label: t(`sv.type.${x}`) })), match: (r, v) => Seva.typeOf(r) === v }],
     stats(rows) {
       const count = (s) => rows.filter((r) => r.availability === s).length;
       return [['entries', rows.length, 'sva.stat.entries'], ['available', count('available'), 'sva.stat.available'], ['maybe', count('maybe'), 'sva.stat.maybe'],
         ['no', count('not-available'), 'sva.stat.no'], ['qty', rows.filter((r) => r.availability === 'available').reduce((n, r) => n + Seva.num(r.quantity), 0), 'sva.stat.qty']];
     },
     extra(rows) {
-      const items = Seva.SEVA_TYPES.map((x) => [x, rows.filter((r) => r.availability === 'available' && Seva.typeOf(r) === x).reduce((n, r) => n + Seva.num(r.quantity), 0)]).filter(([, n]) => n);
+      const items = Seva.SEVA_TYPES_ALL.map((x) => [x, rows.filter((r) => r.availability === 'available' && Seva.typeOf(r) === x).reduce((n, r) => n + Seva.num(r.quantity), 0)]).filter(([, n]) => n);
       if (!items.length) return null;
       return el('section', { class: 'card sv-chips', dataset: { view: 'by-type' } }, [el('strong', { text: t('sva.byType') }),
         el('div', { class: 'sv-chip-row' }, items.map(([x, n]) => el('span', { class: 'badge badge--gold', text: `${t(`sv.type.${x}`)}: ${fmt(n)}` })))]);
     },
-    exportRows: (rows) => [[t('sva.col.person'), t('sva.col.mobile'), t('sva.col.karyakarta'), t('sv.event'), t('sva.col.type'), t('sva.col.qty'), t('sva.col.availability'), t('sva.f.from'), t('sva.f.to'), t('sva.f.pickup'), t('sva.f.cars'), t('sva.f.seats'), t('sva.col.remarks')]]
-      .concat(rows.map((r) => { const p = Seva.personOf(r); return [p.name, p.mobile, p.karyakarta, Seva.eventName(r.eventId), Seva.typeLabel(Seva.typeOf(r)), r.quantity || 0, t(`sv.av.${r.availability}`), r.timeFrom || '', r.timeTo || '', r.pickupLocation || '', r.carCount || '', r.seats || '', r.remarks || '']; })),
+    exportRows: (rows) => [[t('sva.col.person'), t('sva.col.mobile'), t('sva.col.karyakarta'), t('sv.event'), t('sva.col.type'), t('sva.col.lead'), t('sva.col.qty'), t('sva.col.availability'), t('sva.f.from'), t('sva.f.to'), t('sva.f.pickup'), t('sva.f.cars'), t('sva.f.seats'), t('sva.col.remarks')]]
+      .concat(rows.map((r) => { const p = Seva.personOf(r); return [p.name, p.mobile, p.karyakarta, Seva.eventName(r.eventId), sevaText(r), leadName(r), r.quantity || 0, t(`sv.av.${r.availability}`), r.timeFrom || '', r.timeTo || '', r.pickupLocation || '', r.carCount || '', r.seats || '', r.remarks || '']; })),
   };
 
   /** Form for one availability entry. `bhakt` was chosen with the bhakt search (or is the entry's bhakt when editing). */
@@ -21896,7 +21904,9 @@ function boot() {
     const initial = existing || {};
     const fields = [
       { name: 'eventId', type: 'select', label: t('sv.event'), required: true, value: initial.eventId || ui.availability.event || '', options: eventOptions() },
-      { name: 'sevaType', type: 'select', label: t('sva.f.type'), required: true, value: Seva.typeOf(initial) === 'other' && !initial.sevaType ? '' : Seva.typeOf(initial), options: Seva.SEVA_TYPES.map((x) => ({ value: x, label: t(`sv.type.${x}`) })), onChange: (v, api) => sync(api) },
+      { name: 'sevaType', type: 'select', label: t('sva.f.type'), required: true, value: Seva.typeOf(initial) === 'other' && !initial.sevaType ? '' : Seva.typeOf(initial), options: (['bus', 'car'].includes(Seva.typeOf(initial)) ? [Seva.typeOf(initial)] : []).concat(Seva.SEVA_TYPES).map((x) => ({ value: x, label: t(`sv.type.${x}`) })), onChange: (v, api) => sync(api) },
+      { name: 'otherName', label: t('sva.f.otherName'), value: initial.otherName || '' },
+      { name: 'leadId', type: 'select', label: t('sva.f.lead'), value: initial.leadId || bhakt.karyakartaId || '', options: [{ value: '', label: t('sva.lead.none') }].concat(DataService.list('karyakartas').filter((k) => k.status !== 'inactive').sort((a, b) => String(a.name).localeCompare(String(b.name))).map((k) => ({ value: k.id, label: k.name }))) },
       { name: 'availability', type: 'select', label: t('sva.f.availability'), value: initial.availability || 'available', options: Seva.AVAILABILITY.map((s) => ({ value: s, label: t(`sv.av.${s}`) })), onChange: (v, api) => sync(api) },
       { name: 'quantity', type: 'number', label: t('sva.f.qty'), value: initial.quantity === undefined ? '1' : String(initial.quantity), attrs: { min: '0', max: '500' } },
       ...timeFields(initial),
@@ -21908,6 +21918,7 @@ function boot() {
     function sync(api) {
       const type = api.get('sevaType');
       const status = api.get('availability');
+      api.fields.otherName.el.hidden = type !== 'other';
       api.fields.pickupLocation.el.hidden = type !== 'bus' || status === 'not-available';
       api.fields.carCount.el.hidden = type !== 'car' || status === 'not-available';
       api.fields.seats.el.hidden = type !== 'car' || status === 'not-available';
@@ -21922,6 +21933,7 @@ function boot() {
         const fail = (key, vars) => { form.showError(t(key, vars)); return false; };
         if (!values.eventId) return fail('sv.err.event');
         if (!values.sevaType) return fail('sva.err.type');
+        if (values.sevaType === 'other' && !String(values.otherName || '').trim()) return fail('sva.err.otherName');
         const available = values.availability === 'available';
         const live = values.availability !== 'not-available';
         const qty = Math.max(0, Math.floor(Seva.num(values.quantity)));
@@ -21929,10 +21941,10 @@ function boot() {
         const timeError = checkTimes(values, !['bus', 'car'].includes(values.sevaType));
         if (timeError) return fail(timeError);
         if (available && values.sevaType === 'bus' && !String(values.pickupLocation || '').trim()) return fail('sva.err.pickup');
-        const dupe = Seva.taken(values.eventId, values.sevaType, bhakt.id, existing && existing.id);
+        const dupe = values.sevaType === 'other' ? false : Seva.taken(values.eventId, values.sevaType, bhakt.id, existing && existing.id);
         if (dupe) return fail('sva.err.dupe', { name: bhakt.name, seva: t(`sv.type.${values.sevaType}`), event: Seva.eventName(values.eventId) });
         const record = {
-          eventId: values.eventId, bhaktId: bhakt.id, sevaType: values.sevaType, quantity: live ? qty : 0, availability: values.availability, ...cleanTimes(values),
+          eventId: values.eventId, bhaktId: bhakt.id, sevaType: values.sevaType, otherName: values.sevaType === 'other' ? String(values.otherName || '').trim() : '', leadId: values.leadId || '', quantity: live ? qty : 0, availability: values.availability, ...cleanTimes(values),
           pickupLocation: live && values.sevaType === 'bus' ? String(values.pickupLocation || '').trim() : '',
           carCount: live && values.sevaType === 'car' ? Math.max(0, Math.floor(Seva.num(values.carCount))) : 0,
           seats: live && values.sevaType === 'car' ? Math.max(0, Math.floor(Seva.num(values.seats))) : 0,
@@ -22487,7 +22499,7 @@ function boot() {
     const servingCount = sum(serving, q);
 
     const rows = [];
-    Seva.SEVA_TYPES.forEach((type) => {
+    Seva.SEVA_TYPES_ALL.forEach((type) => {
       const list = of(type);
       if (!list.length) return;
       const kks = Array.from(new Set(list.map((r) => Seva.karyakartaName(Seva.bhaktOf(r.bhaktId))).filter(Boolean)));
@@ -30589,7 +30601,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.53.0';
+  const APP_VERSION = '0.53.1';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
