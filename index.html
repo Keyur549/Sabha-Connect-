@@ -9988,6 +9988,8 @@ function boot() {
       'km.noMatch.text': 'Try a different search or clear the filters.',
 
       'km.org.title': 'All karyakartas',
+      'km.stat.kkTotal': 'Total Karyakartas',
+      'km.stat.kkNote': '{active} active',
       'km.stat.assigned': 'Total Assigned Bhakts',
       'km.stat.completed': 'Attendance Completed',
       'km.stat.pending': 'Attendance Pending',
@@ -10172,6 +10174,8 @@ function boot() {
       'km.noMatch.text': 'બીજો શબ્દ શોધો અથવા ફિલ્ટર સાફ કરો.',
 
       'km.org.title': 'બધા કાર્યકર્તા',
+      'km.stat.kkTotal': 'કુલ કાર્યકર્તા',
+      'km.stat.kkNote': '{active} સક્રિય',
       'km.stat.assigned': 'કુલ સોંપેલ ભક્તો',
       'km.stat.completed': 'હાજરી નોંધાઈ',
       'km.stat.pending': 'હાજરી બાકી',
@@ -10844,6 +10848,20 @@ function boot() {
     ]);
   }
 
+  /** Count cards: all karyakartas and one card per designation. */
+  function countCards(karyakartas) {
+    const active = (list) => list.filter((x) => x.status !== 'inactive').length;
+    const by = (role) => karyakartas.filter((x) => x.role === role);
+    const card = (key, list, label) => statCard(key, fmtNumber(list.length), label, t('km.stat.kkNote', { active: fmtNumber(active(list)) }));
+    return el('div', { class: 'grid km-stats', dataset: { view: 'kk-counts' } }, [
+      card('kk-total', karyakartas, t('km.stat.kkTotal')),
+      card('kk-admin', by('admin'), roleLabel('admin')),
+      card('kk-coordinator', by('coordinator'), roleLabel('coordinator')),
+      card('kk-area', by('area'), roleLabel('area')),
+      card('kk-group', by('group'), roleLabel('group')),
+    ]);
+  }
+
   /** The five dashboard cards for a set of karyakartas. */
   function dashboardCards(m) {
     const dateText = m.latest ? fmtDate(m.latest.date) : '';
@@ -11069,6 +11087,7 @@ function boot() {
       drawFilters();
       statsHost.replaceChildren(
         el('h3', { class: 'km-org__title', text: t('km.org.title') }),
+        countCards(data.karyakartas),
         dashboardCards(buildMetrics(data, data.karyakartas.map((k) => k.id), today))
       );
 
@@ -30343,7 +30362,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.51.0';
+  const APP_VERSION = '0.51.1';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 

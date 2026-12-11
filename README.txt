@@ -1,4 +1,4 @@
-SABHA CONNECT v0.51.0 (PWA)
+SABHA CONNECT v0.51.1 (PWA)
 Aa folder ni 7 file GitHub repository ni ROOT ma upload karo (folder banavva nahi):
   index.html, sw.js, manifest.webmanifest, icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
 GitHub Pages: Settings > Pages > Deploy from a branch > main / (root).
