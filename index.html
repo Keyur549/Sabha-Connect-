@@ -18240,7 +18240,7 @@ function boot() {
       'ev.f.targetHint': 'Shown on the event. Leave empty to use the recipient summary.',
       'ev.f.deadline': 'Registration Deadline',
       'ev.f.expected': 'Expected Attendance',
-      'ev.f.bf.acSleeper': 'AC Sleeper bus fare per person (₹)', 'ev.f.bf.acSitting': 'AC Sitting bus fare per person (₹)', 'ev.f.bf.nonAcSleeper': 'Non-AC Sleeper bus fare per person (₹)', 'ev.f.bf.nonAcSitting': 'Non-AC Sitting bus fare per person (₹)', 'ev.f.busFare': 'Common bus fare per person (₹) — only if one kind of bus', 'ev.f.busFareHint': 'Leave empty if the event is in the city and no bus is needed.', 'ev.f.busDetails': 'Bus details (time, pickup point)',
+      'ev.f.bf.acSleeper': 'AC Sleeper bus fare per person (₹)', 'ev.f.bf.acSitting': 'AC Sitting bus fare per person (₹)', 'ev.f.bf.nonAcSleeper': 'Non-AC Sleeper bus fare per person (₹)', 'ev.f.bf.nonAcSitting': 'Non-AC Sitting bus fare per person (₹)', 'ev.f.outCity': 'Is this event out of city?', 'ev.f.outCityNo': 'No — in the city (no bus)', 'ev.f.outCityYes': 'Yes — out of city (bus fare needed)', 'ev.f.busFare': 'Common bus fare per person (₹) — only if one kind of bus', 'ev.f.busFareHint': 'Leave empty if the event is in the city and no bus is needed.', 'ev.f.busDetails': 'Bus details (time, pickup point)',
       'ev.f.none': '— None —',
       'ev.f.all': 'All Bhakts (every active bhakt)',
       'ev.f.cities': 'City',
@@ -18328,7 +18328,7 @@ function boot() {
       'ev.f.targetHint': 'કાર્યક્રમ પર બતાવાય છે. ખાલી રાખો તો પ્રાપ્તકર્તાનો સારાંશ વપરાશે.',
       'ev.f.deadline': 'નોંધણીની છેલ્લી તારીખ',
       'ev.f.expected': 'અપેક્ષિત હાજરી',
-      'ev.f.bf.acSleeper': 'AC સ્લીપર બસ ભાડું પ્રતિ વ્યક્તિ (₹)', 'ev.f.bf.acSitting': 'AC સીટિંગ બસ ભાડું પ્રતિ વ્યક્તિ (₹)', 'ev.f.bf.nonAcSleeper': 'નોન-AC સ્લીપર બસ ભાડું પ્રતિ વ્યક્તિ (₹)', 'ev.f.bf.nonAcSitting': 'નોન-AC સીટિંગ બસ ભાડું પ્રતિ વ્યક્તિ (₹)', 'ev.f.busFare': 'સામાન્ય બસ ભાડું પ્રતિ વ્યક્તિ (₹) — ફક્ત એક જ પ્રકારની બસ હોય તો', 'ev.f.busFareHint': 'શહેરમાં જ કાર્યક્રમ હોય અને બસ ન હોય તો ખાલી રાખો.', 'ev.f.busDetails': 'બસ વિગત (સમય, બેસવાની જગ્યા)',
+      'ev.f.bf.acSleeper': 'AC સ્લીપર બસ ભાડું પ્રતિ વ્યક્તિ (₹)', 'ev.f.bf.acSitting': 'AC સીટિંગ બસ ભાડું પ્રતિ વ્યક્તિ (₹)', 'ev.f.bf.nonAcSleeper': 'નોન-AC સ્લીપર બસ ભાડું પ્રતિ વ્યક્તિ (₹)', 'ev.f.bf.nonAcSitting': 'નોન-AC સીટિંગ બસ ભાડું પ્રતિ વ્યક્તિ (₹)', 'ev.f.outCity': 'શું કાર્યક્રમ શહેરની બહાર છે?', 'ev.f.outCityNo': 'ના — શહેરમાં (બસ નહીં)', 'ev.f.outCityYes': 'હા — શહેરની બહાર (બસ ભાડું જોઈએ)', 'ev.f.busFare': 'સામાન્ય બસ ભાડું પ્રતિ વ્યક્તિ (₹) — ફક્ત એક જ પ્રકારની બસ હોય તો', 'ev.f.busFareHint': 'શહેરમાં જ કાર્યક્રમ હોય અને બસ ન હોય તો ખાલી રાખો.', 'ev.f.busDetails': 'બસ વિગત (સમય, બેસવાની જગ્યા)',
       'ev.f.none': '— કોઈ નહીં —',
       'ev.f.all': 'બધા ભક્તો (દરેક સક્રિય ભક્ત)',
       'ev.f.cities': 'શહેર',
@@ -18601,10 +18601,19 @@ function boot() {
 
   const logActivity = (type, subject) => DataService.create('activities', { type, subject: subject || '', at: Utils.nowISO() });
   const busFareOf = (value) => (value === '' || value === null || value === undefined ? '' : Math.max(0, Number(value) || 0));
+  const hasBusData = (e) => !!e && ((e.busFare !== '' && e.busFare !== undefined && e.busFare !== null) || Object.values(e.busFares || {}).some((x) => x !== '' && x !== undefined && x !== null));
   const toInt = (value) => (value === '' || value === null || value === undefined ? '' : Math.max(0, Math.floor(Number(value))));
 
   function fromValues(values) {
+    const out = fromValuesRaw(values);
+    if (values.outOfCity === undefined) out.outOfCity = hasBusData(out); // created without the question (older data, imports): out of city only when a fare is set
+    if (!out.outOfCity) { out.busFare = ''; out.busFares = { acSleeper: '', acSitting: '', nonAcSleeper: '', nonAcSitting: '' }; out.busDetails = ''; }
+    return out;
+  }
+
+  function fromValuesRaw(values) {
     const audience = normalizeAudience(values.audience);
+    const pick = (field, key) => (values[field] !== undefined ? values[field] : values.busFares && typeof values.busFares === 'object' ? values.busFares[key] : '');
     return {
       name: String(values.name || '').trim(),
       date: values.date || '',
@@ -18617,8 +18626,9 @@ function boot() {
       audience,
       registrationDeadline: values.registrationDeadline || '',
       expectedAttendance: toInt(values.expectedAttendance),
+      outOfCity: values.outOfCity === true || values.outOfCity === 'yes',
       busFare: values.busFare === undefined || values.busFare === '' ? '' : Math.max(0, Number(values.busFare) || 0),
-      busFares: { acSleeper: busFareOf(values.busFareAcSleeper), acSitting: busFareOf(values.busFareAcSitting), nonAcSleeper: busFareOf(values.busFareNonAcSleeper), nonAcSitting: busFareOf(values.busFareNonAcSitting) },
+      busFares: { acSleeper: busFareOf(pick('busFareAcSleeper', 'acSleeper')), acSitting: busFareOf(pick('busFareAcSitting', 'acSitting')), nonAcSleeper: busFareOf(pick('busFareNonAcSleeper', 'nonAcSleeper')), nonAcSitting: busFareOf(pick('busFareNonAcSitting', 'nonAcSitting')) },
       busDetails: String(values.busDetails || '').trim(),
     };
   }
@@ -18733,6 +18743,7 @@ function boot() {
       { name: 'coordinatorId', type: 'select', label: t('ev.f.coordinator'), options: [{ value: '', label: t('ev.f.none') }].concat(karyakartas.map((k) => ({ value: k.id, label: k.name }))), value: initial.coordinatorId || '' },
       { name: 'registrationDeadline', type: 'date', label: t('ev.f.deadline'), value: initial.registrationDeadline || '' },
       { name: 'expectedAttendance', type: 'number', label: t('ev.f.expected'), value: initial.expectedAttendance === undefined ? '' : String(initial.expectedAttendance), attrs: { min: '0', step: '1', inputmode: 'numeric' }, validate: (v) => (v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0) ? '' : t('ev.err.expected')) },
+      { name: 'outOfCity', type: 'select', label: t('ev.f.outCity'), value: initial.outOfCity === true || (initial.outOfCity === undefined && hasBusData(initial)) ? 'yes' : 'no', options: [{ value: 'no', label: t('ev.f.outCityNo') }, { value: 'yes', label: t('ev.f.outCityYes') }] },
       { name: 'busFare', type: 'number', label: t('ev.f.busFare'), value: initial.busFare === undefined || initial.busFare === '' ? '' : String(initial.busFare), attrs: { min: '0', step: '1', inputmode: 'numeric' }, hint: t('ev.f.busFareHint') },
       ...[['busFareAcSleeper', 'acSleeper', 'ev.f.bf.acSleeper'], ['busFareAcSitting', 'acSitting', 'ev.f.bf.acSitting'], ['busFareNonAcSleeper', 'nonAcSleeper', 'ev.f.bf.nonAcSleeper'], ['busFareNonAcSitting', 'nonAcSitting', 'ev.f.bf.nonAcSitting']].map(([name, key, label]) => ({
         name, type: 'number', label: t(label), value: initial.busFares && initial.busFares[key] !== undefined && initial.busFares[key] !== '' ? String(initial.busFares[key]) : '', attrs: { min: '0', step: '1', inputmode: 'numeric' },
@@ -18759,7 +18770,7 @@ function boot() {
     ];
     // Simple form: name, date, start / end time, place, description, registration deadline (+ bus fare when the event is out of city).
     // Who is invited is not asked: every karyakarta sees the event and registers their own bhakts.
-    const SIMPLE = ['name', 'date', 'time', 'endTime', 'location', 'description', 'registrationDeadline', 'busFareAcSleeper', 'busFareAcSitting', 'busFareNonAcSleeper', 'busFareNonAcSitting', 'busFare', 'busDetails'];
+    const SIMPLE = ['name', 'date', 'time', 'endTime', 'location', 'description', 'registrationDeadline', 'outOfCity', 'busFareAcSleeper', 'busFareAcSitting', 'busFareNonAcSleeper', 'busFareNonAcSitting', 'busFare', 'busDetails'];
     const shown = fields.filter((fd) => SIMPLE.includes(fd.name));
     form = Modal.form({
       title: existing ? t('ev.edit') : t('ev.create'),
@@ -18776,6 +18787,15 @@ function boot() {
         return true;
       },
     });
+    // bus fields are shown only when the event is out of city
+    const BUS_FIELDS = ['busFareAcSleeper', 'busFareAcSitting', 'busFareNonAcSleeper', 'busFareNonAcSitting', 'busFare', 'busDetails'];
+    const wrapOf = (node) => (node && (node.closest('[class*="field"]') || node.parentElement)) || null;
+    const toggleBus = () => {
+      const on = form.fields.outOfCity.get() === 'yes';
+      BUS_FIELDS.forEach((n) => { const w = wrapOf(form.fields[n] && form.fields[n].el); if (w) w.hidden = !on; });
+    };
+    if (form.fields.outOfCity.el) form.fields.outOfCity.el.addEventListener('change', toggleBus);
+    toggleBus();
     return form;
   }
 
@@ -20115,7 +20135,7 @@ function boot() {
       'et.empty': 'No one added yet. Add the bhakts who will come.', 'et.mine': 'Showing only the bhakts you added.',
       'et.err.own': 'You can add only your own bhakts.', 'et.err.dup': 'This bhakt is already added to this event.', 'et.err.bhakt': 'Choose a bhakt.', 'et.err.num': 'Enter a valid number.', 'et.err.paid': 'Paid amount cannot be more than the fare.',
       'et.toast.added': '{name} added.', 'et.toast.saved': 'Saved.', 'et.toast.removed': 'Removed.', 'et.remove': 'Remove {name} from this event?', 'et.edit': 'Edit — {name}',
-      'et.export': 'Bus & Fare', 'et.filter.all': 'All', 'et.view': 'View only: you cannot add.', 'et.noEvents': 'No upcoming events.', 'et.notComing': 'Not coming', 'et.yes': 'Yes, fully paid', 'et.no': 'No, use the amount above', 'et.editBtn': 'Edit',
+      'et.export': 'Bus & Fare', 'et.filter.all': 'All', 'et.view': 'View only: you cannot add.', 'et.noEvents': 'No upcoming events.', 'et.notComing': 'Not coming', 'et.coming': 'Coming', 'et.cityNote': 'This event is in the city: no bus or fare. Just add who is coming.', 'et.yes': 'Yes, fully paid', 'et.no': 'No, use the amount above', 'et.editBtn': 'Edit',
     },
     gu: {
       'et.title': 'આવનાર અને બસ ભાડું', 'et.add': 'ભક્ત ઉમેરો', 'et.pickTitle': 'આ કાર્યક્રમમાં ભક્ત ઉમેરો',
@@ -20127,7 +20147,7 @@ function boot() {
       'et.empty': 'હજી કોઈ ઉમેર્યું નથી. આવનાર ભક્તો ઉમેરો.', 'et.mine': 'ફક્ત તમે ઉમેરેલા ભક્તો દેખાય છે.',
       'et.err.own': 'તમે ફક્ત તમારા ભક્તો ઉમેરી શકો.', 'et.err.dup': 'આ ભક્ત આ કાર્યક્રમમાં પહેલેથી ઉમેરાયેલ છે.', 'et.err.bhakt': 'ભક્ત પસંદ કરો.', 'et.err.num': 'સાચો આંકડો લખો.', 'et.err.paid': 'ભરેલી રકમ ભાડા કરતાં વધુ ન હોઈ શકે.',
       'et.toast.added': '{name} ઉમેર્યા.', 'et.toast.saved': 'સેવ થયું.', 'et.toast.removed': 'કાઢી નાખ્યું.', 'et.remove': '{name} ને આ કાર્યક્રમમાંથી કાઢી નાખવા?', 'et.edit': 'સુધારો — {name}',
-      'et.export': 'બસ અને ભાડું', 'et.filter.all': 'બધા', 'et.view': 'ફક્ત જોવા: ઉમેરી શકાય નહીં.', 'et.noEvents': 'આવનારો કોઈ કાર્યક્રમ નથી.', 'et.notComing': 'નહીં આવે', 'et.yes': 'હા, પૂરું ભરાયું', 'et.no': 'ના, ઉપરની રકમ રાખો', 'et.editBtn': 'સુધારો',
+      'et.export': 'બસ અને ભાડું', 'et.filter.all': 'બધા', 'et.view': 'ફક્ત જોવા: ઉમેરી શકાય નહીં.', 'et.noEvents': 'આવનારો કોઈ કાર્યક્રમ નથી.', 'et.notComing': 'નહીં આવે', 'et.coming': 'આવશે', 'et.cityNote': 'આ કાર્યક્રમ શહેરમાં છે: બસ કે ભાડું નથી. ફક્ત કોણ આવશે તે ઉમેરો.', 'et.yes': 'હા, પૂરું ભરાયું', 'et.no': 'ના, ઉપરની રકમ રાખો', 'et.editBtn': 'સુધારો',
     },
   });
 
@@ -20166,8 +20186,10 @@ function boot() {
     return s;
   }
 
-  const BUS_TYPES = ['acSleeper', 'acSitting', 'nonAcSleeper', 'nonAcSitting'];
   const hasVal = (x) => x !== '' && x !== undefined && x !== null;
+  /** Bus, fare and payment exist only for events marked out of city (older events: when a bus fare was set). */
+  const isOut = (event) => !!event && (event.outOfCity === true || (event.outOfCity === undefined && (hasVal(event.busFare) || Object.values(event.busFares || {}).some(hasVal))));
+  const BUS_TYPES = ['acSleeper', 'acSitting', 'nonAcSleeper', 'nonAcSitting'];
   const ownFare = (event, type) => (event && event.busFares && hasVal(event.busFares[type]) ? num(event.busFares[type]) : null);
   /** Fare per person for a bus type: the type's own fare, else the common bus fare of the event. */
   const fareFor = (event, type) => { const own = ownFare(event, type); if (own !== null) return own; return event && hasVal(event.busFare) ? num(event.busFare) : 0; };
@@ -20189,11 +20211,14 @@ function boot() {
     const form = Modal.form({
       title: existing ? t('et.edit', { name: bhakt.name }) : `${t('et.add')} — ${bhakt.name}`,
       submitLabel: t('ui.save'),
-      fields: [
+      fields: !isOut(event) ? [
+        { name: 'persons', type: 'number', label: t('et.f.persons'), value: String(persons0), attrs: { min: '1', step: '1', inputmode: 'numeric' } },
+        { name: 'note', label: t('et.f.note'), value: existing ? existing.note || '' : '' },
+      ] : [
         { name: 'mode', type: 'select', label: t('et.f.mode'), value: existing ? existing.mode : 'self', options: [{ value: 'self', label: t('et.mode.self') }, { value: 'bus', label: t('et.mode.bus') }] },
         { name: 'busType', type: 'select', label: t('et.f.busType'), value: (existing && existing.busType) || defaultType(event), options: typeOptions(event) },
         { name: 'persons', type: 'number', label: t('et.f.persons'), value: String(persons0), attrs: { min: '1', step: '1', inputmode: 'numeric' } },
-        { name: 'fare', type: 'number', label: t('et.f.fare'), value: String(existing ? (existing.fare || (existing.mode === 'bus' ? defaultFare(event, persons0, existing.busType) : 0)) : defaultFare(event, persons0)), attrs: { min: '0', step: '1', inputmode: 'numeric' },
+        { name: 'fare', type: 'number', label: t('et.f.fare'), value: String(existing ? (existing.mode === 'bus' && !existing.fareManual ? defaultFare(event, persons0, existing.busType) : (existing.fare || 0)) : defaultFare(event, persons0)), attrs: { min: '0', step: '1', inputmode: 'numeric' },
           hint: fareText(event) ? t('et.fares', { text: fareText(event) }) : t('et.noFare') },
         { name: 'paid', type: 'number', label: t('et.f.paid'), value: String(existing ? existing.paid || 0 : 0), attrs: { min: '0', step: '1', inputmode: 'numeric' } },
         { name: 'paidFull', type: 'select', label: t('et.f.paidFull'), value: 'no', options: [{ value: 'no', label: t('et.no') }, { value: 'yes', label: t('et.yes') }] },
@@ -20201,13 +20226,14 @@ function boot() {
       ],
       onSubmit: (v, f) => {
         const persons = Math.max(1, Math.round(Number(v.persons)) || 1);
+        if (!isOut(event)) v = { ...v, mode: 'self', busType: '', fare: 0, paid: 0, paidFull: 'no' };
         const bus = v.mode === 'bus';
         const fare = bus ? Number(v.fare === '' ? 0 : v.fare) : 0;
         let paid = bus ? Number(v.paid === '' ? 0 : v.paid) : 0;
         if (!Number.isFinite(fare) || fare < 0 || !Number.isFinite(paid) || paid < 0) { f.showError(t('et.err.num')); return false; }
         if (bus && v.paidFull === 'yes') paid = fare;
         if (paid > fare) { f.showError(t('et.err.paid')); return false; }
-        const record = { eventId: event.id, bhaktId: bhakt.id, mode: v.mode === 'bus' ? 'bus' : 'self', busType: bus ? (v.busType || defaultType(event)) : '', persons, fare, paid, note: String(v.note || '').trim() };
+        const record = { eventId: event.id, bhaktId: bhakt.id, mode: v.mode === 'bus' ? 'bus' : 'self', busType: bus ? (v.busType || defaultType(event)) : '', fareManual: bus && fare !== defaultFare(event, persons, v.busType || defaultType(event)), persons, fare, paid, note: String(v.note || '').trim() };
         try {
           if (existing) DataService.update(COL, existing.id, record); else DataService.create(COL, { ...record, addedBy: level() === 'admin' ? (bhakt.karyakartaId || '') : myId() });
         } catch (e) { f.showError(e && e.message ? t(e.message) : String(e)); return false; }
@@ -20217,17 +20243,16 @@ function boot() {
       },
     });
     // typing persons or choosing bus refreshes the default fare for a new entry
-    if (form && form.fields) {
+    if (form && form.fields && form.fields.mode) {
       const curType = () => form.get('busType') || defaultType(event);
-      let lastAuto = String(defaultFare(event, persons0, existing && existing.busType));
+      let manual = !!(existing && existing.fareManual); // the fare was typed by hand: keep it
       const refill = () => {
-        if (form.fields.mode.get() !== 'bus') return;
-        const now = String(form.get('fare') || '').trim();
-        if (now !== '' && now !== '0' && now !== lastAuto) return; // the person typed their own fare: keep it
-        lastAuto = String(defaultFare(event, Math.max(1, Math.round(Number(form.get('persons'))) || 1), curType()));
-        form.set('fare', lastAuto);
+        if (form.fields.mode.get() !== 'bus' || manual) return;
+        form.set('fare', String(defaultFare(event, Math.max(1, Math.round(Number(form.get('persons'))) || 1), curType())));
       };
-      if (existing && existing.mode === 'bus' && !num(existing.fare)) refill();
+      const fareNode = form.fields.fare.el;
+      if (fareNode) fareNode.addEventListener('input', (ev) => { if (ev.isTrusted !== false) manual = true; });
+      if (existing && existing.mode === 'bus' && !manual) refill();
       ['mode', 'persons', 'busType'].forEach((n) => { const node = form.fields[n].el; if (node) node.addEventListener('change', refill); if (node) node.addEventListener('input', refill); });
     }
     return form;
@@ -20259,8 +20284,8 @@ function boot() {
       title: t('et.famTitle'), submitLabel: t('et.add'),
       fields: [
         { name: 'family', type: 'select', label: t('et.f.family'), value: fams[0].id, options: fams.map((fm) => ({ value: fm.id, label: [fm.name, fm.village].filter(Boolean).join(' · ') })) },
-        { name: 'mode', type: 'select', label: t('et.f.mode'), value: 'self', options: [{ value: 'self', label: t('et.mode.self') }, { value: 'bus', label: t('et.mode.bus') }] },
-        { name: 'busType', type: 'select', label: t('et.f.busType'), value: defaultType(event), options: typeOptions(event) },
+        ...(!isOut(event) ? [] : [{ name: 'mode', type: 'select', label: t('et.f.mode'), value: 'self', options: [{ value: 'self', label: t('et.mode.self') }, { value: 'bus', label: t('et.mode.bus') }] },
+        { name: 'busType', type: 'select', label: t('et.f.busType'), value: defaultType(event), options: typeOptions(event) }]),
       ],
       onSubmit: (v, f) => {
         const fm = DataService.get('families', v.family);
@@ -20322,8 +20347,8 @@ function boot() {
     return events.map((e) => {
       const trip = DataService.list(COL).find((x) => x.eventId === e.id && x.bhaktId === bhakt.id) || null;
       const sel = el('select', { class: 'select', dataset: { field: 'et-mode', event: e.id }, disabled: !can || (trip && !canEditTrip(trip)) || undefined, 'aria-label': t('et.f.mode') }, [
-        el('option', { value: '', text: t('et.notComing') }), el('option', { value: 'self', text: t('et.mode.self') }), el('option', { value: 'bus', text: t('et.mode.bus') }),
-      ]);
+        el('option', { value: '', text: t('et.notComing') }), el('option', { value: 'self', text: isOut(e) ? t('et.mode.self') : t('et.coming') }), isOut(e) ? el('option', { value: 'bus', text: t('et.mode.bus') }) : null,
+      ].filter(Boolean));
       sel.value = trip ? trip.mode : '';
       sel.addEventListener('change', () => {
         try {
@@ -20370,8 +20395,10 @@ function boot() {
     const state = { filter: '', kk: '' };
     const statsHost = el('div', { class: 'grid vs-stats', dataset: { view: 'et-stats' } });
     const inKk = (r) => !state.kk || r.bhakt.karyakartaId === state.kk || (!r.bhakt.karyakartaId && r.trip.addedBy === state.kk);
+    const out = isOut(event);
     const drawStats = () => {
       const s = summary(all.filter(inKk).map((r) => r.trip));
+      if (!out) { statsHost.replaceChildren(stat('coming', fmt(s.coming), t('et.coming'))); return; }
       statsHost.replaceChildren(
         stat('coming', fmt(s.coming), t('et.stat.coming')), stat('bus', fmt(s.bus), t('et.stat.bus')), stat('self', fmt(s.self), t('et.stat.self')),
         stat('fare', money(s.fare), t('et.stat.fare')), stat('paid', money(s.paid), t('et.stat.paid')), stat('pending', money(s.pending), t('et.stat.pending')),
@@ -20383,23 +20410,23 @@ function boot() {
       const shown = all.filter(inKk).filter((r) => !state.filter || (state.filter === 'bus' ? r.trip.mode === 'bus' : state.filter === 'self' ? r.trip.mode === 'self' : r.status === state.filter));
       if (!all.length) { body.replaceChildren(el('p', { class: 'fx-empty', dataset: { empty: 'trips' }, text: t('et.empty') })); return; }
       body.replaceChildren(el('table', { class: 'dt', dataset: { view: 'trips' } }, [
-        el('thead', {}, [el('tr', {}, ['name', 'kk', 'mode', 'persons', 'fare', 'paid', 'due', 'status', ''].map((c) => el('th', { scope: 'col', text: c ? t(`et.col.${c}`) : '' })))]),
+        el('thead', {}, [el('tr', {}, (out ? ['name', 'kk', 'mode', 'persons', 'fare', 'paid', 'due', 'status', ''] : ['name', 'kk', 'persons', '']).map((c) => el('th', { scope: 'col', text: c ? t(`et.col.${c}`) : '' })))]),
         el('tbody', {}, shown.map((r) => {
           const x = r.trip; const bus = x.mode === 'bus'; const mine = canEditTrip(x);
           return el('tr', { dataset: { trip: x.id, bhakt: x.bhaktId, mode: x.mode, status: r.status } }, [
             el('td', { dataset: { label: t('et.col.name') } }, [el('strong', { text: r.name }), r.code ? el('small', { class: 'muted', text: ` ${r.code}` }) : null].filter(Boolean)),
             el('td', { dataset: { label: t('et.col.kk') }, text: r.kk }),
-            el('td', { dataset: { label: t('et.col.mode') } }, [el('span', { class: `badge ${bus ? 'badge--gold' : 'badge--neutral'}`, text: bus ? `${t('et.mode.bus')}${x.busType ? ' · ' + typeLabel(x.busType) : ''}` : t('et.mode.self') })]),
+            out && el('td', { dataset: { label: t('et.col.mode') } }, [el('span', { class: `badge ${bus ? 'badge--gold' : 'badge--neutral'}`, text: bus ? `${t('et.mode.bus')}${x.busType ? ' · ' + typeLabel(x.busType) : ''}` : t('et.mode.self') })]),
             el('td', { dataset: { label: t('et.col.persons') }, text: fmt(x.persons || 1) }),
-            el('td', { dataset: { label: t('et.col.fare') }, text: bus ? money(x.fare) : '—' }),
-            el('td', { dataset: { label: t('et.col.paid') }, text: bus ? money(x.paid) : '—' }),
-            el('td', { dataset: { label: t('et.col.due') }, text: bus ? money(due(x)) : '—' }),
-            el('td', { dataset: { label: t('et.col.status') } }, [badge(r.status)]),
+            out && el('td', { dataset: { label: t('et.col.fare') }, text: bus ? money(x.fare) : '—' }),
+            out && el('td', { dataset: { label: t('et.col.paid') }, text: bus ? money(x.paid) : '—' }),
+            out && el('td', { dataset: { label: t('et.col.due') }, text: bus ? money(due(x)) : '—' }),
+            out && el('td', { dataset: { label: t('et.col.status') } }, [badge(r.status)]),
             el('td', { class: 'dt__actions' }, mine ? [
               el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'et-edit', id: x.id }, 'aria-label': t('et.editBtn'), onclick: () => openForm({ event, trip: x, bhakt: r.bhakt, onSaved: redraw }) }, [icon('pencil')]),
               el('button', { class: 'btn btn--ghost btn--sm btn--danger-text', type: 'button', dataset: { action: 'et-remove', id: x.id }, 'aria-label': t('ui.delete'), onclick: () => Modal.confirm({ title: t('et.title'), message: t('et.remove', { name: r.name }), danger: true, confirmLabel: t('ui.delete'), onConfirm() { DataService.remove(COL, x.id); Utils.toast(t('et.toast.removed'), 'success'); redraw(); } }) }, [icon('trash-2')]),
             ] : []),
-          ]);
+          ].filter(Boolean));
         })),
       ]));
       Utils.renderIcons();
@@ -20408,7 +20435,7 @@ function boot() {
     const kkIds = Array.from(new Set(all.map((r) => r.bhakt.karyakartaId || r.trip.addedBy).filter(Boolean)));
     const kkNames = new Map(DataService.list('karyakartas').map((k) => [k.id, k.name]));
     const kkFilter = false && kkIds.length ? el('select', { class: 'select', dataset: { field: 'et-kk' }, 'aria-label': t('et.col.kk'), onchange: (ev) => { state.kk = ev.target.value; draw(); } }, [el('option', { value: '', text: t('pk.kkAll') })].concat(kkIds.map((id) => ({ id, name: kkNames.get(id) || id })).sort((a, b) => a.name.localeCompare(b.name)).map((k) => el('option', { value: k.id, text: k.name })))) : null;
-    const fareLine = fareText(event) ? t('et.fares', { text: fareText(event) }) + (event.busDetails ? ` · ${event.busDetails}` : '') : t('et.noFare');
+    const fareLine = !out ? t('et.cityNote') : fareText(event) ? t('et.fares', { text: fareText(event) }) + (event.busDetails ? ` · ${event.busDetails}` : '') : t('et.noFare');
     const typeCount = BUS_TYPES.map((k) => [k, all.filter((r) => r.trip.mode === 'bus' && r.trip.busType === k).reduce((n, r) => n + (Math.round(num(r.trip.persons)) || 1), 0)]).filter(([, n]) => n > 0);
     const typesLine = typeCount.length ? el('p', { class: 'muted', dataset: { view: 'et-types' }, text: t('et.typesLine', { text: typeCount.map(([k, n]) => `${typeLabel(k)} ${fmt(n)}`).join(' · ') }) }) : null;
     draw();
@@ -20421,10 +20448,10 @@ function boot() {
           canAdd() ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'et-add-family' }, onclick: () => addFamily(event, redraw) }, [icon('users'), t('et.addFamily')]) : null,
         ].filter(Boolean)),
         el('p', { class: 'muted', dataset: { view: 'et-fare' }, text: fareLine }),
-        typesLine,
+        out ? typesLine : null,
         level() === 'karyakarta' ? el('p', { class: 'muted', text: t('et.mine') }) : null,
         !canAdd() ? el('p', { class: 'muted', text: t('et.view') }) : null,
-        kkFilter, filters, body,
+        kkFilter, out ? filters : null, body,
       ].filter(Boolean)),
     ]);
   }
@@ -30316,7 +30343,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.50.0';
+  const APP_VERSION = '0.51.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
