@@ -2681,6 +2681,22 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 .hp-section:nth-of-type(8n+8) > summary, .st-card:nth-of-type(8n+8) > .st-card__title, .sv-block:nth-of-type(8n+8) > h3 { background: linear-gradient(135deg, #4338ca, #818cf8); }
 .hp-section > summary * { color: #fff; }
 
+/* v0.58.2 fixes: avatar + blood-group badge readable inside the coloured band, photo merges with the band */
+@media (max-width: 700px) {
+  .dt tbody tr td:is([data-col="name"],[data-col="family"],[data-col="event"],[data-col="visitor"],[data-col="person"]) .badge,
+  .us-table tbody tr td:first-child .badge, .ap-table tbody tr td:first-child .badge { background: #fff !important; color: var(--c1) !important; font-weight: 800; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .dt tbody tr td:is([data-col="name"],[data-col="family"],[data-col="event"],[data-col="visitor"],[data-col="person"]) .avatar,
+  .dt tbody tr td:is([data-col="name"],[data-col="family"],[data-col="event"],[data-col="visitor"],[data-col="person"]) .avatar *,
+  .us-table tbody tr td:first-child .avatar, .ap-table tbody tr td:first-child .avatar { background: #fff !important; color: var(--c1) !important; font-weight: 800; box-shadow: 0 0 0 2px rgba(255,255,255,.5); }
+  .dt tbody tr td[data-col="photo"] {
+    grid-column: 1 / -1; order: -3; margin: 0 calc(-1 * var(--space-4)); padding: var(--space-3) var(--space-4) 0;
+    background: linear-gradient(135deg, var(--c1), var(--c2)); display: flex; align-items: center;
+  }
+  .dt tbody tr td[data-col="photo"] .avatar { width: 4rem; height: 4rem; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  .dt tbody tr td[data-col="photo"] + td[data-col] { box-shadow: none; }
+}
+@media (max-width:700px){ .dt tbody tr td[data-col="photo"]{ margin-bottom: -10px; padding-bottom: 10px; } }
+
 </style>
   <style>
 /* ==========================================================================
@@ -31047,7 +31063,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.58.1';
+  const APP_VERSION = '0.58.2';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
