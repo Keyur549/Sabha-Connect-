@@ -2599,6 +2599,16 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 .mini-stat:nth-child(4n+2) { background: linear-gradient(135deg, #0369a1, #38bdf8); }
 .mini-stat:nth-child(4n+3) { background: linear-gradient(135deg, #15803d, #4ade80); }
 .mini-stat:nth-child(4n+4) { background: linear-gradient(135deg, #c2410c, #fb923c); }
+.sv-chips__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.sv-evchip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 14px; border-radius: 999px; color: #fff; font-weight: 700; font-size: var(--font-size-sm); background: linear-gradient(135deg, #a16207, #f5b82e 55%, #fbbf24); box-shadow: 0 4px 12px rgba(161,98,7,.35), inset 0 1px 0 rgba(255,255,255,.4); text-shadow: 0 1px 1px rgba(0,0,0,.2); }
+.sv-evchip svg { width: 1em; height: 1em; flex: none; }
+.sv-person__ev { justify-self: start; padding: 1px 10px; border-radius: 999px; font-size: var(--font-size-xs); font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--c1), var(--c2)); }
+.rp-row { cursor: pointer; }
+.rp-row:hover td { background: var(--color-primary-soft); }
+.rp-people-row td { background: color-mix(in srgb, #a855f7 8%, transparent); }
+.rp-people { display: grid; gap: var(--space-2); padding: var(--space-2) 0; }
+.evp-seva { display: grid; gap: var(--space-3); padding: var(--space-4); }
+.evp-seva h3 { margin: 0; }
 
 </style>
   <style>
@@ -4910,7 +4920,7 @@ function boot() {
       'ui.photoCamera': 'Take photo',
       'ui.photoFull': 'Storage on this device is almost full, so no more photos can be added. Export a backup and remove some photos.',
       'ui.photoRemove': 'Remove',
-      'ui.photoHint': 'JPG or PNG. The picture is made small (about 6 KB) and saved with the bhakt, so it syncs like other data.',
+      'ui.photoHint': 'JPG or PNG. The picture is made small (about 15 KB) and saved with the bhakt, so it syncs like other data.',
       'ui.photoType': 'Please choose a picture file (JPG, PNG, WebP).',
       'ui.photoSize': 'This picture is too large (maximum 8 MB).',
       'ui.photoBusy': 'The photo is still loading. Please wait a moment.',
@@ -4931,7 +4941,7 @@ function boot() {
       'ui.photoCamera': 'ફોટો પાડો',
       'ui.photoFull': 'આ ડિવાઇસની જગ્યા લગભગ ભરાઈ ગઈ છે, એટલે વધુ ફોટા ઉમેરી શકાશે નહીં. બેકઅપ લો અને થોડા ફોટા કાઢી નાખો.',
       'ui.photoRemove': 'દૂર કરો',
-      'ui.photoHint': 'JPG કે PNG. ફોટો નાનો (લગભગ 6 KB) કરીને ભક્ત સાથે સચવાય છે, એટલે બીજા ડેટાની જેમ સિંક થાય છે.',
+      'ui.photoHint': 'JPG કે PNG. ફોટો નાનો (લગભગ 15 KB) કરીને ભક્ત સાથે સચવાય છે, એટલે બીજા ડેટાની જેમ સિંક થાય છે.',
       'ui.photoType': 'કૃપા કરીને ફોટો ફાઇલ (JPG, PNG, WebP) પસંદ કરો.',
       'ui.photoSize': 'આ ફોટો ઘણો મોટો છે (વધુમાં વધુ 8 MB).',
       'ui.photoBusy': 'ફોટો હજી લોડ થાય છે. થોડી રાહ જુઓ.',
@@ -5010,7 +5020,7 @@ function boot() {
    * Photo picker with a live preview. The picture is shrunk to a small JPEG
    * (a data URL) so it is cheap to keep in LocalStorage. get() returns '' or the data URL.
    */
-  const PHOTO_MAX_SIDE = 192;
+  const PHOTO_MAX_SIDE = 320;
   const PHOTO_STORAGE_LIMIT = 4 * 1024 * 1024; // browsers keep about 5 MB per site: stop adding photos before it is full
   const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
 
@@ -5030,7 +5040,7 @@ function boot() {
           context.fillStyle = '#ffffff';
           context.fillRect(0, 0, canvas.width, canvas.height);
           context.drawImage(image, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', 0.7));
+          resolve(canvas.toDataURL('image/jpeg', 0.8));
         };
         image.src = reader.result;
       };
@@ -20765,7 +20775,7 @@ function boot() {
       'evp.tab.upcoming': 'Upcoming',
       'evp.tab.past': 'Past',
       'evp.tab.reports': 'Event Reports',
-      'evp.dtab.overview': 'Overview',
+      'evp.dtab.overview': 'Overview', 'evp.seva.title': 'Seva of this event', 'evp.seva.entries': 'Seva entries', 'evp.seva.people': 'Bhaktas available for seva', 'evp.seva.types': 'Kinds of seva',
       'evp.dtab.registration': 'Registration',
       'evp.dtab.attendance': 'Attendance',
       'evp.dtab.list': 'Bhakt List',
@@ -20843,7 +20853,7 @@ function boot() {
       'evp.tab.upcoming': 'આવનાર',
       'evp.tab.past': 'પૂર્ણ થયેલા',
       'evp.tab.reports': 'કાર્યક્રમ રિપોર્ટ',
-      'evp.dtab.overview': 'સારાંશ',
+      'evp.dtab.overview': 'સારાંશ', 'evp.seva.title': 'આ કાર્યક્રમની સેવા', 'evp.seva.entries': 'સેવા નોંધ', 'evp.seva.people': 'સેવા માટે ઉપલબ્ધ ભક્તો', 'evp.seva.types': 'સેવાના પ્રકાર',
       'evp.dtab.registration': 'નોંધણી',
       'evp.dtab.attendance': 'હાજરી',
       'evp.dtab.list': 'ભક્ત યાદી',
@@ -21168,6 +21178,22 @@ function boot() {
       return section;
     }
 
+    function sevaSection(event) {
+      const av = DataService.list('sevaAvailability').filter((r) => r.eventId === event.id);
+      const yes = av.filter((r) => (r.availability || 'available') === 'available');
+      const people = yes.reduce((n, r) => n + Math.max(0, Number(r.quantity) || 0), 0);
+      const kinds = new Set(yes.map((r) => (SabhaConnect.Seva ? SabhaConnect.Seva.typeOf(r) : r.sevaType)));
+      const card = (key, value, label) => statCard(key, fmtNumber(value), label);
+      return el('section', { class: 'card evp-seva', dataset: { view: 'event-seva' } }, [
+        el('h3', { text: t('evp.seva.title') }),
+        el('div', { class: 'grid vs-stats' }, [card('seva-entries', av.length, t('evp.seva.entries')), card('seva-people', people, t('evp.seva.people')), card('seva-types', kinds.size, t('evp.seva.types'))]),
+        el('div', { class: 'fmp-toolbar__actions' }, [
+          el('button', { class: 'btn btn--primary btn--sm', type: 'button', dataset: { action: 'seva-av' } }, [icon('hand-heart'), t('rp.goAvail')]),
+          el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'seva-report' } }, [icon('clipboard-list'), t('rp.goReport')]),
+        ]),
+      ]);
+    }
+
     function overviewTab(event, stats) {
       const reg = Events.registrationState(event, ctx.today);
       const fact = (l, v) => el('div', { class: 'vs-fact' }, [el('dt', { text: l }), el('dd', {}, [].concat(v))]);
@@ -21179,6 +21205,7 @@ function boot() {
           statCard('present', fmtNumber(stats.present), t('evp.stat.present')),
           statCard('expected', event.expectedAttendance === '' ? '—' : fmtNumber(event.expectedAttendance), t('evp.stat.expected'), stats.expectedPercent === null ? '' : pct(stats.expectedPercent)),
         ]),
+        sevaSection(event),
         el('section', { class: 'card evp-facts' }, [el('dl', { class: 'vs-facts' }, [
           fact(t('ev.f.coordinator'), dash(kkName(event.coordinatorId))),
           fact(t('ev.f.location'), dash(event.location)),
@@ -21289,6 +21316,8 @@ function boot() {
       switch (button.dataset.action) {
         case 'create': Events.openForm({ onSaved: (e) => Navigation.go('events', { id: e.id }) }); break;
         case 'view': if (id) Navigation.go('events', { id }); break;
+        case 'seva-av': if (id) { SabhaConnect.Seva.setEvent(id); Navigation.go('seva-availability', { event: id }); } break;
+        case 'seva-report': if (id) { SabhaConnect.Seva.setEvent(id); Navigation.go('seva-report', { event: id }); } break;
         case 'edit': if (id) Events.openForm({ id }); break;
         case 'cancel': if (id) Events.confirmCancel(id); break;
         case 'restore': if (id) Events.restore(id); break;
@@ -21597,7 +21626,18 @@ function boot() {
     return 'completed';
   }
 
+  /** The event chosen last on Events / Seva Availability / Seva Report: the three pages stay on the same event. */
+  let sharedEvent = '';
+  const getEvent = () => (DataService.get('events', sharedEvent) ? sharedEvent : '');
+  const setEvent = (id) => { sharedEvent = id || ''; };
+  /** Event with the most seva entries (shown first when nothing was chosen yet). */
+  const busiestEvent = () => {
+    const evs = events(); if (!evs.length) return '';
+    const n = {}; DataService.list('sevaAvailability').forEach((r) => { n[r.eventId] = (n[r.eventId] || 0) + 1; });
+    return evs.slice().sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0))[0].id;
+  };
   SabhaConnect.Seva = {
+    getEvent, setEvent, busiestEvent,
     SEVA_TYPES, SEVA_TYPES_ALL, AVAILABILITY, MITHAI_STATUS, UNITS,
     events, eventName, bhaktOf, karyakartaName, personOf, typeOf, typeLabel, sevaTypeOf, parentOf, participantsOf, jobNameOf, existingEntry,
     taken, claimKey, reconcileClaims, mithaiAmount, paymentState, eventSummary, historyOf, eventState, num,
@@ -21934,7 +21974,7 @@ function boot() {
       return [['entries', rows.length, 'sva.stat.entries'], ['available', count('available'), 'sva.stat.available'], ['maybe', count('maybe'), 'sva.stat.maybe'],
         ['no', count('not-available'), 'sva.stat.no'], ['qty', rows.filter((r) => r.availability === 'available').reduce((n, r) => n + Seva.num(r.quantity), 0), 'sva.stat.qty']];
     },
-    extra(rows) {
+    extra(rows, eventId) {
       const live = rows.filter((r) => r.availability === 'available');
       const items = Seva.SEVA_TYPES_ALL.map((x) => {
         const list = live.filter((r) => Seva.typeOf(r) === x);
@@ -21960,12 +22000,14 @@ function boot() {
           list.forEach((r) => {
             const p = Seva.personOf(r);
             const bits = [p.mobile, p.karyakarta && `${t('sva.col.karyakarta')}: ${p.karyakarta}`, leadName(r) && `${t('sva.col.lead')}: ${leadName(r)}`, r.timeFrom || r.timeTo ? `${r.timeFrom || '…'} – ${r.timeTo || '…'}` : '', `${t('sva.col.qty')}: ${fmt(r.quantity || 0)}`].filter(Boolean);
-            detail.appendChild(el('div', { class: 'sv-person' }, [el('strong', { text: x === 'other' && r.otherName ? `${p.name} (${r.otherName})` : p.name }), el('span', { class: 'muted', text: bits.join(' · ') })]));
+            detail.appendChild(el('div', { class: 'sv-person' }, [el('strong', { text: x === 'other' && r.otherName ? `${p.name} (${r.otherName})` : p.name }), el('span', { class: 'muted', text: bits.join(' · ') }), eventId ? null : el('span', { class: 'sv-person__ev', text: Seva.eventName(r.eventId) })].filter(Boolean)));
           });
         });
         return btn;
       });
-      return el('section', { class: 'card sv-chips', dataset: { view: 'by-type' } }, [el('strong', { text: t('sva.byType') }),
+      const ev = eventId ? Seva.events().find((e) => e.id === eventId) : null;
+      const evLabel = ev ? `${ev.name} · ${fmtDate(ev.date)}` : t('sv.allEvents');
+      return el('section', { class: 'card sv-chips', dataset: { view: 'by-type' } }, [el('div', { class: 'sv-chips__head' }, [el('strong', { text: t('sva.byType') }), el('span', { class: 'sv-evchip', dataset: { field: 'by-type-event' } }, [icon('calendar-days'), el('span', { text: evLabel })])]),
         el('div', { class: 'sv-tile-row' }, tiles), detail]);
     },
     exportRows: (rows) => [[t('sva.col.person'), t('sva.col.mobile'), t('sva.col.karyakarta'), t('sv.event'), t('sva.col.type'), t('sva.col.lead'), t('sva.col.qty'), t('sva.col.availability'), t('sva.f.from'), t('sva.f.to'), t('sva.f.pickup'), t('sva.f.cars'), t('sva.f.seats'), t('sva.col.remarks')]]
@@ -22263,7 +22305,7 @@ function boot() {
       const statusSelect = el('select', { class: 'input', id: 'sv-status', 'aria-label': t('sv.status') }, [el('option', { value: '', text: t('sv.all') }), ...Seva.AVAILABILITY.map((s) => el('option', { value: s, text: t(`sv.av.${s}`) }))]);
       statusSelect.value = state.status;
       const search = el('input', { class: 'input', id: 'sv-search', type: 'search', placeholder: t('sv.search'), value: state.query, 'aria-label': t('sv.search') });
-      eventSelect.addEventListener('change', () => { state.event = eventSelect.value; draw(); });
+      eventSelect.addEventListener('change', () => { state.event = eventSelect.value; if (state.event) Seva.setEvent(state.event); draw(); });
       statusSelect.addEventListener('change', () => { state.status = statusSelect.value; draw(); });
       search.addEventListener('input', Utils.debounce(() => { state.query = search.value; draw(); const again = host.querySelector('#sv-search'); if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); } }, 250));
 
@@ -22426,6 +22468,8 @@ function boot() {
       const params = Navigation.params();
       const state = ui[kind];
       if (params.event) state.event = params.event;
+      else if (kind === 'availability' && Seva.getEvent()) state.event = Seva.getEvent();
+      if (state.event) Seva.setEvent(state.event);
       const host = el('div', { class: 'sv-host', dataset: { kind } });
       container.append(host);
 
@@ -22465,6 +22509,8 @@ function boot() {
           el('div', { class: 'fmp-toolbar__actions sv-actions' }, [
             (kind === 'availability' ? rt.add : rt.admin) && eventList.length ? el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'add' }, onclick: () => (kind === 'availability' ? addAvailability() : openMithai(null)) }, [icon('plus'), t(cfg.addKey)]) : null,
             rt.history ? el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'history' }, onclick: () => SabhaConnect.BhaktPicker.pick({ title: t('sh.btn'), onPick: openHistory }) }, [icon('history'), t('sh.btn')]) : null,
+            kind === 'availability' && state.event ? el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'go-event' }, onclick: () => Navigation.go('events', { id: state.event }) }, [icon('calendar-days'), t('rp.goEvent')]) : null,
+            kind === 'availability' && state.event ? el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'go-report' }, onclick: () => Navigation.go('seva-report', { event: state.event }) }, [icon('clipboard-list'), t('rp.goReport')]) : null,
             state.event ? el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'event-report' }, onclick: () => exportEventReport(state.event) }, [icon('file-spreadsheet'), t('sr.export')]) : null,
             el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'export' }, onclick: () => ExcelIO.downloadSheets([{ name: t(`nav.${cfg.route}`).slice(0, 30), rows: cfg.exportRows(rows) }], cfg.exportName) }, [icon('download'), t('sv.export')]),
           ].filter(Boolean)),
@@ -22493,7 +22539,7 @@ function boot() {
         host.replaceChildren(
           toolbar, state.event ? reportCard(state.event) || '' : '',
           el('div', { class: 'grid vs-stats sv-stats' }, cfg.stats(byEvent).map(([key, value, label]) => statCard(key, typeof value === 'number' ? fmt(value) : value, t(label)))),
-          cfg.extra(byEvent) || '', body,
+          cfg.extra(byEvent, state.event) || '', body,
         );
         Utils.renderIcons();
       }
@@ -22524,6 +22570,7 @@ function boot() {
 
   I18n.extend({
     en: {
+      'rp.goEvent': 'Open event', 'rp.goReport': 'Event Seva Report', 'rp.goAvail': 'Seva Availability', 'rp.people': 'Bhaktas of this seva', 'rp.tapRow': 'Tap a seva to see its bhaktas.', 'rp.col.person': 'Bhakt', 'rp.noEntries': 'No bhakt added yet.',
       'nav.seva-report': 'Event Seva Report', 'desc.seva-report': 'Transport, food, other seva and availability of one event (admin).',
       'rp.event': 'Event', 'rp.none': 'Create a special sabha first', 'rp.noneText': 'The report is made per event.', 'rp.export': 'Export to Excel',
       'rp.transport': 'Transportation report', 'rp.bus': 'Bhaktas travelling by bus', 'rp.car': 'Bhaktas travelling by car', 'rp.cars': 'Total cars', 'rp.seats': 'Total available seats',
@@ -22535,6 +22582,7 @@ function boot() {
       'rp.note': 'Updates by itself whenever a karyakarta adds or changes information.',
     },
     gu: {
+      'rp.goEvent': 'કાર્યક્રમ ખોલો', 'rp.goReport': 'કાર્યક્રમ સેવા રિપોર્ટ', 'rp.goAvail': 'સેવા ઉપલબ્ધતા', 'rp.people': 'આ સેવાના ભક્તો', 'rp.tapRow': 'ભક્તો જોવા સેવા પર ક્લિક કરો.', 'rp.col.person': 'ભક્ત', 'rp.noEntries': 'હજી કોઈ ભક્ત ઉમેર્યા નથી.',
       'nav.seva-report': 'કાર્યક્રમ સેવા રિપોર્ટ', 'desc.seva-report': 'એક કાર્યક્રમની વાહન, ભોજન, અન્ય સેવા અને ઉપલબ્ધતા (એડમિન).',
       'rp.event': 'કાર્યક્રમ', 'rp.none': 'પહેલા વિશેષ સભા બનાવો', 'rp.noneText': 'રિપોર્ટ દરેક કાર્યક્રમ મુજબ બને છે.', 'rp.export': 'Excel માં ડાઉનલોડ',
       'rp.transport': 'વાહન વ્યવસ્થા રિપોર્ટ', 'rp.bus': 'બસથી આવનાર ભક્તો', 'rp.car': 'કારથી આવનાર ભક્તો', 'rp.cars': 'કુલ કાર', 'rp.seats': 'કુલ ખાલી સીટ',
@@ -22576,12 +22624,12 @@ function boot() {
       const list = of(type);
       if (!list.length) return;
       const kks = Array.from(new Set(list.map((r) => Seva.karyakartaName(Seva.bhaktOf(r.bhaktId))).filter(Boolean)));
-      rows.push({ key: type, label: Seva.typeLabel(type), kind: 'availability', count: sum(list.filter(yes), q), available: list.filter(yes).length, no: list.filter((r) => status(r) === 'not-available').length, maybe: list.filter((r) => status(r) === 'maybe').length, kks });
+      rows.push({ key: type, label: Seva.typeLabel(type), kind: 'availability', people: list.map((r) => { const b = Seva.bhaktOf(r.bhaktId) || {}; return { name: b.name || Seva.personOf(r).name, mobile: b.mobile || '', kk: Seva.karyakartaName(b), lead: r.leadId ? Seva.karyakartaName({ karyakartaId: r.leadId }) : '', qty: q(r), status: status(r), time: r.timeFrom || r.timeTo ? `${r.timeFrom || '…'} – ${r.timeTo || '…'}` : '', other: Seva.typeOf(r) === 'other' ? (r.otherName || '') : '' }; }), count: sum(list.filter(yes), q), available: list.filter(yes).length, no: list.filter((r) => status(r) === 'not-available').length, maybe: list.filter((r) => status(r) === 'maybe').length, kks });
     });
     customs.forEach((c) => {
       const list = ent.filter((p) => p.sevaId === c.id);
       const kks = Array.from(new Set(list.map((p) => Seva.karyakartaName(Seva.bhaktOf(p.bhaktId))).filter(Boolean)));
-      rows.push({ key: c.id, label: c.name, kind: 'custom', count: list.filter(yes).length, available: list.filter(yes).length, no: list.filter((p) => status(p) === 'not-available').length, maybe: list.filter((p) => status(p) === 'maybe').length, kks });
+      rows.push({ key: c.id, label: c.name, kind: 'custom', people: list.map((p) => { const b = Seva.bhaktOf(p.bhaktId) || {}; return { name: b.name || '', mobile: b.mobile || '', kk: Seva.karyakartaName(b), lead: '', qty: 1, status: status(p), time: p.timeFrom || p.timeTo ? `${p.timeFrom || '…'} – ${p.timeTo || '…'}` : '', other: '' }; }), count: list.filter(yes).length, available: list.filter(yes).length, no: list.filter((p) => status(p) === 'not-available').length, maybe: list.filter((p) => status(p) === 'maybe').length, kks });
     });
 
     // every availability / custom entry counts as one bhakt line (availability entries by their quantity when available)
@@ -22604,6 +22652,7 @@ function boot() {
   }
 
   const ui = { event: '' };
+  let openKey = '';
   const fmt = (n) => Utils.formatNumber(n, I18n.locale());
   const statCard = (key, value, label) => el('div', { class: 'card stat', dataset: { stat: key } }, [el('div', { class: 'stat__body' }, [el('span', { class: 'stat__value', text: String(value) }), el('span', { class: 'stat__label', text: label })])]);
 
@@ -22612,6 +22661,7 @@ function boot() {
     container.append(host);
     const params = Navigation.params();
     if (params.event) ui.event = params.event;
+    else if (Seva.getEvent()) ui.event = Seva.getEvent();
 
     function exportNow(r) {
       const rows = [[t('rp.event'), r.event.name], [t('rp.bus'), r.bus], [t('rp.car'), r.car], [t('rp.cars'), r.cars], [t('rp.seats'), r.seats], [t('rp.serving'), r.serving], [t('rp.preparing'), r.preparing], [t('rp.time'), r.servingTime],
@@ -22623,14 +22673,17 @@ function boot() {
       ], `seva-report-${(r.event.code || r.event.name || 'event').toString().replace(/\W+/g, '-')}`);
     }
 
+    function toggle(key) { openKey = openKey === key ? '' : key; draw(); }
+
     function draw() {
       const evs = Seva.events();
       if (!evs.length) { host.replaceChildren(el('section', { class: 'card empty-state', dataset: { empty: 'no-events' } }, [el('span', { class: 'empty-state__icon' }, [icon('calendar-days')]), el('strong', { text: t('rp.none') }), el('p', { text: t('rp.noneText') }), el('a', { class: 'btn btn--primary', href: '#/events', text: t('mt.goEvents') })])); Utils.renderIcons(); return; }
-      if (!evs.some((e) => e.id === ui.event)) ui.event = evs[0].id;
+      if (!evs.some((e) => e.id === ui.event)) ui.event = Seva.busiestEvent() || evs[0].id;
+      Seva.setEvent(ui.event);
       const r = build(ui.event);
       const sel = el('select', { class: 'input', id: 'rp-event', 'aria-label': t('rp.event') }, evs.map((e) => el('option', { value: e.id, text: `${e.name} · ${e.date}` })));
       sel.value = ui.event;
-      sel.addEventListener('change', () => { ui.event = sel.value; draw(); });
+      sel.addEventListener('change', () => { ui.event = sel.value; Seva.setEvent(ui.event); openKey = ''; draw(); });
       const targetIn = el('input', { class: 'input', id: 'rp-target', type: 'number', min: '0', max: '5000', placeholder: t('rp.targetHint'), value: r.target === null ? '' : String(r.target), 'aria-label': t('rp.target') });
       const saveTarget = () => {
         const raw = targetIn.value.trim();
@@ -22642,11 +22695,11 @@ function boot() {
       const th = (x) => el('th', { scope: 'col', text: x });
       const sevaTable = r.rows.length ? el('div', { class: 'dt-wrap' }, [el('table', { class: 'dt sv-table', dataset: { view: 'seva-wise' } }, [
         el('thead', {}, [el('tr', {}, ['rp.col.seva', 'rp.col.count', 'rp.col.kk', 'rp.col.available', 'rp.col.no', 'rp.col.maybe'].map((k) => th(t(k))))]),
-        el('tbody', {}, r.rows.map((x) => el('tr', { dataset: { seva: x.key, kind: x.kind } }, [
+        el('tbody', {}, r.rows.flatMap((x) => [el('tr', { class: 'rp-row', tabindex: '0', dataset: { seva: x.key, kind: x.kind }, onclick: () => toggle(x.key), onkeydown: (e) => { if (e.key === 'Enter') toggle(x.key); } }, [
           el('td', { dataset: { label: t('rp.col.seva') } }, [el('strong', { text: x.label }), x.kind === 'custom' ? el('small', { class: 'muted', text: ` · ${t('rp.custom')}` }) : null].filter(Boolean)),
           el('td', { dataset: { label: t('rp.col.count') }, text: fmt(x.count) }), el('td', { dataset: { label: t('rp.col.kk') }, text: x.kks.join(', ') || '—' }),
           el('td', { dataset: { label: t('rp.col.available') }, text: fmt(x.available) }), el('td', { dataset: { label: t('rp.col.no') }, text: fmt(x.no) }), el('td', { dataset: { label: t('rp.col.maybe') }, text: fmt(x.maybe) }),
-        ]))),
+        ]), openKey === x.key ? el('tr', { class: 'rp-people-row', dataset: { people: x.key } }, [el('td', { colspan: '6' }, [el('div', { class: 'rp-people' }, [el('strong', { text: `${x.label} — ${t('rp.people')}` })].concat(x.people.length ? x.people.map((pp) => el('div', { class: 'sv-person' }, [el('strong', { text: pp.other ? `${pp.name} (${pp.other})` : pp.name }), el('span', { class: 'muted', text: [pp.mobile, pp.kk && `${t('rp.col.kk')}: ${pp.kk}`, pp.lead && `${t('sva.col.lead')}: ${pp.lead}`, pp.time, `${t('rp.col.count')}: ${fmt(pp.qty)}`, t(`sv.av.${pp.status}`)].filter(Boolean).join(' · ') })])) : [el('span', { class: 'muted', text: t('rp.noEntries') })]))])]) : null].filter(Boolean))),
       ])]) : el('p', { class: 'muted', dataset: { empty: 'none' }, text: t('rp.none2') });
       const slotTable = r.slots.length ? el('div', { class: 'dt-wrap' }, [el('table', { class: 'dt sv-table', dataset: { view: 'time-wise' } }, [
         el('thead', {}, [el('tr', {}, [th(t('rp.col.slot')), th(t('rp.col.people'))])]),
@@ -22656,10 +22709,10 @@ function boot() {
       host.replaceChildren(
         el('section', { class: 'card bd-filters sv-toolbar' }, [
           el('div', { class: 'sb-filters__grid' }, [el('label', { class: 'filter-field' }, [el('span', { text: t('rp.event') }), sel])]),
-          el('div', { class: 'fmp-toolbar__actions sv-actions' }, [el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'export' }, onclick: () => exportNow(r) }, [icon('download'), t('rp.export')])]),
+          el('div', { class: 'fmp-toolbar__actions sv-actions' }, [el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'go-event' }, onclick: () => Navigation.go('events', { id: ui.event }) }, [icon('calendar-days'), t('rp.goEvent')]), el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'go-avail' }, onclick: () => Navigation.go('seva-availability', { event: ui.event }) }, [icon('hand-heart'), t('rp.goAvail')]), el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'export' }, onclick: () => exportNow(r) }, [icon('download'), t('rp.export')])]),
         ]),
-        el('p', { class: 'muted', text: t('rp.note') }),
-        section(t('rp.transport'), [grid([['bus', fmt(r.bus), 'rp.bus'], ['car', fmt(r.car), 'rp.car'], ['cars', fmt(r.cars), 'rp.cars'], ['seats', fmt(r.seats), 'rp.seats']].map(([k, v, l]) => [k, v, t(l)]))]),
+        el('p', { class: 'muted', text: `${t('rp.note')} ${t('rp.tapRow')}` }),
+        (r.bus || r.car || r.cars || r.seats) ? section(t('rp.transport'), [grid([['bus', fmt(r.bus), 'rp.bus'], ['car', fmt(r.car), 'rp.car'], ['cars', fmt(r.cars), 'rp.cars'], ['seats', fmt(r.seats), 'rp.seats']].map(([k, v, l]) => [k, v, t(l)]))]) : '',
         section(t('rp.bhojan'), [
           grid([['serving', fmt(r.serving), 'rp.serving'], ['preparing', fmt(r.preparing), 'rp.preparing'], ['servingTime', r.servingTime || t('rp.noTime'), 'rp.time'], ['target', r.target === null ? t('rp.noTarget') : fmt(r.target), 'rp.target'], ['remaining', r.remaining === null ? '—' : fmt(r.remaining), 'rp.remaining']].map(([k, v, l]) => [k, v, t(l)])),
           el('div', { class: 'rp-target' }, [targetIn, el('button', { class: 'btn btn--primary btn--sm', type: 'button', dataset: { action: 'set-target' }, onclick: saveTarget }, [icon('target'), t('rp.setTarget')])]),
@@ -28874,7 +28927,7 @@ function boot() {
           'Profile: click a bhakt\'s name. Tabs show details, attendance history with a colour calendar (green present, red absent, yellow late, blue excused, grey no sabha), follow-ups, family and more. Call, WhatsApp, Edit and Print buttons are at the top.',
           'Edit or delete from the directory row or the profile. Deleting asks for confirmation and also removes the bhakt from families and events.',
         ],
-        tips: ['On a phone the table becomes cards. Tap the number to call.', 'Attendance % is worked out from the sabhas held after the bhakt joined.', 'Every row with a mobile number has Call and WhatsApp buttons. Call opens your phone dialer; WhatsApp opens a chat with that bhakt.', 'In the bhakt form, "Location (Google Maps link)" can be pasted, or press "Use my current location" while standing at the house. A Map button then appears in the directory and on the profile; without a saved link it searches the address, village and city.', 'Photo: choose a picture or take one with the camera. It is made small (about 6 KB) and saved with the bhakt, so it syncs like other data. If device storage is almost full, new photos are refused until you free space.', 'Each bhakt card now starts with the profile photo, so you can recognise people at a glance.', 'A karyakarta login can see all bhakts and open their location (Map button), call or WhatsApp them, but the Edit button appears only on their own bhakts. Delete is for admin only.'],
+        tips: ['On a phone the table becomes cards. Tap the number to call.', 'Attendance % is worked out from the sabhas held after the bhakt joined.', 'Every row with a mobile number has Call and WhatsApp buttons. Call opens your phone dialer; WhatsApp opens a chat with that bhakt.', 'In the bhakt form, "Location (Google Maps link)" can be pasted, or press "Use my current location" while standing at the house. A Map button then appears in the directory and on the profile; without a saved link it searches the address, village and city.', 'Photo: choose a picture or take one with the camera. It is made small (about 15 KB) and saved with the bhakt, so it syncs like other data. If device storage is almost full, new photos are refused until you free space.', 'Each bhakt card now starts with the profile photo, so you can recognise people at a glance.', 'A karyakarta login can see all bhakts and open their location (Map button), call or WhatsApp them, but the Edit button appears only on their own bhakts. Delete is for admin only.'],
       },
       gu: {
         title: 'ભક્ત ડિરેક્ટરી, નોંધણી અને પ્રોફાઇલ',
@@ -28886,7 +28939,7 @@ function boot() {
           'પ્રોફાઇલ: ભક્તના નામ પર દબાવો. ટેબમાં વિગત, રંગીન કેલેન્ડર સાથે હાજરીનો ઇતિહાસ (લીલો હાજર, લાલ ગેરહાજર, પીળો મોડા, વાદળી રજા, રાખોડી સભા નહીં), ફોલો-અપ, પરિવાર વગેરે દેખાય છે. ઉપર કૉલ, WhatsApp, સુધારો અને છાપો બટન છે.',
           'ડિરેક્ટરીની હરોળ કે પ્રોફાઇલમાંથી સુધારો કે કાઢો. કાઢતા પહેલાં પુષ્ટિ પૂછાય છે અને ભક્ત પરિવાર અને કાર્યક્રમોમાંથી પણ નીકળી જાય છે.',
         ],
-        tips: ['ફોનમાં ટેબલ કાર્ડ બની જાય છે. કૉલ કરવા નંબર દબાવો.', 'હાજરી % ભક્ત જોડાયા પછી થયેલી સભાઓ પરથી ગણાય છે.', 'મોબાઇલ નંબર હોય તે દરેક હરોળમાં કૉલ અને WhatsApp બટન છે. કૉલ ફોનનું ડાયલર ખોલે; WhatsApp એ ભક્ત સાથે ચેટ ખોલે.', 'ભક્ત ફોર્મમાં "લોકેશન (Google Maps લિંક)" પેસ્ટ કરી શકાય, અથવા ઘરે ઊભા રહી "મારું અત્યારનું લોકેશન વાપરો" દબાવો. પછી ડિરેક્ટરી અને પ્રોફાઇલમાં નકશા બટન આવે; લિંક ન હોય તો સરનામું, ગામ અને શહેર શોધે.', 'ફોટો: ચિત્ર પસંદ કરો અથવા કૅમેરાથી પાડો. તે નાનો (લગભગ 6 KB) કરીને ભક્ત સાથે સચવાય છે, એટલે બીજા ડેટાની જેમ સિંક થાય. ડિવાઇસની જગ્યા લગભગ ભરાઈ જાય તો જગ્યા કરો ત્યાં સુધી નવા ફોટા નહીં લેવાય.', 'દરેક ભક્તના કાર્ડમાં હવે સૌથી ઉપર પ્રોફાઇલ ફોટો દેખાય છે, એટલે ઝટ ઓળખાય.', 'કાર્યકર્તાના લૉગિનમાં બધા ભક્તો દેખાય છે અને તેમનું લોકેશન (નકશો બટન), કૉલ કે WhatsApp કરી શકાય છે, પણ Edit બટન ફક્ત પોતાના ભક્તો પર દેખાય છે. Delete ફક્ત એડમિન માટે છે.'],
+        tips: ['ફોનમાં ટેબલ કાર્ડ બની જાય છે. કૉલ કરવા નંબર દબાવો.', 'હાજરી % ભક્ત જોડાયા પછી થયેલી સભાઓ પરથી ગણાય છે.', 'મોબાઇલ નંબર હોય તે દરેક હરોળમાં કૉલ અને WhatsApp બટન છે. કૉલ ફોનનું ડાયલર ખોલે; WhatsApp એ ભક્ત સાથે ચેટ ખોલે.', 'ભક્ત ફોર્મમાં "લોકેશન (Google Maps લિંક)" પેસ્ટ કરી શકાય, અથવા ઘરે ઊભા રહી "મારું અત્યારનું લોકેશન વાપરો" દબાવો. પછી ડિરેક્ટરી અને પ્રોફાઇલમાં નકશા બટન આવે; લિંક ન હોય તો સરનામું, ગામ અને શહેર શોધે.', 'ફોટો: ચિત્ર પસંદ કરો અથવા કૅમેરાથી પાડો. તે નાનો (લગભગ 15 KB) કરીને ભક્ત સાથે સચવાય છે, એટલે બીજા ડેટાની જેમ સિંક થાય. ડિવાઇસની જગ્યા લગભગ ભરાઈ જાય તો જગ્યા કરો ત્યાં સુધી નવા ફોટા નહીં લેવાય.', 'દરેક ભક્તના કાર્ડમાં હવે સૌથી ઉપર પ્રોફાઇલ ફોટો દેખાય છે, એટલે ઝટ ઓળખાય.', 'કાર્યકર્તાના લૉગિનમાં બધા ભક્તો દેખાય છે અને તેમનું લોકેશન (નકશો બટન), કૉલ કે WhatsApp કરી શકાય છે, પણ Edit બટન ફક્ત પોતાના ભક્તો પર દેખાય છે. Delete ફક્ત એડમિન માટે છે.'],
       },
     },
     {
@@ -30674,7 +30727,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.54.1';
+  const APP_VERSION = '0.55.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
