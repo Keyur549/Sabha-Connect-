@@ -8693,7 +8693,8 @@ function boot() {
       village: values.village,
       city: values.city,
       zone: values.zone,
-      address: values.address,
+      ...(({ address, houseNo, society, nearBy, area }) => ({ address, houseNo, society, nearBy, area }))(SabhaConnect.Address.complete(values)),
+      addrSplit: true,
       mapUrl: String(values.mapUrl || '').trim(),
       familyName: values.familyName,
       qualification: values.qualification,
@@ -8791,7 +8792,7 @@ function boot() {
       { name: 'village', label: t('reg.village'), value: initial.village || '', suggestions: villageSuggestions('village') },
       { name: 'city', label: t('reg.city'), value: initial.city || '', suggestions: villageSuggestions('city') },
       { name: 'zone', label: t('reg.zone'), value: initial.zone || '', suggestions: villageSuggestions('zone') },
-      { name: 'address', type: 'textarea', label: t('reg.address'), value: initial.address || '', rows: 2 },
+      ...SabhaConnect.Address.formFields(initial),
       { name: 'mapUrl', label: t('reg.mapUrl'), value: initial.mapUrl || '', attrs: { inputmode: 'url', placeholder: 'https://maps.google.com/…' }, validate: (v) => (!v || /^https?:\/\/\S+$/i.test(v.trim()) ? '' : t('reg.err.map')) },
       { name: 'familyName', label: t('reg.familyName'), value: initial.familyName || '', suggestions: villageSuggestions('familyName') },
 
@@ -8865,6 +8866,13 @@ function boot() {
     /* Photo placeholder shows the first letter of the name */
     f.name.input.addEventListener('input', () => f.photo.setInitial(Array.from(f.name.get() || '?')[0]));
 
+    /* ---- The full address fills itself from House No / Society / Near By / Area ---- */
+    const fillAddress = () => {
+      const parts = {}; SabhaConnect.Address.PARTS.forEach((k) => { parts[k] = f[k].get(); });
+      if (SabhaConnect.Address.hasParts(parts)) f.address.set(SabhaConnect.Address.compose(parts));
+    };
+    SabhaConnect.Address.PARTS.forEach((k) => f[k].input.addEventListener('input', fillAddress));
+
     /* ---- Layout ---- */
     ['address', 'notes', 'skills', 'photo', 'mapUrl'].forEach((n) => f[n].el.classList.add('field--wide'));
     const mapHere = el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'map-here' } }, [icon('crosshair'), t('reg.mapHere')]);
@@ -8892,7 +8900,7 @@ function boot() {
     const cancelButton = el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'cancel' }, text: t('reg.cancel') });
 
     const form = el('form', { class: 'reg', novalidate: true, 'aria-label': t(editing ? 'reg.editTitle' : 'reg.title') }, [
-      section('personal', 'user', grid(['name', 'nameGu', 'mobile', 'altMobile', 'dob', 'age', 'gender', 'bloodGroup', 'photo', 'city', 'zone', 'village', 'address', 'mapUrl', 'familyName'], [codeBox])),
+      section('personal', 'user', grid(['name', 'nameGu', 'mobile', 'altMobile', 'dob', 'age', 'gender', 'bloodGroup', 'photo', 'city', 'zone', 'village', 'houseNo', 'society', 'nearBy', 'area', 'address', 'mapUrl', 'familyName'], [codeBox])),
       section('qualification', 'graduation-cap', grid(['qualification'])),
       section('occupation', 'briefcase', grid(['occupation'])),
       section('additional', 'clipboard-list', el('div', {}, [
@@ -9499,6 +9507,10 @@ function boot() {
           detail(t('bp.fact.city'), dash(b.city)),
           detail(t('bp.fact.zone'), dash(b.zone)),
           detail(t('bp.fact.village'), dash(b.village)),
+          detail(t('addr.houseNo'), dash(b.houseNo)),
+          detail(t('addr.society'), dash(b.society)),
+          detail(t('addr.nearBy'), dash(b.nearBy)),
+          detail(t('addr.area'), dash(b.area)),
           detail(t('bp.f.address'), dash(b.address)),
         ]),
         group(t('bp.grp.sabha'), [
@@ -14266,6 +14278,111 @@ function boot() {
 })(window);
 
 /**
+ * SABHA CONNECT — address.js
+ * Splits one free-text address into House No, Society, Near By and Area, so Excel can be filtered by any part.
+ *
+ *   Address.PARTS                       ['houseNo', 'society', 'nearBy', 'area']
+ *   Address.compose(obj)                "12, Shanti Society, Near Axis Bank, Kadi"
+ *   Address.parse(text)                 best-effort split of an old address -> { houseNo, society, nearBy, area }
+ *   Address.complete(obj)               full address filled from the parts, or the parts filled from an old address
+ *   Address.migrate()                   one-time: old saved addresses get their parts (the old text is never changed)
+ */
+(function (global) {
+  'use strict';
+
+  const SabhaConnect = (global.SabhaConnect = global.SabhaConnect || {});
+  const PARTS = Object.freeze(['houseNo', 'society', 'nearBy', 'area']);
+  const clean = (v) => String(v === undefined || v === null ? '' : v).replace(/\s+/g, ' ').trim();
+
+  if (SabhaConnect.I18n && SabhaConnect.I18n.extend) {
+    SabhaConnect.I18n.extend({
+      en: { 'addr.houseNo': 'House / Flat No', 'addr.society': 'Society / Apartment', 'addr.nearBy': 'Near By (Landmark)', 'addr.area': 'Area', 'addr.full': 'Address (full)', 'addr.fullHint': 'Fills by itself from the four parts above.' },
+      gu: { 'addr.houseNo': 'મકાન / ફ્લેટ નંબર', 'addr.society': 'સોસાયટી / એપાર્ટમેન્ટ', 'addr.nearBy': 'નજીક (લેન્ડમાર્ક)', 'addr.area': 'વિસ્તાર', 'addr.full': 'સરનામું (પૂરું)', 'addr.fullHint': 'ઉપરના ચાર ભાગમાંથી આપોઆપ ભરાય છે.' },
+    });
+  }
+
+  const hasParts = (o) => PARTS.some((k) => clean(o && o[k]));
+  const compose = (o) => PARTS.map((k) => clean(o && o[k])).filter(Boolean).join(', ');
+
+  const NEAR = /(^|\s)(near|nr\.?|opp\.?|opposite|behind|beside|back\s*side|next\s*to|landmark)(\s|$)|પાસે|સામે|પાછળ|બાજુ|નજીક/i;
+  const SOC = /society|apartment|apt\b|flats?\b|residency|tower|park\b|nagar|complex|bungalows?|bunglows?|heights|avenue|colony|row\s*house|સોસાયટી|એપાર્ટમેન્ટ|ફ્લેટ|નગર|પાર્ક|ટાવર|કોલોની|બંગલો/i;
+  const HOUSE_ONLY = /^((flat|plot|house|shop|room|h\.?\s*no\.?|no\.?)\s*)?[A-Za-z]{0,2}[-\s]?\d+[A-Za-z]?([-/]\d+[A-Za-z]?)*$/i;
+  const HOUSE_FIRST = /^([A-Za-z]{0,2}[-\s]?\d+[A-Za-z]?([-/]\d+[A-Za-z]?)*)[\s,.-]+(\D.+)$/;
+
+  /** Best-effort split of old free text. Always check the result: free text cannot be split perfectly. */
+  function parse(text) {
+    const out = { houseNo: '', society: '', nearBy: '', area: '' };
+    const tokens = String(text || '').split(/[,\n;|]+/).map(clean).filter(Boolean);
+    const rest = [];
+    tokens.forEach((token) => {
+      if (NEAR.test(token)) { out.nearBy = out.nearBy ? `${out.nearBy}, ${token}` : token; return; }
+      if (!out.houseNo && HOUSE_ONLY.test(token)) { out.houseNo = token; return; }
+      const first = HOUSE_FIRST.exec(token);
+      if (first && !out.houseNo) { out.houseNo = first[1]; const tail = clean(first[3]); if (SOC.test(tail) && !out.society) out.society = tail; else rest.push(tail); return; }
+      if (SOC.test(token) && !out.society) { out.society = token; return; }
+      rest.push(token);
+    });
+    if (rest.length) {
+      if (!out.society && rest.length > 1) out.society = rest.shift();
+      out.area = rest.join(', ');
+    }
+    return out;
+  }
+
+  /** Same object with the full address and the four parts both filled. Typed parts always win over a guess. */
+  function complete(o) {
+    const out = { ...(o || {}) };
+    PARTS.forEach((k) => { out[k] = clean(out[k]); });
+    if (!hasParts(out) && clean(out.address)) Object.assign(out, parse(out.address));
+    out.address = clean(out.address) || compose(out);
+    return out;
+  }
+
+  /** Records saved before the parts existed: split their address once. The old text stays as it was. */
+  function migrate() {
+    const DS = SabhaConnect.DataService;
+    if (!DS || DS.getMode() !== 'real') return 0;
+    if (SabhaConnect.Access && SabhaConnect.Access.isLimited && SabhaConnect.Access.isLimited()) return 0;
+    let n = 0;
+    DS.batch(() => {
+      ['bhakts', 'families'].forEach((col) => {
+        DS.list(col).forEach((r) => {
+          if (r.addrSplit || hasParts(r)) return;
+          if (!clean(r.address)) return;
+          DS.update(col, r.id, { ...parse(r.address), addrSplit: true });
+          n += 1;
+        });
+      });
+    });
+    return n;
+  }
+
+  /**
+   * Modal.form fields for the address: the four parts and the full address, which fills itself from the parts.
+   * initial: the record being edited. extra: optional (key) => onChange handler wrapper (the family form marks touched fields).
+   */
+  function formFields(initial, extra) {
+    const I18n = SabhaConnect.I18n;
+    const t = (key) => I18n.t(key);
+    const refresh = (form) => {
+      const parts = {}; PARTS.forEach((k) => { parts[k] = form.get(k); });
+      if (hasParts(parts)) form.set('address', compose(parts));
+    };
+    const seed = hasParts(initial) || !clean(initial && initial.address) ? initial || {} : { ...initial, ...parse(initial.address) }; // old address: show its parts
+    const part = (key) => ({
+      name: key, label: t(`addr.${key}`), value: clean(seed[key]),
+      onChange: (value, form) => { if (form && form.get) refresh(form); if (extra) extra(key)(value, form); },
+    });
+    return PARTS.map(part).concat([{
+      name: 'address', type: 'textarea', rows: 2, label: t('addr.full'), hint: t('addr.fullHint'), value: clean(initial && initial.address) || compose(seed),
+      onChange: extra ? extra('address') : undefined,
+    }]);
+  }
+
+  SabhaConnect.Address = { PARTS, compose, hasParts, parse, complete, migrate, formFields };
+})(window);
+
+/**
  * SABHA CONNECT — excel.js
  * Excel Import / Export:  #/excel   (tabs: Import · Export)
  *
@@ -14774,16 +14891,20 @@ function boot() {
     { key: 'zone', aliases: ['zone', 'ઝોન'] },
     { key: 'qualification', aliases: ['qualification', 'education', 'study', 'degree', 'અભ્યાસ', 'શિક્ષણ'] },
     { key: 'occupation', aliases: ['occupation', 'profession', 'work', 'job', 'business', 'વ્યવસાય', 'ધંધો'] },
-    { key: 'address', aliases: ['address', 'fulladdress', 'સરનામું'] },
+    { key: 'address', aliases: ['address', 'fulladdress', 'addressfull', 'સરનામું'] },
+    { key: 'houseNo', aliases: ['houseno', 'housenumber', 'houseflatno', 'flatno', 'flatnumber', 'plotno', 'house', 'મકાનનંબર', 'ઘરનંબર'] },
+    { key: 'society', aliases: ['society', 'societyname', 'societyapartment', 'apartment', 'flats', 'સોસાયટી'] },
+    { key: 'nearBy', aliases: ['nearby', 'nearbylandmark', 'landmark', 'nearto', 'નજીક', 'લેન્ડમાર્ક'] },
+    { key: 'area', aliases: ['area', 'areaname', 'locality', 'vistar', 'વિસ્તાર'] },
     { key: 'followupKaryakarta', aliases: ['primaryfollowupkaryakarta', 'followupkaryakarta', 'primaryfollowup', 'followup', 'followupby', 'ફોલોઅપકાર્યકર્તા'] },
     { key: 'introducedBy', aliases: ['introducedby', 'introducedbykaryakarta', 'introducer', 'reference', 'referredby', 'પરિચયકરાવનાર'] },
     { key: 'karyakarta', aliases: ['karyakarta', 'assignedkaryakarta', 'karyakartaname', 'sevak', 'કાર્યકર્તા', 'સોંપેલકાર્યકર્તા'] },
     { key: 'family', aliases: ['family', 'familyname', 'familyhead', 'parivar', 'પરિવાર'] },
     { key: 'dob', aliases: ['dateofbirth', 'dob', 'birthdate', 'birthday', 'bornon', 'જન્મતારીખ'] },
   ]);
-  const FIELD_ORDER = Object.freeze(['name', 'nameGu', 'gender', 'bloodGroup', 'dob', 'mobile', 'city', 'zone', 'village', 'address', 'mapUrl', 'qualification', 'occupation', 'karyakarta', 'introducedBy', 'followupKaryakarta', 'family']);
+  const FIELD_ORDER = Object.freeze(['name', 'nameGu', 'gender', 'bloodGroup', 'dob', 'mobile', 'city', 'zone', 'village', 'houseNo', 'society', 'nearBy', 'area', 'address', 'mapUrl', 'qualification', 'occupation', 'karyakarta', 'introducedBy', 'followupKaryakarta', 'family']);
   const REQUIRED = Object.freeze(FIELDS.filter((f) => f.required).map((f) => f.key));
-  const TEMPLATE_HEADERS = Object.freeze(['English Name', 'Gujarati Name', 'Gender', 'Blood Group', 'Date of Birth', 'Mobile Number', 'City', 'Zone', 'Village', 'Address', 'Location (Google Map Link)', 'Qualification', 'Occupation', 'Assigned Karyakarta', 'Introduced By', 'Primary Follow-up Karyakarta', 'Family']);
+  const TEMPLATE_HEADERS = Object.freeze(['English Name', 'Gujarati Name', 'Gender', 'Blood Group', 'Date of Birth', 'Mobile Number', 'City', 'Zone', 'Village', 'House No', 'Society', 'Near By', 'Area', 'Address (full)', 'Location (Google Map Link)', 'Qualification', 'Occupation', 'Assigned Karyakarta', 'Introduced By', 'Primary Follow-up Karyakarta', 'Family']);
 
   /* ======================================================================
      CSV (own parser: works without SheetJS) and cell helpers
@@ -15016,7 +15137,8 @@ function boot() {
       values.name = cellText(at(row.cells, 'name'));
       values.mobile = mobileFrom(at(row.cells, 'mobile'));
       values.village = cellText(at(row.cells, 'village'));
-      ['city', 'zone', 'address', 'family'].forEach((key) => { values[key] = cellText(at(row.cells, key)); });
+      ['city', 'zone', 'address', 'houseNo', 'society', 'nearBy', 'area', 'family'].forEach((key) => { values[key] = cellText(at(row.cells, key)); });
+      if (SabhaConnect.Address) Object.assign(values, SabhaConnect.Address.complete(values)); // parts <-> full address
       values.nameGu = cellText(at(row.cells, 'nameGu'));
       const gText = cellText(at(row.cells, 'gender'));
       const gCode = matchCode('gender', gText) || ({ male: 'M', boy: 'M', purush: 'M', female: 'F', girl: 'F', woman: 'F', stri: 'F' })[norm(gText)] || null;
@@ -15093,7 +15215,7 @@ function boot() {
      Planning and applying the import (pure except applyImport)
      ====================================================================== */
 
-  const TEXT_FIELDS = ['name', 'nameGu', 'gender', 'bloodGroup', 'mapUrl', 'city', 'zone', 'village', 'address'];
+  const TEXT_FIELDS = ['name', 'nameGu', 'gender', 'bloodGroup', 'mapUrl', 'city', 'zone', 'village', 'address', 'houseNo', 'society', 'nearBy', 'area'];
 
   /**
    * What would change on an existing bhakt. mode: 'update' (overwrite with non-empty file values) or
@@ -15160,11 +15282,17 @@ function boot() {
     return { actions, counts, blocked, canImport: !blocked && counts.add + counts.update > 0 };
   }
 
+  /** Full address + House No / Society / Near By / Area of one row (either side may be missing). */
+  const addressOf = (values) => {
+    const done = SabhaConnect.Address ? SabhaConnect.Address.complete(values) : values;
+    return { address: done.address || '', houseNo: done.houseNo || '', society: done.society || '', nearBy: done.nearBy || '', area: done.area || '' };
+  };
+
   const fullRecord = (values, code, today) => ({
     code,
     name: values.name, nameGu: values.nameGu || '', mobile: values.mobile, altMobile: '',
     dob: values.dob || '', age: '', gender: values.gender || '', bloodGroup: values.bloodGroup || '', photo: '', mapUrl: values.mapUrl || '',
-    village: values.village, city: values.city || '', zone: values.zone || '', address: values.address || '',
+    village: values.village, city: values.city || '', zone: values.zone || '', ...addressOf(values), addrSplit: true,
     familyName: values.family || '',
     qualification: values.qualification || '', occupation: values.occupation || '',
     degree: '', specialization: '', college: '', company: '', designation: '', businessType: '', skills: '',
@@ -15229,9 +15357,9 @@ function boot() {
         name: t('xl.tpl.sheet'),
         rows: [
           TEMPLATE_HEADERS.slice(),
-          ['Ramesh Patel', 'રમેશભાઈ પટેલ', 'Male', 'B+', '15/08/1985', '9876543210', 'Kadi', 'Zone-1', 'Kadi', '12, Shanti Society', 'https://maps.google.com/?q=23.2,72.3', 'Graduate', 'Farmer', '', '', '', 'Patel Family'],
-          ['Hiral Shah', 'હિરલ શાહ', 'Female', 'O+', '1992-03-21', '9123456780', 'Ahmedabad', 'Zone-2', 'Ahmedabad', '45 Green Park', '', 'Postgraduate', 'Private Job', '', '', '', 'Shah Family'],
-          ['Jayesh Desai', '', 'Male', '', '', '9988776655', '', '', 'Mehsana', '', '', 'Higher Secondary', 'Business', '', '', '', ''],
+          ['Ramesh Patel', 'રમેશભાઈ પટેલ', 'Male', 'B+', '15/08/1985', '9876543210', 'Kadi', 'Zone-1', 'Kadi', '12', 'Shanti Society', 'Near Axis Bank', 'Kadi Road', '12, Shanti Society, Near Axis Bank, Kadi Road', 'https://maps.google.com/?q=23.2,72.3', 'Graduate', 'Farmer', '', '', '', 'Patel Family'],
+          ['Hiral Shah', 'હિરલ શાહ', 'Female', 'O+', '1992-03-21', '9123456780', 'Ahmedabad', 'Zone-2', 'Ahmedabad', '45', 'Green Park', '', 'Naranpura', '', '', 'Postgraduate', 'Private Job', '', '', '', 'Shah Family'],
+          ['Jayesh Desai', '', 'Male', '', '', '9988776655', '', '', 'Mehsana', '', '', '', '', '', '', 'Higher Secondary', 'Business', '', '', '', ''],
         ],
       },
       { name: t('xl.tpl.help'), rows: [[t('xl.tpl.help')]].concat([1, 2, 3, 4, 5, 6, 7].map((n) => [t(`xl.tpl.line${n}`)])) },
@@ -15250,7 +15378,7 @@ function boot() {
       const s = index.summaryFor(b);
       return [
         b.name, b.nameGu || '', b.gender ? Domain.label('gender', b.gender) : '', b.bloodGroup || '', b.dob || '', b.mobile, b.city || '', b.zone || '', b.village || '',
-        b.address || '', b.mapUrl || '', b.qualification ? Domain.label('qualification', b.qualification) : '', b.occupation ? Domain.label('occupation', b.occupation) : '',
+        b.houseNo || '', b.society || '', b.nearBy || '', b.area || '', b.address || '', b.mapUrl || '', b.qualification ? Domain.label('qualification', b.qualification) : '', b.occupation ? Domain.label('occupation', b.occupation) : '',
         nameOf(b.karyakartaId), nameOf(b.introducedById) || b.introducedByName || '', nameOf(b.followupKaryakartaId), b.familyName || '',
         b.code || '', b.altMobile || '', b.category ? Domain.label('category', b.category) : '',
         b.sabhaGroup ? Domain.label('sgroup', b.sabhaGroup) : '', b.joinedOn || '', b.status || 'active', s.percent === null ? '' : s.percent,
@@ -18198,6 +18326,12 @@ function boot() {
    * Create a family. values: { name, headBhaktId?, headName?, village, address, karyakartaId, mobile, altMobile, notes }
    * The head becomes the first member.
    */
+  /** Full address and its four parts (House No, Society, Near By, Area) of the values given. */
+  function addr(values) {
+    const done = SabhaConnect.Address ? SabhaConnect.Address.complete(values) : values;
+    return { address: done.address || '', houseNo: done.houseNo || '', society: done.society || '', nearBy: done.nearBy || '', area: done.area || '' };
+  }
+
   function create(values) {
     const head = memberFrom({ bhaktId: values.headBhaktId, name: values.headName, relation: 'head' });
     let family;
@@ -18206,7 +18340,7 @@ function boot() {
         code: nextCode(DataService.list('families')),
         name: values.name.trim(),
         headMemberId: head.id,
-        city: values.city || '', zone: values.zone || '', village: values.village || '', address: values.address || '',
+        city: values.city || '', zone: values.zone || '', village: values.village || '', ...addr(values), addrSplit: true,
         karyakartaId: values.karyakartaId || '',
         mobile: Domain.normalizeMobile(values.mobile || '') || '', altMobile: Domain.normalizeMobile(values.altMobile || '') || '',
         notes: values.notes || '',
@@ -18226,7 +18360,7 @@ function boot() {
     DataService.batch(() => {
       saved = DataService.update('families', id, {
         name: values.name.trim(),
-        city: values.city || '', zone: values.zone || '', village: values.village || '', address: values.address || '',
+        city: values.city || '', zone: values.zone || '', village: values.village || '', ...addr(values), addrSplit: true,
         karyakartaId: values.karyakartaId || '',
         mobile: Domain.normalizeMobile(values.mobile || '') || '', altMobile: Domain.normalizeMobile(values.altMobile || '') || '',
         notes: values.notes || '',
@@ -18311,7 +18445,7 @@ function boot() {
         const family = DataService.create('families', {
           code: nextCode(DataService.list('families')),
           name: group.name, headMemberId: members.find((m) => m.bhaktId === head.id).id,
-          city: head.city || '', zone: head.zone || '', village: group.village, address: head.address || '', karyakartaId: head.karyakartaId || '',
+          city: head.city || '', zone: head.zone || '', village: group.village, address: head.address || '', houseNo: head.houseNo || '', society: head.society || '', nearBy: head.nearBy || '', area: head.area || '', karyakartaId: head.karyakartaId || '',
           mobile: Domain.normalizeMobile(head.mobile || '') || '', altMobile: '', notes: '', members,
         });
         group.bhakts.forEach((b) => linkBhakt(b.id, family));
@@ -18375,7 +18509,7 @@ function boot() {
           onChange: (value, form) => {
             const bhakt = value ? DataService.get('bhakts', value) : null;
             if (!bhakt) return;
-            const fill = { city: bhakt.city, zone: bhakt.zone, village: bhakt.village, address: bhakt.address, karyakartaId: bhakt.karyakartaId, mobile: bhakt.mobile };
+            const fill = { city: bhakt.city, zone: bhakt.zone, village: bhakt.village, address: bhakt.address, houseNo: bhakt.houseNo, society: bhakt.society, nearBy: bhakt.nearBy, area: bhakt.area, karyakartaId: bhakt.karyakartaId, mobile: bhakt.mobile };
             Object.keys(fill).forEach((key) => { if (!touched.has(key)) form.set(key, fill[key] || ''); });
             if (!touched.has('name') && !form.get('name') && bhakt.familyName) form.set('name', bhakt.familyName);
             form.fields.headName.el.hidden = true;
@@ -18388,7 +18522,7 @@ function boot() {
       { name: 'city', label: t('fm.f.city'), value: initial.city || '', suggestions: villageSuggestions('city'), onChange: mark('city') },
       { name: 'zone', label: t('fm.f.zone'), value: initial.zone || '', suggestions: villageSuggestions('zone'), onChange: mark('zone') },
       { name: 'village', label: t('fm.f.village'), value: initial.village || '', suggestions: villageSuggestions('village'), onChange: mark('village') },
-      { name: 'address', type: 'textarea', label: t('fm.f.address'), rows: 2, value: initial.address || '', onChange: mark('address') },
+      ...SabhaConnect.Address.formFields(initial, mark),
       { name: 'karyakartaId', type: 'select', label: t('fm.f.karyakarta'), options: karyakartaOptions(), value: initial.karyakartaId || '', onChange: mark('karyakartaId') },
       { name: 'mobile', type: 'tel', label: t('fm.f.mobile'), value: initial.mobile || '', validate: validMobile, onChange: mark('mobile'), attrs: { inputmode: 'numeric', maxlength: '14' } },
       { name: 'altMobile', type: 'tel', label: t('fm.f.altMobile'), value: initial.altMobile || '', validate: validMobile, attrs: { inputmode: 'numeric', maxlength: '14' } },
@@ -19339,13 +19473,13 @@ function boot() {
   /** Rows for the Excel download: Families and Members sheets. */
   function exportSheets(data, today) {
     const lookups = Families.lookupsFrom(data);
-    const families = [[t('fmp.export.families'), 'ID', t('fm.f.name'), t('fm.f.head'), t('fm.f.city'), t('fm.f.zone'), t('fm.f.village'), t('fm.f.address'), t('fm.f.karyakarta'), t('fm.f.mobile'), t('fm.f.altMobile'), t('fmp.col.members'), t('fmp.col.attendance') + ' %']];
+    const families = [[t('fmp.export.families'), 'ID', t('fm.f.name'), t('fm.f.head'), t('fm.f.city'), t('fm.f.zone'), t('fm.f.village'), t('addr.houseNo'), t('addr.society'), t('addr.nearBy'), t('addr.area'), t('addr.full'), t('fm.f.karyakarta'), t('fm.f.mobile'), t('fm.f.altMobile'), t('fmp.col.members'), t('fmp.col.attendance') + ' %']];
     const members = [['ID', t('fm.f.name'), t('fmp.col.name'), t('fmp.col.relation'), t('fmp.col.age'), t('fmp.col.mobile'), t('fmp.col.link')]];
     data.families.forEach((family) => {
       const attendance = Families.attendanceOf(family, data, today, 0);
       const head = Families.headOf(family);
       families.push([
-        family.code, family.code, family.name, head ? Families.memberView(head, lookups, today).name : '', family.city || '', family.zone || '', family.village || '', family.address || '',
+        family.code, family.code, family.name, head ? Families.memberView(head, lookups, today).name : '', family.city || '', family.zone || '', family.village || '', family.houseNo || '', family.society || '', family.nearBy || '', family.area || '', family.address || '',
         (lookups.karyakartas.get(family.karyakartaId) || {}).name || '', family.mobile || '', family.altMobile || '', family.members.length,
         attendance.percent === null ? '' : attendance.percent,
       ]);
@@ -19637,6 +19771,10 @@ function boot() {
           fact(t('fm.f.city'), dash(family.city)),
           fact(t('fm.f.zone'), dash(family.zone)),
           fact(t('fm.f.village'), dash(family.village)),
+          fact(t('addr.houseNo'), dash(family.houseNo)),
+          fact(t('addr.society'), dash(family.society)),
+          fact(t('addr.nearBy'), dash(family.nearBy)),
+          fact(t('addr.area'), dash(family.area)),
           fact(t('fm.f.address'), dash(family.address)),
           fact(t('fm.f.karyakarta'), dash(karyakarta && karyakarta.name)),
           fact(t('fm.f.mobile'), family.mobile ? [family.mobile, ' ', ...Followups.contactLinks(family.mobile)] : '—'),
@@ -19754,7 +19892,7 @@ function boot() {
 
   const HEADERS = Object.freeze([
     'Family Name', 'Family Number (optional)', 'Relation', 'Register Number (if already registered)', 'English Name', 'Gujarati Name', 'Gender', 'Blood Group', 'Date of Birth',
-    'Mobile Number', 'City', 'Zone', 'Village', 'Address', 'Location (Google Map Link)', 'Qualification', 'Occupation',
+    'Mobile Number', 'City', 'Zone', 'Village', 'House No', 'Society', 'Near By', 'Area', 'Address (full)', 'Location (Google Map Link)', 'Qualification', 'Occupation',
     'Assigned Karyakarta', 'Introduced By', 'Primary Follow-up Karyakarta',
   ]);
 
@@ -19773,7 +19911,11 @@ function boot() {
     { key: 'city', exact: ['city', 'શહેર'] },
     { key: 'zone', exact: ['zone', 'ઝોન'] },
     { key: 'village', exact: ['village', 'gam', 'town', 'ગામ'] },
-    { key: 'address', exact: ['address', 'adress', 'સરનામું'] },
+    { key: 'address', exact: ['address', 'adress', 'addressfull', 'fulladdress', 'સરનામું'] },
+    { key: 'houseNo', exact: ['houseno', 'housenumber', 'houseflatno', 'flatno', 'plotno', 'મકાનનંબર', 'ઘરનંબર'] },
+    { key: 'society', exact: ['society', 'societyname', 'societyapartment', 'apartment', 'સોસાયટી'] },
+    { key: 'nearBy', exact: ['nearby', 'nearbylandmark', 'landmark', 'નજીક', 'લેન્ડમાર્ક'] },
+    { key: 'area', exact: ['area', 'areaname', 'locality', 'વિસ્તાર'] },
     { key: 'mapUrl', exact: ['locationgooglemaplink', 'location', 'googlemaplink', 'maplink', 'maplocation', 'લોકેશન'], contains: ['maplink', 'location'] },
     { key: 'qualification', exact: ['qualification', 'education', 'શિક્ષણ'] },
     { key: 'occupation', exact: ['occupation', 'work', 'job', 'વ્યવસાય'] },
@@ -19972,7 +20114,7 @@ function boot() {
       return {
         rowNo: row.rowNo, family, familyRaw, familyNo, relation: rel, name: text(c, 'name'), nameGu: text(c, 'nameGu'), codeText: text(c, 'code'),
         gender, bloodGroup, dob: dob || '', mobile: ExcelIO.mobileFrom(at(c, 'mobile')),
-        city: text(c, 'city'), zone: text(c, 'zone'), village: text(c, 'village'), address: text(c, 'address'),
+        city: text(c, 'city'), zone: text(c, 'zone'), village: text(c, 'village'), address: text(c, 'address'), houseNo: text(c, 'houseNo'), society: text(c, 'society'), nearBy: text(c, 'nearBy'), area: text(c, 'area'),
         mapText: text(c, 'mapUrl'), mapUrl: ExcelIO.mapLinkFrom(text(c, 'mapUrl')),
         qualification: qual === null ? 'other' : qual, occupation: occ === null ? 'other' : occ,
         karyakartaText: text(c, 'karyakarta'), introText: text(c, 'introducedBy'), followupText: text(c, 'followupKaryakarta'), notes,
@@ -20016,7 +20158,7 @@ function boot() {
       let head = g.people.find((p) => p.relation === 'head') || g.people[0];
       const explicitHead = g.people.some((p) => p.relation === 'head');
       // inherit from head
-      ['city', 'zone', 'village', 'address', 'mapUrl', 'mapText', 'karyakartaText', 'introText', 'followupText'].forEach((k) => {
+      ['city', 'zone', 'village', 'address', 'houseNo', 'society', 'nearBy', 'area', 'mapUrl', 'mapText', 'karyakartaText', 'introText', 'followupText'].forEach((k) => {
         g.people.forEach((p) => { if (!p[k]) p[k] = head[k]; });
       });
       // an existing family: by its Family Number (code), else the family a matched person already belongs to
@@ -20110,7 +20252,7 @@ function boot() {
     return {
       ...ExcelIO.fullRecord({
         name: p.name, nameGu: p.nameGu, mobile: p.mobile, dob: p.dob, gender: p.gender, bloodGroup: p.bloodGroup, mapUrl: p.mapUrl,
-        village: p.village, city: p.city, zone: p.zone, address: p.address, family: family,
+        village: p.village, city: p.city, zone: p.zone, address: p.address, houseNo: p.houseNo, society: p.society, nearBy: p.nearBy, area: p.area, family: family,
         qualification: p.qualification, occupation: p.occupation, karyakartaId: p.karyakartaId,
         introducedById: p.introducedById, introducedByName: p.introducedByName, followupKaryakartaId: p.followupKaryakartaId,
       }, BhaktDirectory.nextCode(DataService.list('bhakts')), today),
@@ -20167,7 +20309,7 @@ function boot() {
         const others = ready.filter((p) => p !== head);
         let family = g.existing ? DataService.get('families', g.existing.id) : null;
         if (!family) {
-          const hv = { name: g.name, city: head.city, zone: head.zone, village: head.village, address: head.address, karyakartaId: g.karyakartaId, mobile: head.mobile };
+          const hv = { name: g.name, city: head.city, zone: head.zone, village: head.village, address: head.address, houseNo: head.houseNo, society: head.society, nearBy: head.nearBy, area: head.area, karyakartaId: g.karyakartaId, mobile: head.mobile };
           if (head.matchId) hv.headBhaktId = head.matchId; else hv.headName = head.name;
           family = Families.create(hv);
           out.families += 1;
@@ -20218,13 +20360,13 @@ function boot() {
         name: t('fi.sheet'),
         rows: [
           HEADERS.slice(),
-          ['Patel Family', '', 'Head', '', 'Ramesh Patel', 'રમેશભાઈ પટેલ', 'Male', 'B+', '15/08/1985', '9876543210', 'Kadi', 'Zone-1', 'Kadi', '12, Shanti Society', 'https://maps.google.com/?q=23.2,72.3', 'Graduate', 'Farmer', '', '', ''],
-          ['Patel Family', '', 'Spouse', '', 'Hansa Patel', 'હંસાબેન પટેલ', 'Female', 'O+', '1988-02-10', '9876543211', '', '', '', '', '', 'Graduate', 'Housewife', '', '', ''],
-          ['Patel Family', '', 'Son', '', 'Jay Patel', 'જય પટેલ', 'Male', 'B+', '2010-05-05', '', '', '', '', '', '', '', '', '', '', ''],
-          ['Patel Family', '', 'Head', '', 'Suresh Patel', 'સુરેશ પટેલ', 'Male', 'A+', '1979-03-03', '9822222222', 'Mehsana', 'Zone-3', 'Mehsana', '8, Radhe Society', '', 'Higher Secondary', 'Business', '', '', ''],
-          ['Patel Family', '', 'Spouse', '', 'Meena Patel', '', 'Female', '', '', '9833333333', '', '', '', '', '', '', '', '', '', ''],
-          ['Shah Family', '', 'Head', 'BH-0007', 'Hiral Shah', 'હિરલ શાહ', 'Female', 'O+', '', '', 'Ahmedabad', 'Zone-2', 'Ahmedabad', '45 Green Park', '', '', '', '', '', ''],
-          ['Shah Family', '', 'Father', '', 'Mahesh Shah', '', 'Male', 'AB+', '1960-01-01', '9123456780', '', '', '', '', '', '', '', '', '', ''],
+          ['Patel Family', '', 'Head', '', 'Ramesh Patel', 'રમેશભાઈ પટેલ', 'Male', 'B+', '15/08/1985', '9876543210', 'Kadi', 'Zone-1', 'Kadi', '12', 'Shanti Society', 'Near Axis Bank', 'Kadi Road', '12, Shanti Society', 'https://maps.google.com/?q=23.2,72.3', 'Graduate', 'Farmer', '', '', ''],
+          ['Patel Family', '', 'Spouse', '', 'Hansa Patel', 'હંસાબેન પટેલ', 'Female', 'O+', '1988-02-10', '9876543211', '', '', '', '', '', '', '', '', '', 'Graduate', 'Housewife', '', '', ''],
+          ['Patel Family', '', 'Son', '', 'Jay Patel', 'જય પટેલ', 'Male', 'B+', '2010-05-05', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+          ['Patel Family', '', 'Head', '', 'Suresh Patel', 'સુરેશ પટેલ', 'Male', 'A+', '1979-03-03', '9822222222', 'Mehsana', 'Zone-3', 'Mehsana', '8', 'Radhe Society', 'Near Bus Stand', 'Mehsana Road', '8, Radhe Society', '', 'Higher Secondary', 'Business', '', '', ''],
+          ['Patel Family', '', 'Spouse', '', 'Meena Patel', '', 'Female', '', '', '9833333333', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+          ['Shah Family', '', 'Head', 'BH-0007', 'Hiral Shah', 'હિરલ શાહ', 'Female', 'O+', '', '', 'Ahmedabad', 'Zone-2', 'Ahmedabad', '45', 'Green Park', '', 'Naranpura', '45 Green Park', '', '', '', '', '', ''],
+          ['Shah Family', '', 'Father', '', 'Mahesh Shah', '', 'Male', 'AB+', '1960-01-01', '9123456780', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
         ],
       },
       { name: t('fi.sheet.help'), rows: [[t('fi.title')]].concat([0, 1, 2, 3, 4, 5, 6].map((n) => [t(`fi.help${n}`)])) },
@@ -23720,8 +23862,8 @@ function boot() {
     families: {
       icon: 'home', update: false, collection: 'families',
       cols: [c('name', 'Family Name', 1, ['family', 'name']), c('head', 'Head Bhakt (Mobile or Name)', 1, ['head', 'headbhakt', 'headmobile']), c('city', 'City'), c('zone', 'Zone'), c('village', 'Village'),
-        c('address', 'Address'), c('karyakarta', 'Karyakarta'), c('mobile', 'Family Mobile'), c('members', 'Member Mobiles', 0, ['members', 'membermobile']), c('notes', 'Notes')],
-      example: ['Patel Parivar', '9876543210', 'Kadi', 'Zone-1', 'Kadi', '12 Shanti Society', 'Ramesh Patel', '', '9123456780, 9988776655', ''],
+        c('houseNo', 'House No'), c('society', 'Society'), c('nearBy', 'Near By'), c('area', 'Area'), c('address', 'Address (full)', 0, ['address', 'fulladdress', 'addressfull']), c('karyakarta', 'Karyakarta'), c('mobile', 'Family Mobile'), c('members', 'Member Mobiles', 0, ['members', 'membermobile']), c('notes', 'Notes')],
+      example: ['Patel Parivar', '9876543210', 'Kadi', 'Zone-1', 'Kadi', '12', 'Shanti Society', 'Near Axis Bank', 'Kadi Road', '12, Shanti Society, Near Axis Bank, Kadi Road', 'Ramesh Patel', '', '9123456780, 9988776655', ''],
     },
     visitors: {
       icon: 'user-plus', update: false, collection: 'visitors',
@@ -23865,7 +24007,7 @@ function boot() {
       const d = out.data;
       d.name = txt(get('name')); out.label = d.name || '—';
       if (!d.name) bad(out, 'mi.p.famName');
-      ['city', 'zone', 'village', 'address', 'notes'].forEach((k) => { d[k] = txt(get(k)); });
+      ['city', 'zone', 'village', 'address', 'houseNo', 'society', 'nearBy', 'area', 'notes'].forEach((k) => { d[k] = txt(get(k)); });
       const fm = txt(get('mobile')); d.mobile = fm ? mobileOf(fm) : '';
       if (d.mobile && !Domain.isValidMobile(d.mobile)) bad(out, 'mi.p.mobile');
       const headText = txt(get('head'));
@@ -24011,7 +24153,7 @@ function boot() {
         const F = SabhaConnect.Families;
         good.forEach((r) => {
           const d = r.data;
-          const family = F.create({ name: d.name, headBhaktId: d.headBhaktId, village: d.village, city: d.city, zone: d.zone, address: d.address, karyakartaId: d.karyakartaId, mobile: d.mobile, notes: d.notes });
+          const family = F.create({ name: d.name, headBhaktId: d.headBhaktId, village: d.village, city: d.city, zone: d.zone, address: d.address, houseNo: d.houseNo, society: d.society, nearBy: d.nearBy, area: d.area, karyakartaId: d.karyakartaId, mobile: d.mobile, notes: d.notes });
           d.memberIds.forEach((id) => F.addMember(family.id, { bhaktId: id, relation: 'other' }));
           done.added += 1;
         });
@@ -30797,7 +30939,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.56.1';
+  const APP_VERSION = '0.57.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
@@ -30888,6 +31030,7 @@ service cloud.firestore {
     PWA.start(); // install button and offline copy (hosted https only)
     Access.start(); // permission guard (does nothing until someone signs in as karyakarta or viewer)
     Cloud.start(); // sign-in and cloud copy; does nothing until a Firebase configuration exists
+    if (global.SabhaConnect.Address) { global.SabhaConnect.Address.migrate(); Cloud.onChange(() => global.SabhaConnect.Address.migrate()); } // old addresses get House No / Society / Near By / Area
     Splash.finish(); // start-up screen fades away after a short moment
   }
 
