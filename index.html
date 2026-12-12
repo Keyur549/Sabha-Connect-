@@ -2618,41 +2618,68 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 .fs-ctl__btn--up { font-size: 1.1em; }
 .fs-ctl__btn:disabled { opacity: .4; }
 
-/* Premium, colourful family and event rows */
-.dt[data-table="families"] tbody tr, .dt[data-table="events"] tbody tr { --c1: #5b21b6; --c2: #a855f7; }
-.dt[data-table="families"] tbody tr:nth-child(8n+2), .dt[data-table="events"] tbody tr:nth-child(8n+2) { --c1: #0369a1; --c2: #38bdf8; }
-.dt[data-table="families"] tbody tr:nth-child(8n+3), .dt[data-table="events"] tbody tr:nth-child(8n+3) { --c1: #15803d; --c2: #4ade80; }
-.dt[data-table="families"] tbody tr:nth-child(8n+4), .dt[data-table="events"] tbody tr:nth-child(8n+4) { --c1: #c2410c; --c2: #fb923c; }
-.dt[data-table="families"] tbody tr:nth-child(8n+5), .dt[data-table="events"] tbody tr:nth-child(8n+5) { --c1: #be185d; --c2: #f472b6; }
-.dt[data-table="families"] tbody tr:nth-child(8n+6), .dt[data-table="events"] tbody tr:nth-child(8n+6) { --c1: #0f766e; --c2: #2dd4bf; }
-.dt[data-table="families"] tbody tr:nth-child(8n+7), .dt[data-table="events"] tbody tr:nth-child(8n+7) { --c1: #a16207; --c2: #f5b82e; }
-.dt[data-table="families"] tbody tr:nth-child(8n+8), .dt[data-table="events"] tbody tr:nth-child(8n+8) { --c1: #4338ca; --c2: #818cf8; }
-.dt[data-table="families"] td[data-col="family"] a, .dt[data-table="events"] td[data-col="event"] a { font-weight: 800; text-decoration: none; }
+/* ---------- Premium, colourful list rows / cards on every page ---------- */
+/* Tables: every list (bhakt, karyakarta, visitors, attendance, follow-ups, events, family, users, audit, messages) */
+.dt:not(.fmp-matrix):not(.fmp-members):not(.fmp-report__table):not(.evp-report__table):not(.evp-people-table):not(.repp-table) tbody tr { --c1: #5b21b6; --c2: #a855f7; }
+.dt:not(.fmp-matrix):not(.fmp-members):not(.fmp-report__table):not(.evp-report__table):not(.evp-people-table):not(.repp-table) tbody tr:nth-child(8n+2) { --c1: #0369a1; --c2: #38bdf8; }
+.dt:not(.fmp-matrix):not(.fmp-members):not(.fmp-report__table):not(.evp-report__table):not(.evp-people-table):not(.repp-table) tbody tr:nth-child(8n+3) { --c1: #15803d; --c2: #4ade80; }
+.dt:not(.fmp-matrix):not(.fmp-members):not(.fmp-report__table):not(.evp-report__table):not(.evp-people-table):not(.repp-table) tbody tr:nth-child(8n+4) { --c1: #c2410c; --c2: #fb923c; }
+.dt:not(.fmp-matrix):not(.fmp-members):not(.fmp-report__table):not(.evp-report__table):not(.evp-people-table):not(.repp-table) tbody tr:nth-child(8n+5) { --c1: #be185d; --c2: #f472b6; }
+.dt:not(.fmp-matrix):not(.fmp-members):not(.fmp-report__table):not(.evp-report__table):not(.evp-people-table):not(.repp-table) tbody tr:nth-child(8n+6) { --c1: #0f766e; --c2: #2dd4bf; }
+.dt:not(.fmp-matrix):not(.fmp-members):not(.fmp-report__table):not(.evp-report__table):not(.evp-people-table):not(.repp-table) tbody tr:nth-child(8n+7) { --c1: #a16207; --c2: #f5b82e; }
+.dt:not(.fmp-matrix):not(.fmp-members):not(.fmp-report__table):not(.evp-report__table):not(.evp-people-table):not(.repp-table) tbody tr:nth-child(8n+8) { --c1: #4338ca; --c2: #818cf8; }
+
+/* the main cell of a row: name / family / event / visitor / person / user / log entry */
+:is(td[data-col="name"], td[data-col="family"], td[data-col="event"], td[data-col="visitor"], td[data-col="person"]) a { font-weight: 800; text-decoration: none; }
 @media (min-width: 701px) {
-  .dt[data-table="families"] td[data-col="family"] a, .dt[data-table="events"] td[data-col="event"] a {
+  .dt:not(.fmp-matrix):not(.fmp-members):not(.fmp-report__table):not(.evp-report__table):not(.evp-people-table):not(.repp-table) tbody tr { box-shadow: inset 5px 0 0 var(--c1); }
+  .dt:not(.fmp-matrix):not(.fmp-members):not(.fmp-report__table):not(.evp-report__table):not(.evp-people-table):not(.repp-table) :is(td[data-col="name"], td[data-col="family"], td[data-col="event"], td[data-col="visitor"], td[data-col="person"]) a {
     background: linear-gradient(135deg, var(--c1), var(--c2)); -webkit-background-clip: text; background-clip: text; color: transparent;
   }
-  .dt[data-table="families"] tbody tr, .dt[data-table="events"] tbody tr { box-shadow: inset 5px 0 0 var(--c1); }
 }
 @media (max-width: 700px) {
-  .dt[data-table="families"] tbody tr, .dt[data-table="events"] tbody tr {
+  .dt:not(.fmp-matrix):not(.fmp-members):not(.fmp-report__table):not(.evp-report__table):not(.evp-people-table):not(.repp-table) tbody tr {
     position: relative; overflow: hidden; border: 0; border-radius: 18px; padding-top: 0;
     background: var(--color-surface); box-shadow: 0 8px 20px color-mix(in srgb, var(--c1) 22%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--c1) 25%, transparent);
   }
-  .dt[data-table="families"] td[data-col="family"], .dt[data-table="events"] td[data-col="event"] {
-    margin: 0 calc(-1 * var(--space-4)); padding: var(--space-3) var(--space-4); color: #fff; gap: 2px;
+  .dt:not(.fmp-matrix):not(.fmp-members):not(.fmp-report__table):not(.evp-report__table):not(.evp-people-table):not(.repp-table) tbody tr :is(td[data-col="name"], td[data-col="family"], td[data-col="event"], td[data-col="visitor"], td[data-col="person"]),
+  .us-table tbody tr td:first-child, .ap-table tbody tr td:first-child, .msgp-history-table tbody tr td:first-child {
+    grid-column: 1 / -1; order: -2; margin: 0 calc(-1 * var(--space-4)); padding: var(--space-3) var(--space-4); color: #fff; gap: 2px;
     background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3);
   }
-  .dt[data-table="families"] td[data-col="family"] a, .dt[data-table="events"] td[data-col="event"] a { color: #fff; font-size: 1.15em; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
-  .dt[data-table="families"] td[data-col="family"] .dt__sub, .dt[data-table="events"] td[data-col="event"] .dt__sub,
-  .dt[data-table="families"] td[data-col="family"] .muted, .dt[data-table="events"] td[data-col="event"] .muted { color: rgba(255,255,255,.85); }
-  .dt[data-table="families"] td::before, .dt[data-table="events"] td::before { color: var(--c1); }
-  .dt[data-table="families"] td[data-col="family"]::before, .dt[data-table="events"] td[data-col="event"]::before { display: none; }
+  .dt:not(.fmp-matrix):not(.fmp-members):not(.fmp-report__table):not(.evp-report__table):not(.evp-people-table):not(.repp-table) tbody tr :is(td[data-col="name"], td[data-col="family"], td[data-col="event"], td[data-col="visitor"], td[data-col="person"]) *,
+  .us-table tbody tr td:first-child *, .ap-table tbody tr td:first-child *, .msgp-history-table tbody tr td:first-child * { color: rgba(255,255,255,.92); }
+  .dt:not(.fmp-matrix):not(.fmp-members):not(.fmp-report__table):not(.evp-report__table):not(.evp-people-table):not(.repp-table) tbody tr :is(td[data-col="name"], td[data-col="family"], td[data-col="event"], td[data-col="visitor"], td[data-col="person"]) a { color: #fff; font-size: 1.12em; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .dt:not(.fmp-matrix):not(.fmp-members):not(.fmp-report__table):not(.evp-report__table):not(.evp-people-table):not(.repp-table) td::before { color: var(--c1); }
+  .dt td[data-col="name"]::before, .dt td[data-col="family"]::before, .dt td[data-col="event"]::before, .dt td[data-col="visitor"]::before, .dt td[data-col="person"]::before,
+  .us-table td:first-child::before, .ap-table td:first-child::before, .msgp-history-table td:first-child::before { display: none; }
+  .dt td[data-col="photo"] { margin-top: var(--space-3); }
 }
-@media (max-width: 700px) {
-  .dt[data-table="families"] td[data-col="family"] *, .dt[data-table="events"] td[data-col="event"] * { color: rgba(255,255,255,.92); }
-  .dt[data-table="families"] td[data-col="family"] a, .dt[data-table="events"] td[data-col="event"] a { color: #fff; }
+
+/* Notifications: coloured rows */
+.nt-item { border-radius: 16px; border: 0; margin-bottom: var(--space-2); background: linear-gradient(90deg, color-mix(in srgb, var(--c1, #6d28d9) 12%, var(--color-surface)), var(--color-surface) 55%); box-shadow: inset 5px 0 0 var(--c1, #6d28d9), 0 4px 12px color-mix(in srgb, var(--c1, #6d28d9) 14%, transparent); --c1: #6d28d9; }
+.nt-item:nth-child(4n+2) { --c1: #0369a1; }
+.nt-item:nth-child(4n+3) { --c1: #15803d; }
+.nt-item:nth-child(4n+4) { --c1: #c2410c; }
+.nt-item.is-unread { border-inline-start: 0; box-shadow: inset 5px 0 0 var(--c1), 0 0 0 2px color-mix(in srgb, #fbbf24 70%, transparent), 0 6px 16px color-mix(in srgb, var(--c1) 22%, transparent); }
+.nt-item .nt-item__title { color: var(--c1); font-weight: 800; }
+
+/* Settings / Help / Mithai / Seva cards: gradient title bar */
+.st-card, .hp-section, .sv-block, .km-tree-card { overflow: hidden; border: 0; box-shadow: 0 8px 20px rgba(91,33,182,.13), inset 0 0 0 1px rgba(91,33,182,.14); }
+.st-card > .st-card__title, .sv-block > h3, .km-tree-card > h3, .hp-section > summary {
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-3); padding: var(--space-3) var(--space-4); color: #fff;
+  background: linear-gradient(135deg, #5b21b6, #a855f7); text-shadow: 0 1px 2px rgba(0,0,0,.22); font-weight: 800; box-shadow: inset 0 1px 0 rgba(255,255,255,.3);
 }
+.hp-section > summary { margin-bottom: 0; cursor: pointer; }
+.hp-section[open] > summary { margin-bottom: var(--space-3); }
+.hp-section:nth-of-type(8n+2) > summary, .st-card:nth-of-type(8n+2) > .st-card__title, .sv-block:nth-of-type(8n+2) > h3 { background: linear-gradient(135deg, #0369a1, #38bdf8); }
+.hp-section:nth-of-type(8n+3) > summary, .st-card:nth-of-type(8n+3) > .st-card__title, .sv-block:nth-of-type(8n+3) > h3 { background: linear-gradient(135deg, #15803d, #4ade80); }
+.hp-section:nth-of-type(8n+4) > summary, .st-card:nth-of-type(8n+4) > .st-card__title, .sv-block:nth-of-type(8n+4) > h3 { background: linear-gradient(135deg, #c2410c, #fb923c); }
+.hp-section:nth-of-type(8n+5) > summary, .st-card:nth-of-type(8n+5) > .st-card__title, .sv-block:nth-of-type(8n+5) > h3 { background: linear-gradient(135deg, #be185d, #f472b6); }
+.hp-section:nth-of-type(8n+6) > summary, .st-card:nth-of-type(8n+6) > .st-card__title, .sv-block:nth-of-type(8n+6) > h3 { background: linear-gradient(135deg, #0f766e, #2dd4bf); }
+.hp-section:nth-of-type(8n+7) > summary, .st-card:nth-of-type(8n+7) > .st-card__title, .sv-block:nth-of-type(8n+7) > h3 { background: linear-gradient(135deg, #a16207, #f5b82e); }
+.hp-section:nth-of-type(8n+8) > summary, .st-card:nth-of-type(8n+8) > .st-card__title, .sv-block:nth-of-type(8n+8) > h3 { background: linear-gradient(135deg, #4338ca, #818cf8); }
+.hp-section > summary * { color: #fff; }
 
 </style>
   <style>
@@ -31020,7 +31047,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.58.0';
+  const APP_VERSION = '0.58.1';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
