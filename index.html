@@ -8624,7 +8624,7 @@ function boot() {
       'reg.fullName': 'Full name',
       'reg.nameGu': 'Gujarati name',
       'reg.mobile': 'Mobile number',
-      'reg.mobileHint': '10 digits. +91 and spaces are fine.',
+      'reg.mobileHint': 'Optional. 10 digits. +91 and spaces are fine.',
       'reg.altMobile': 'Alternate mobile',
       'reg.dob': 'Date of birth',
       'reg.age': 'Age',
@@ -8700,7 +8700,7 @@ function boot() {
       'reg.fullName': 'પૂરું નામ (અંગ્રેજી)',
       'reg.nameGu': 'ગુજરાતી નામ',
       'reg.mobile': 'મોબાઇલ નંબર',
-      'reg.mobileHint': '૧૦ આંકડા. +91 અને ખાલી જગ્યા ચાલશે.',
+      'reg.mobileHint': 'વૈકલ્પિક. ૧૦ આંકડા. +91 અને ખાલી જગ્યા ચાલશે.',
       'reg.altMobile': 'વૈકલ્પિક મોબાઇલ',
       'reg.dob': 'જન્મ તારીખ',
       'reg.age': 'ઉંમર',
@@ -8887,7 +8887,7 @@ function boot() {
       { name: 'name', label: t('reg.fullName'), required: true, value: initial.name || '', attrs: { maxlength: '80' } },
       { name: 'nameGu', label: t('reg.nameGu'), value: initial.nameGu || '', attrs: { maxlength: '80', lang: 'gu' } },
       {
-        name: 'mobile', type: 'tel', label: t('reg.mobile'), required: true, value: initial.mobile || '',
+        name: 'mobile', type: 'tel', label: t('reg.mobile'), value: initial.mobile || '',
         placeholder: '98XXXXXXXX', attrs: { inputmode: 'numeric', maxlength: '16' },
         validate: (v) => mobileError(v),
         onChange: (v) => { if (Domain.normalizeMobile(v).length >= 10) kit.fields.mobile.setError(mobileError(v)); },
@@ -8946,6 +8946,7 @@ function boot() {
     ];
 
     function mobileError(value) {
+      if (!Domain.normalizeMobile(value)) return '';
       if (!Domain.isValidMobile(value)) return t('reg.err.mobile');
       const owner = findMobileOwner(DataService.list('bhakts'), value, editing && editing.id);
       return owner ? t('reg.err.mobileDup', { name: owner.name, code: owner.code || '—' }) : '';
@@ -14584,7 +14585,7 @@ function boot() {
       'xl.pv.column': 'Column {letter}',
 
       'xl.map.title': 'Map columns',
-      'xl.map.help': 'Choose which column of your file holds each detail. Name, Mobile and Village are required.',
+      'xl.map.help': 'Choose which column of your file holds each detail. Name and Village are required; Mobile is optional.',
       'xl.map.none': '— Not mapped —',
       'xl.map.required': 'required',
       'xl.map.missing': 'Map the required columns first: {fields}.',
@@ -14754,7 +14755,7 @@ function boot() {
       'xl.tpl.sheet': 'Bhakts',
       'xl.tpl.help': 'Instructions',
       'xl.tpl.line1': 'Fill one bhakt per row on the "Bhakts" sheet. Keep the first row (column names).',
-      'xl.tpl.line2': 'Required: Name, Mobile (10 digits, starting 6-9) and Village.',
+      'xl.tpl.line2': 'Required: Name and Village. Mobile is optional (if given: 10 digits, starting 6-9).',
       'xl.tpl.line3': 'Date of Birth: write as DD/MM/YYYY or YYYY-MM-DD. Leave blank if unknown.',
       'xl.tpl.line4': 'Qualification: Primary, Secondary, Higher Secondary, ITI, Diploma, Graduate, Postgraduate, Doctorate or Other.',
       'xl.tpl.line5': 'Occupation: Student, Private Job, Government Job, Business, Farmer, Professional, Homemaker, Retired or Other.',
@@ -15009,7 +15010,7 @@ function boot() {
     { key: 'gender', aliases: ['gender', 'sex', 'જાતિ', 'લિંગ'] },
     { key: 'bloodGroup', aliases: ['bloodgroup', 'blood', 'bloodtype', 'bg', 'બ્લડગ્રુપ', 'લોહીનુંગ્રુપ'] },
     { key: 'name', required: true, aliases: ['name', 'englishname', 'fullname', 'bhaktname', 'naam', 'નામ', 'ભક્તનુંનામ'] },
-    { key: 'mobile', required: true, aliases: ['mobile', 'mobileno', 'mobilenumber', 'phone', 'phoneno', 'contact', 'contactno', 'cell', 'whatsapp', 'મોબાઇલ', 'મોબાઈલ', 'ફોન'] },
+    { key: 'mobile', required: false, aliases: ['mobile', 'mobileno', 'mobilenumber', 'phone', 'phoneno', 'contact', 'contactno', 'cell', 'whatsapp', 'મોબાઇલ', 'મોબાઈલ', 'ફોન'] },
     { key: 'village', required: true, aliases: ['village', 'gam', 'gaam', 'town', 'ગામ'] },
     { key: 'city', aliases: ['city', 'citytown', 'town', 'શહેર'] },
     { key: 'zone', aliases: ['zone', 'ઝોન'] },
@@ -15252,6 +15253,10 @@ function boot() {
     ctx.bhakts.forEach((b) => {
       [b.mobile, b.altMobile].forEach((m) => { const n = Domain.normalizeMobile(m); if (n && !owners.has(n)) owners.set(n, b); });
     });
+    // Bhakts without a mobile number are matched by name + village instead.
+    const nameKey = (n, v) => `${norm(n)}|${norm(v)}`;
+    const byName = new Map();
+    ctx.bhakts.forEach((b) => { if (!Domain.normalizeMobile(b.mobile) && b.name) { const k = nameKey(b.name, b.village); if (!byName.has(k)) byName.set(k, b); } });
     const seen = new Map();
     const at = (cells, key) => (mapping[key] >= 0 ? cells[mapping[key]] : '');
     return rows.map((row) => {
@@ -15275,7 +15280,7 @@ function boot() {
       values.mapUrl = mapLinkFrom(cellText(at(row.cells, 'mapUrl')));
       if (cellText(at(row.cells, 'mapUrl')) && !values.mapUrl) warnings.push('invalidMap');
       if (!values.name) issues.push('missingName');
-      if (!Domain.isValidMobile(values.mobile)) issues.push('invalidMobile');
+      if (values.mobile && !Domain.isValidMobile(values.mobile)) issues.push('invalidMobile');
       if (!values.village) issues.push('missingVillage');
       const dob = parseDate(at(row.cells, 'dob'), today);
       if (dob === null) issues.push('invalidDate'); else values.dob = dob;
@@ -15301,7 +15306,7 @@ function boot() {
       let dupOf = null;
       if (Domain.isValidMobile(values.mobile) && seen.has(values.mobile)) { issues.push('duplicateMobile'); dupOf = seen.get(values.mobile); }
       const failed = issues.some((i) => BLOCKING.includes(i));
-      const match = Domain.isValidMobile(values.mobile) ? owners.get(values.mobile) || null : null;
+      const match = Domain.isValidMobile(values.mobile) ? owners.get(values.mobile) || null : (!values.mobile && values.name ? byName.get(nameKey(values.name, values.village)) || null : null);
       let status = 'new';
       if (failed) status = 'failed';
       else if (dupOf) status = 'dupFile';
@@ -22061,10 +22066,10 @@ function boot() {
       onSubmit(values, form) {
         const name = String(values.name || '').trim();
         if (!name) { form.showError(t('pk.err.name')); return false; }
-        if (!Domain.isValidMobile(values.mobile)) { form.showError(t('pk.err.mobile')); return false; }
+        if (String(values.mobile || '').trim() && !Domain.isValidMobile(values.mobile)) { form.showError(t('pk.err.mobile')); return false; }
         const mobile = Domain.normalizeMobile(values.mobile);
         const bhakts = DataService.list('bhakts');
-        const owner = bhakts.find((b) => Domain.normalizeMobile(b.mobile) === mobile || Domain.normalizeMobile(b.altMobile) === mobile);
+        const owner = !mobile ? null : bhakts.find((b) => Domain.normalizeMobile(b.mobile) === mobile || Domain.normalizeMobile(b.altMobile) === mobile);
         if (owner) {
           Utils.toast(t('pk.err.dup', { name: owner.name, code: owner.code || '' }), 'warning');
           onCreated(owner);
@@ -31063,7 +31068,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.58.2';
+  const APP_VERSION = '0.58.3';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
