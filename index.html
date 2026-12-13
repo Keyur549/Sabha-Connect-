@@ -2750,6 +2750,24 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 @media (min-width: 701px) { .et-lbl { display: none; } }
 @media (max-width:700px){ .dt[data-view="trips"] td.dt__actions [data-action="et-msg"]{ grid-column:1/-1; } }
 
+/* v0.59.2: clickable overview tiles + people list */
+.evp-stat--click { cursor: pointer; transition: transform .12s; }
+.evp-stat--click:active { transform: scale(.97); }
+.evp-stat--click[aria-pressed="true"] { outline: 3px solid #fbbf24; outline-offset: 2px; }
+.evp-ov-tap { margin: var(--space-2) 0; font-weight: 600; }
+.evp-ovlist__head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.evp-ovlist__list { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+.evp-ovlist__row { --c1: #5b21b6; --c2: #a855f7; display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-3); border-radius: 14px; background: linear-gradient(90deg, color-mix(in srgb, var(--c1) 12%, var(--color-surface)), var(--color-surface)); box-shadow: inset 5px 0 0 var(--c1); }
+.evp-ovlist__row--1 { --c1: #0369a1; } .evp-ovlist__row--2 { --c1: #15803d; } .evp-ovlist__row--3 { --c1: #c2410c; } .evp-ovlist__row--4 { --c1: #be185d; } .evp-ovlist__row--5 { --c1: #0f766e; } .evp-ovlist__row--6 { --c1: #a16207; } .evp-ovlist__row--7 { --c1: #4338ca; }
+.evp-ovlist__who { display: grid; gap: 1px; min-width: 0; }
+.evp-ovlist__who strong { font-size: 1.1em; font-weight: 800; color: var(--c1); }
+.evp-ovlist__who small { color: var(--color-text-muted); font-weight: 600; }
+/* Coming & Bus fare: premium heading and bold values */
+.et-title { margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-3); padding: var(--space-3) var(--space-4); color: #fff; font-weight: 800; background: linear-gradient(135deg, #5b21b6, #a855f7); border-radius: 18px 18px 0 0; }
+.dt[data-view="trips"] td { font-weight: 700; }
+.dt[data-view="trips"] td::before { font-weight: 800; }
+.et-panel .seg__btn { font-weight: 800; }
+
 </style>
   <style>
 /* ==========================================================================
@@ -21250,7 +21268,7 @@ function boot() {
       'evp.tab.upcoming': 'Upcoming',
       'evp.tab.past': 'Past',
       'evp.tab.reports': 'Event Reports',
-      'evp.dtab.overview': 'Overview', 'evp.seva.title': 'Seva of this event', 'evp.seva.entries': 'Seva entries', 'evp.seva.people': 'Bhaktas available for seva', 'evp.seva.types': 'Kinds of seva',
+      'evp.dtab.overview': 'Overview', 'evp.ov.count': '{n} bhakts', 'evp.ov.kk': 'Karyakarta', 'evp.ov.all': 'All karyakartas', 'evp.ov.none': 'No karyakarta', 'evp.ov.empty': 'Nobody in this list.', 'evp.ov.tap': 'Tap a box to see the bhakts', 'evp.ov.msg': 'Namaste {name}, {event} is on {when}{place}. Please tell us whether you will come (by bus or on your own).', 'evp.ov.noMobile': 'No mobile', 'evp.ov.close': 'Close', 'evp.ov.mine': 'My bhakts', 'evp.seva.title': 'Seva of this event', 'evp.seva.entries': 'Seva entries', 'evp.seva.people': 'Bhaktas available for seva', 'evp.seva.types': 'Kinds of seva',
       'evp.dtab.registration': 'Registration',
       'evp.dtab.attendance': 'Attendance',
       'evp.dtab.list': 'Bhakt List',
@@ -21328,7 +21346,7 @@ function boot() {
       'evp.tab.upcoming': 'આવનાર',
       'evp.tab.past': 'પૂર્ણ થયેલા',
       'evp.tab.reports': 'કાર્યક્રમ રિપોર્ટ',
-      'evp.dtab.overview': 'સારાંશ', 'evp.seva.title': 'આ કાર્યક્રમની સેવા', 'evp.seva.entries': 'સેવા નોંધ', 'evp.seva.people': 'સેવા માટે ઉપલબ્ધ ભક્તો', 'evp.seva.types': 'સેવાના પ્રકાર',
+      'evp.dtab.overview': 'સારાંશ', 'evp.ov.count': '{n} ભક્તો', 'evp.ov.kk': 'કાર્યકર્તા', 'evp.ov.all': 'બધા કાર્યકર્તા', 'evp.ov.none': 'કાર્યકર્તા નથી', 'evp.ov.empty': 'આ યાદીમાં કોઈ નથી.', 'evp.ov.tap': 'ભક્તો જોવા ડબ્બા પર ક્લિક કરો', 'evp.ov.msg': 'નમસ્તે {name}, {event} {when}{place} છે. કૃપા કરીને જણાવો કે તમે આવશો કે નહીં (બસથી કે જાતે).', 'evp.ov.noMobile': 'મોબાઈલ નથી', 'evp.ov.close': 'બંધ કરો', 'evp.ov.mine': 'મારા ભક્તો', 'evp.seva.title': 'આ કાર્યક્રમની સેવા', 'evp.seva.entries': 'સેવા નોંધ', 'evp.seva.people': 'સેવા માટે ઉપલબ્ધ ભક્તો', 'evp.seva.types': 'સેવાના પ્રકાર',
       'evp.dtab.registration': 'નોંધણી',
       'evp.dtab.attendance': 'હાજરી',
       'evp.dtab.list': 'ભક્ત યાદી',
@@ -21669,17 +21687,50 @@ function boot() {
       ]);
     }
 
+    const ov = { show: '', kk: null };
+    function overviewPeople(event, stats) {
+      const A = SabhaConnect.Access; const own = A && A.level() === 'karyakarta' ? A.myKaryakartaId() : '';
+      if (ov.kk === null) ov.kk = own || '';
+      const pick = { invited: (r) => r.invited, registered: (r) => r.registration === 'registered', pending: (r) => r.invited && !r.registration, present: (r) => r.attendance === 'present' }[ov.show];
+      const base = stats.rows.filter(pick);
+      const kkIds = Array.from(new Set(base.map((r) => r.karyakartaId || '')));
+      const rows = base.filter((r) => ov.kk === '' || (ov.kk === '__none' ? !r.karyakartaId : r.karyakartaId === ov.kk)).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+      const sel = el('select', { class: 'select', dataset: { field: 'ov-kk' }, 'aria-label': t('evp.ov.kk'), onchange: (e) => { ov.kk = e.target.value; draw(); } }, [
+        el('option', { value: '', text: t('evp.ov.all') }),
+        ...kkIds.filter(Boolean).map((id) => ({ id, name: kkName(id) || id })).sort((a, b) => a.name.localeCompare(b.name)).map((k) => el('option', { value: k.id, text: k.name })),
+        kkIds.includes('') ? el('option', { value: '__none', text: t('evp.ov.none') }) : null,
+      ].filter(Boolean));
+      sel.value = ov.kk;
+      const M = SabhaConnect.Messages;
+      const msg = (r) => t('evp.ov.msg', { name: r.name, event: event.name || '', when: whenText(event), place: event.location ? ` (${event.location})` : '' });
+      const label = { invited: 'evp.stat.invited', registered: 'evp.stat.registered', pending: 'evp.stat.pending', present: 'evp.stat.present' }[ov.show];
+      return el('section', { class: 'card evp-ovlist', dataset: { view: 'ov-people', show: ov.show } }, [
+        el('div', { class: 'evp-ovlist__head' }, [el('h3', { text: `${t(label)} — ${t('evp.ov.count', { n: fmtNumber(rows.length) })}` }), el('button', { class: 'btn btn--ghost btn--sm', type: 'button', onclick: () => { ov.show = ''; draw(); }, text: t('evp.ov.close') })]),
+        sel,
+        rows.length ? el('ul', { class: 'evp-ovlist__list' }, rows.map((r, i) => {
+          const url = M && M.waLink ? M.waLink(r.mobile, msg(r)) : '';
+          return el('li', { class: `evp-ovlist__row evp-ovlist__row--${i % 8}`, dataset: { key: r.key } }, [
+            el('div', { class: 'evp-ovlist__who' }, [el('strong', { text: r.name }), el('small', { text: [r.village, r.mobile].filter(Boolean).join(' · ') }), el('small', { text: `${t('evp.ov.kk')}: ${kkName(r.karyakartaId) || '—'}` })]),
+            url ? el('a', { class: 'btn btn--primary btn--sm', href: url, target: '_blank', rel: 'noopener', dataset: { action: 'ov-wa' } }, [icon('message-circle'), 'WhatsApp']) : el('span', { class: 'badge badge--neutral', text: t('evp.ov.noMobile') }),
+          ]);
+        })) : el('p', { class: 'muted', text: t('evp.ov.empty') }),
+      ]);
+    }
+    const clickStat = (card, key) => { card.classList.add('evp-stat--click'); card.setAttribute('role', 'button'); card.tabIndex = 0; card.setAttribute('aria-pressed', String(ov.show === key));
+      const go = () => { ov.show = ov.show === key ? '' : key; draw(); }; card.addEventListener('click', go); card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); return card; };
+
     function overviewTab(event, stats) {
       const reg = Events.registrationState(event, ctx.today);
       const fact = (l, v) => el('div', { class: 'vs-fact' }, [el('dt', { text: l }), el('dd', {}, [].concat(v))]);
       return el('div', { class: 'evp-overview' }, [
         el('div', { class: 'grid vs-stats' }, [
-          statCard('invited', fmtNumber(stats.invited), t('evp.stat.invited')),
-          statCard('registered', fmtNumber(stats.registered), t('evp.stat.registered'), stats.guests ? `+${fmtNumber(stats.guests)} ${t('evp.stat.guests')}` : ''),
-          statCard('pending', fmtNumber(stats.pending), t('evp.stat.pending')),
-          statCard('present', fmtNumber(stats.present), t('evp.stat.present')),
+          clickStat(statCard('invited', fmtNumber(stats.invited), t('evp.stat.invited')), 'invited'),
+          clickStat(statCard('registered', fmtNumber(stats.registered), t('evp.stat.registered'), stats.guests ? `+${fmtNumber(stats.guests)} ${t('evp.stat.guests')}` : ''), 'registered'),
+          clickStat(statCard('pending', fmtNumber(stats.pending), t('evp.stat.pending')), 'pending'),
+          clickStat(statCard('present', fmtNumber(stats.present), t('evp.stat.present')), 'present'),
           statCard('expected', event.expectedAttendance === '' ? '—' : fmtNumber(event.expectedAttendance), t('evp.stat.expected'), stats.expectedPercent === null ? '' : pct(stats.expectedPercent)),
         ]),
+        ov.show ? overviewPeople(event, stats) : el('p', { class: 'muted evp-ov-tap', text: t('evp.ov.tap') }),
         sevaSection(event),
         el('section', { class: 'card evp-facts' }, [el('dl', { class: 'vs-facts' }, [
           fact(t('ev.f.coordinator'), dash(kkName(event.coordinatorId))),
@@ -22224,7 +22275,7 @@ function boot() {
   };
 
   /** Quick add for someone missing from the database: basics only, duplicate mobile numbers are refused. */
-  function addNew(onCreated) {
+  function addNew(onCreated, ownId) {
     if (!canAddBhakt()) { Utils.toast(t('pk.noPerm'), 'error'); return; }
     Modal.form({
       title: t('pk.addTitle'), description: t('pk.addHint'), submitLabel: t('pk.save'),
@@ -22253,7 +22304,7 @@ function boot() {
         const created = DataService.create('bhakts', {
           code: BD ? BD.nextCode(bhakts) : '', name, nameGu: '', mobile, altMobile: '', gender: '', village: String(values.village || '').trim(), city: String(values.city || '').trim(),
           zone: String(values.zone || '').trim(), address: '', qualification: values.qualification || '', occupation: values.occupation || '', category: 'new',
-          joinedOn: Utils.todayISO(), karyakartaId: '', introducedById: '', followupKaryakartaId: '', sabhaGroup: '', notes: '', status: 'active',
+          joinedOn: Utils.todayISO(), karyakartaId: ownId || '', introducedById: '', followupKaryakartaId: '', sabhaGroup: '', notes: '', status: 'active',
         });
         onCreated(created);
         return true;
@@ -22278,7 +22329,9 @@ function boot() {
       list.querySelectorAll('li').forEach((li) => li.classList.toggle('is-selected', li.dataset.id === row.id));
     }
     // optional "Karyakarta" drop-down: shows that karyakarta's bhakts even before anything is typed
-    const kkSelect = config.karyakartaFilter ? el('select', { class: 'select pk-kk', dataset: { field: 'pk-kk' }, 'aria-label': t('pk.kk') }, [
+    const own = config.ownOnly && config.karyakartaId ? config.karyakartaId : '';
+    const mineOnly = (r) => r.kind === 'bhakt' && (r.record.karyakartaId === own || r.record.followupKaryakartaId === own);
+    const kkSelect = config.karyakartaFilter && !own ? el('select', { class: 'select pk-kk', dataset: { field: 'pk-kk' }, 'aria-label': t('pk.kk') }, [
       el('option', { value: '', text: t('pk.kkAll') }),
       ...DataService.list('karyakartas').filter((k) => k.status !== 'inactive').sort((a, b) => String(a.name).localeCompare(String(b.name))).map((k) => el('option', { value: k.id, text: k.name })),
     ]) : null;
@@ -22290,6 +22343,7 @@ function boot() {
         ? search(input.value, { includeKaryakartas: config.includeKaryakartas })
         : DataService.list('bhakts').filter((b) => b.karyakartaId === kk).sort((a, b) => String(a.name).localeCompare(String(b.name))).map((b) => ({ kind: 'bhakt', id: b.id, record: b, score: 1 }));
       if (kk) rows = rows.filter((r) => r.kind !== 'bhakt' || r.record.karyakartaId === kk);
+      if (own) rows = (typedNow ? rows : DataService.list('bhakts').filter((b) => b.karyakartaId === own || b.followupKaryakartaId === own).sort((a, b) => String(a.name).localeCompare(String(b.name))).map((b) => ({ kind: 'bhakt', id: b.id, record: b, score: 1 }))).filter(mineOnly);
       list.replaceChildren(...rows.slice(0, LIMIT).map((row) => {
         const r = row.record;
         const sub = [r.code, r.mobile, [r.village, r.zone, r.city].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
@@ -22302,13 +22356,13 @@ function boot() {
           ].filter(Boolean)),
         ]);
       }));
-      const typed = typedNow || (kkSelect && kkSelect.value);
+      const typed = typedNow || own || (kkSelect && kkSelect.value);
       status.textContent = !typed ? t('pk.hint') : rows.length ? (rows.length > LIMIT ? t('pk.more', { n: LIMIT }) : t('pk.count', { n: rows.length })) : t('pk.none');
     }
     input.addEventListener('input', Utils.debounce(draw, 150));
 
     const addButton = canAddBhakt()
-      ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'pk-new' }, onclick: () => addNew((record) => { input.value = record.name; draw(); choose({ kind: 'bhakt', id: record.id, record }); }), text: t('pk.addNew') })
+      ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'pk-new' }, onclick: () => addNew((record) => { input.value = record.name; draw(); choose({ kind: 'bhakt', id: record.id, record }); }, own), text: t('pk.addNew') })
       : null;
 
     const body = el('div', { class: 'pk' }, [kkSelect, input, status, list, error, detail, addButton ? el('div', { class: 'pk-new' }, [addButton]) : null].filter(Boolean));
@@ -22325,7 +22379,7 @@ function boot() {
         },
       }],
     });
-    if (kkSelect && kkSelect.value) draw();
+    if (own || (kkSelect && kkSelect.value)) draw();
     setTimeout(() => input.focus(), 50);
     return api;
   }
@@ -22558,7 +22612,7 @@ function boot() {
 
   /** Add availability: find the bhakt in the existing database first; the form then asks only for seva details. */
   function addAvailability() {
-    SabhaConnect.BhaktPicker.pick({ karyakartaFilter: true, karyakartaId: ownKaryakartaId(), onPick: (row) => openAvailability(null, row.record) });
+    SabhaConnect.BhaktPicker.pick({ karyakartaFilter: true, ownOnly: true, karyakartaId: ownKaryakartaId(), onPick: (row) => openAvailability(null, row.record) });
   }
 
   KINDS.mithai = {
@@ -22680,7 +22734,7 @@ function boot() {
 
   function addParticipant(kind, parent) {
     SabhaConnect.BhaktPicker.pick({
-      karyakartaFilter: true, karyakartaId: ownKaryakartaId(),
+      karyakartaFilter: true, ownOnly: true, karyakartaId: ownKaryakartaId(),
       exclude: (pickKind, id) => (pickKind === 'bhakt' ? alreadyMessage(kind, parent, id) : ''),
       onPick: (row) => openEntry(kind, parent, row.record, null),
     });
@@ -30051,7 +30105,10 @@ function boot() {
       }
       case 'sevaAvailability': {
         // A karyakarta records the availability of bhaktas and changes only entries they added themselves.
-        if (op === 'create') return { ...record, addedBy: myId() };
+        if (op === 'create') {
+          if (record.bhaktId && !ownsBhakt(DataService.get('bhakts', record.bhaktId))) throw new ForbiddenError('ac.denied.own');
+          return { ...record, addedBy: myId() };
+        }
         if (!previous || previous.addedBy !== myId()) throw new ForbiddenError('ac.denied.own');
         return { ...record, addedBy: myId() };
       }
@@ -30098,7 +30155,10 @@ function boot() {
         throw new ForbiddenError('ac.denied.own');
       }
       case 'sevaParticipants': {
-        if (op === 'create') return { ...record, addedBy: myId() };
+        if (op === 'create') {
+          if (record.bhaktId && !ownsBhakt(DataService.get('bhakts', record.bhaktId))) throw new ForbiddenError('ac.denied.own');
+          return { ...record, addedBy: myId() };
+        }
         if (!previous || previous.addedBy !== myId()) throw new ForbiddenError('ac.denied.own');
         return record;
       }
@@ -31243,7 +31303,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.59.1';
+  const APP_VERSION = '0.59.2';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
