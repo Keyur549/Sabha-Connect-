@@ -2768,6 +2768,25 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 .dt[data-view="trips"] td::before { font-weight: 800; }
 .et-panel .seg__btn { font-weight: 800; }
 
+/* v0.59.3 */
+.et-fares { margin: var(--space-2) 0; padding: var(--space-3); border-radius: 16px; background: var(--color-primary-soft); box-shadow: inset 5px 0 0 #7c3aed; }
+.et-fares__title { margin: 0 0 var(--space-2); font-weight: 800; color: #5b21b6; }
+.et-fares__grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-2); }
+.et-fare { display: flex; flex-direction: column; padding: var(--space-2) var(--space-3); border-radius: 12px; color: #fff; background: linear-gradient(135deg, #5b21b6, #a855f7); box-shadow: 0 4px 10px rgba(0,0,0,.15); }
+.et-fare small { opacity: .95; font-weight: 700; }
+.et-fare strong { font-size: 1.25em; font-weight: 800; }
+.et-fare--1 { background: linear-gradient(135deg, #0369a1, #38bdf8); } .et-fare--2 { background: linear-gradient(135deg, #15803d, #4ade80); } .et-fare--3 { background: linear-gradient(135deg, #c2410c, #fb923c); }
+.et-fares__note { margin: var(--space-2) 0 0; font-weight: 600; }
+.et-today { cursor: default; flex-direction: column; align-items: flex-start; gap: 4px; }
+.et-today[role="button"] { cursor: pointer; }
+.et-today[aria-pressed="true"] { outline: 3px solid #fbbf24; outline-offset: 2px; }
+.et-today small { opacity: .9; font-weight: 600; }
+.et-remind-btn { color: #fff; border: 0; font-weight: 800; background: linear-gradient(135deg, #be185d, #f472b6); box-shadow: 0 4px 12px rgba(190,24,93,.3); }
+.et-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* overview karyakarta filter: bold, coloured, bigger */
+.evp-ovlist select { width: 100%; min-height: 52px; margin-top: var(--space-2); padding: 0 var(--space-4); font-size: 1.1rem; font-weight: 800; color: #fff; border: 0; border-radius: 14px; background-color: #5b21b6; background-image: linear-gradient(135deg, #5b21b6, #a855f7); box-shadow: 0 6px 16px rgba(91,33,182,.35); }
+.evp-ovlist select option { color: #1f2a44; background: #fff; font-weight: 700; }
+
 </style>
   <style>
 /* ==========================================================================
@@ -20814,7 +20833,7 @@ function boot() {
       'et.err.own': 'You can add only your own bhakts.', 'et.err.dup': 'This bhakt is already added to this event.', 'et.err.bhakt': 'Choose a bhakt.', 'et.err.num': 'Enter a valid number.', 'et.err.paid': 'Paid amount cannot be more than the fare.',
       'et.f.paidOn': 'Payment date', 'et.col.paidOn': 'Paid on', 'et.today': 'Added today', 'et.new': 'New', 'et.todayLine': 'Added today: {n} bhakts ({bus} by bus, {persons} persons).', 'et.todayNone': 'No bhakt added today yet.', 'et.err.date': 'Enter the payment date.',
       'et.reg.n': 'Registered for bus', 'et.reg.full': 'Fully paid', 'et.reg.part': 'Part paid', 'et.reg.none': 'Not paid yet', 'et.reg.due': 'Total due', 'et.reg.bhakts': '{n} bhakts', 'et.reg.persons': '{p} persons', 'et.reg.received': '{amt} received', 'et.info.fares': 'Bus fare per person', 'et.info.types': 'Registered by bus type', 'et.info.collector': 'Fare collector', 'et.payBtnShort': 'Payment', 'et.editShort': 'Edit', 'et.delShort': 'Delete',
-      'et.opt.no': 'No', 'et.opt.yes': 'Yes, remove it', 'et.hist': 'Payment history', 'et.hist.none': 'No payment yet.', 'et.f.now': 'Amount received now (₹)', 'et.f.undo': 'Remove the last payment entry?', 'et.payLeft': 'Fare {fare} · received {paid} · due {due}',
+      'et.busFare': 'Bus fare', 'et.todayTap': 'Tap to show only these', 'et.opt.no': 'No', 'et.opt.yes': 'Yes, remove it', 'et.hist': 'Payment history', 'et.hist.none': 'No payment yet.', 'et.f.now': 'Amount received now (₹)', 'et.f.undo': 'Remove the last payment entry?', 'et.payLeft': 'Fare {fare} · received {paid} · due {due}',
       'et.regLine': 'Registered for bus: {n} bhakts ({p} persons). Fully paid: {full} bhakts ({fullAmt}). Part paid: {part} bhakts ({partAmt} received). Not paid: {none} bhakts. Total due: {due}.',
       'et.remind': 'Remind pending', 'et.remindTitle': 'Fare reminders', 'et.remindNone': 'Nobody has a pending fare.', 'et.msgBtn': 'Message', 'et.noMobile': 'No mobile', 'et.sendWa': 'WhatsApp',
       'et.msg': 'Namaste {name}, your bus fare for "{event}" is pending: {due} (total {fare}, paid {paid}). Please pay it to {collector}. Thank you.',
@@ -20833,7 +20852,7 @@ function boot() {
       'et.err.own': 'તમે ફક્ત તમારા ભક્તો ઉમેરી શકો.', 'et.err.dup': 'આ ભક્ત આ કાર્યક્રમમાં પહેલેથી ઉમેરાયેલ છે.', 'et.err.bhakt': 'ભક્ત પસંદ કરો.', 'et.err.num': 'સાચો આંકડો લખો.', 'et.err.paid': 'ભરેલી રકમ ભાડા કરતાં વધુ ન હોઈ શકે.',
       'et.f.paidOn': 'ચુકવણીની તારીખ', 'et.col.paidOn': 'ક્યારે ભર્યું', 'et.today': 'આજે ઉમેરાયા', 'et.new': 'નવું', 'et.todayLine': 'આજે ઉમેરાયા: {n} ભક્તો (બસથી {bus}, કુલ {persons} વ્યક્તિ).', 'et.todayNone': 'આજે હજી કોઈ ભક્ત ઉમેરાયા નથી.', 'et.err.date': 'ચુકવણીની તારીખ લખો.',
       'et.reg.n': 'બસ માટે નોંધાયા', 'et.reg.full': 'પૂરું ભર્યું', 'et.reg.part': 'અડધું ભર્યું', 'et.reg.none': 'હજી ભર્યું નથી', 'et.reg.due': 'કુલ બાકી', 'et.reg.bhakts': '{n} ભક્તો', 'et.reg.persons': '{p} વ્યક્તિ', 'et.reg.received': '{amt} મળ્યા', 'et.info.fares': 'વ્યક્તિ દીઠ બસ ભાડું', 'et.info.types': 'બસના પ્રકાર પ્રમાણે નોંધાયા', 'et.info.collector': 'ભાડું ઉઘરાવનાર', 'et.payBtnShort': 'ચુકવણી', 'et.editShort': 'ફેરફાર', 'et.delShort': 'કાઢો',
-      'et.opt.no': 'ના', 'et.opt.yes': 'હા, કાઢી નાખો', 'et.hist': 'ચુકવણીનો ઇતિહાસ', 'et.hist.none': 'હજી કોઈ ચુકવણી નથી.', 'et.f.now': 'હમણાં મળેલી રકમ (₹)', 'et.f.undo': 'છેલ્લી ચુકવણીની નોંધ કાઢી નાખવી?', 'et.payLeft': 'ભાડું {fare} · મળ્યું {paid} · બાકી {due}',
+      'et.busFare': 'બસ ભાડું', 'et.todayTap': 'ફક્ત આમને જોવા ક્લિક કરો', 'et.opt.no': 'ના', 'et.opt.yes': 'હા, કાઢી નાખો', 'et.hist': 'ચુકવણીનો ઇતિહાસ', 'et.hist.none': 'હજી કોઈ ચુકવણી નથી.', 'et.f.now': 'હમણાં મળેલી રકમ (₹)', 'et.f.undo': 'છેલ્લી ચુકવણીની નોંધ કાઢી નાખવી?', 'et.payLeft': 'ભાડું {fare} · મળ્યું {paid} · બાકી {due}',
       'et.regLine': 'બસ માટે નોંધાયા: {n} ભક્તો ({p} વ્યક્તિ). પૂરું ભર્યું: {full} ભક્તો ({fullAmt}). અડધું ભર્યું: {part} ભક્તો ({partAmt} મળ્યા). ભર્યું નથી: {none} ભક્તો. કુલ બાકી: {due}.',
       'et.remind': 'બાકીવાળાને યાદ અપાવો', 'et.remindTitle': 'ભાડાની યાદી', 'et.remindNone': 'કોઈનું ભાડું બાકી નથી.', 'et.msgBtn': 'સંદેશ', 'et.noMobile': 'મોબાઈલ નથી', 'et.sendWa': 'WhatsApp',
       'et.msg': 'નમસ્તે {name}, "{event}" માટે તમારું બસ ભાડું બાકી છે: {due} (કુલ {fare}, ભર્યું {paid}). કૃપા કરીને {collector} ને આપી દેજો. આભાર.',
@@ -21197,7 +21216,7 @@ function boot() {
       ]));
       Utils.renderIcons();
     };
-    const filters = el('div', { class: 'seg', role: 'group' }, [['', 'et.filter.all'], ['bus', 'et.mode.bus'], ['self', 'et.mode.self'], ['pending', 'et.pay.pending'], ['partial', 'et.pay.partial'], ['paid', 'et.pay.paid'], ['today', 'et.today']].map(([v, k]) => el('button', { class: 'seg__btn', type: 'button', dataset: { etFilter: v }, 'aria-pressed': String(state.filter === v), text: t(k), onclick: (e) => { state.filter = v; filters.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); draw(); } })));
+    const filters = el('div', { class: 'seg', role: 'group' }, [['', 'et.filter.all'], ['bus', 'et.mode.bus'], ['self', 'et.mode.self'], ['pending', 'et.pay.pending'], ['partial', 'et.pay.partial'], ['paid', 'et.pay.paid']].map(([v, k]) => el('button', { class: 'seg__btn', type: 'button', dataset: { etFilter: v }, 'aria-pressed': String(state.filter === v), text: t(k), onclick: (e) => { state.filter = v; filters.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); draw(); } })));
     const kkIds = Array.from(new Set(all.map((r) => r.bhakt.karyakartaId || r.trip.addedBy).filter(Boolean)));
     const kkNames = new Map(DataService.list('karyakartas').map((k) => [k.id, k.name]));
     const kkFilter = false && kkIds.length ? el('select', { class: 'select', dataset: { field: 'et-kk' }, 'aria-label': t('et.col.kk'), onchange: (ev) => { state.kk = ev.target.value; draw(); } }, [el('option', { value: '', text: t('pk.kkAll') })].concat(kkIds.map((id) => ({ id, name: kkNames.get(id) || id })).sort((a, b) => a.name.localeCompare(b.name)).map((k) => el('option', { value: k.id, text: k.name })))) : null;
@@ -21217,9 +21236,21 @@ function boot() {
         tile('due', t('et.reg.due'), money(bus.reduce((n, r) => n + due(r.trip), 0)), ''),
       ]);
     };
+    const fareBox = () => {
+      if (!out) return el('p', { class: 'muted', dataset: { view: 'et-fare' }, text: fareLine });
+      const chips = BUS_TYPES.filter((k) => ownFare(event, k) !== null).map((k) => [typeLabel(k), money(ownFare(event, k))]);
+      if (hasVal(event && event.busFare) && !chips.length) chips.push([t('et.busFare'), money(event.busFare)]);
+      if (!chips.length) return el('p', { class: 'muted', dataset: { view: 'et-fare' }, text: t('et.noFare') });
+      return el('div', { class: 'et-fares', dataset: { view: 'et-fare' } }, [
+        el('h4', { class: 'et-fares__title', text: t('et.info.fares') }),
+        el('div', { class: 'et-fares__grid' }, chips.map(([n, f], i) => el('div', { class: `et-fare et-fare--${i % 4}` }, [el('small', { text: n }), el('strong', { text: f })]))),
+        event.busDetails ? el('p', { class: 'et-fares__note', text: event.busDetails }) : null,
+      ].filter(Boolean));
+    };
     const todayRows = all.filter((r) => r.today);
-    const todayBox = (out && (canPay(event) || level() === 'admin')) ? el('div', { class: 'et-today', dataset: { view: 'et-today' } }, [icon('bell-ring'), el('span', { text: todayRows.length ? t('et.todayLine', { n: fmt(todayRows.length), bus: fmt(todayRows.filter((r) => r.trip.mode === 'bus').length), persons: fmt(todayRows.reduce((n, r) => n + (Math.round(num(r.trip.persons)) || 1), 0)) }) : t('et.todayNone') }),
-      todayRows.length ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'et-show-today' }, text: t('et.today'), onclick: () => { state.filter = 'today'; filters.querySelectorAll('.seg__btn').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.etFilter === 'today'))); draw(); } }) : null].filter(Boolean)) : null;
+    const syncFilters = () => filters.querySelectorAll('.seg__btn').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.etFilter === state.filter)));
+    const toggleToday = () => { state.filter = state.filter === 'today' ? '' : 'today'; syncFilters(); todayBox && todayBox.setAttribute('aria-pressed', String(state.filter === 'today')); draw(); };
+    const todayBox = (out && (canPay(event) || level() === 'admin')) ? el('div', { class: 'et-today', role: todayRows.length ? 'button' : undefined, tabindex: todayRows.length ? '0' : undefined, 'aria-pressed': String(state.filter === 'today'), dataset: { view: 'et-today', action: todayRows.length ? 'et-show-today' : '' }, onclick: todayRows.length ? toggleToday : undefined, onkeydown: (e) => { if (todayRows.length && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleToday(); } } }, [icon('bell-ring'), el('span', { text: todayRows.length ? t('et.todayLine', { n: fmt(todayRows.length), bus: fmt(todayRows.filter((r) => r.trip.mode === 'bus').length), persons: fmt(todayRows.reduce((n, r) => n + (Math.round(num(r.trip.persons)) || 1), 0)) }) : t('et.todayNone') }), todayRows.length ? el('small', { text: t('et.todayTap') }) : null].filter(Boolean)) : null;
     draw();
     return el('section', { class: 'et-panel', dataset: { panel: 'trips' } }, [
       statsHost,
@@ -21228,12 +21259,11 @@ function boot() {
         el('div', { class: 'et-actions' }, [
           canAdd() ? el('button', { class: 'btn btn--primary btn--sm', type: 'button', dataset: { action: 'et-add' }, onclick: () => addFlow(event, redraw) }, [icon('user-plus'), t('et.add')]) : null,
           canAdd() ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'et-add-family' }, onclick: () => addFamily(event, redraw) }, [icon('users'), t('et.addFamily')]) : null,
+          out && (canPay(event) || level() === 'admin') && all.some((r) => r.status === 'pending' || r.status === 'partial') ? el('button', { class: 'btn btn--sm et-remind-btn', type: 'button', dataset: { action: 'et-remind' }, onclick: () => openReminders(event, all) }, [icon('message-circle'), t('et.remind')]) : null,
         ].filter(Boolean)),
-        el('p', { class: 'muted', dataset: { view: 'et-fare' }, text: fareLine }),
-        out ? typesLine : null,
+        fareBox(),
         todayBox,
         regLine(),
-        out && (canPay(event) || level() === 'admin') && all.some((r) => r.status === 'pending' || r.status === 'partial') ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'et-remind' }, onclick: () => openReminders(event, all) }, [icon('message-circle'), t('et.remind')]) : null,
         level() === 'karyakarta' && !canPay(event) ? el('p', { class: 'muted', text: t('et.mine') }) : null,
         out ? el('p', { class: 'muted', dataset: { view: 'et-payinfo' }, text: [t('et.collectorIs', { name: event.fareCollectorId ? (DataService.get('karyakartas', event.fareCollectorId) || {}).name || '—' : t('et.collectorAdmin') }), level() === 'karyakarta' ? t(canPay(event) ? 'et.collector' : 'et.noPay') : ''].filter(Boolean).join(' ') }) : null,
         !canAdd() ? el('p', { class: 'muted', text: t('et.view') }) : null,
@@ -31303,7 +31333,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.59.2';
+  const APP_VERSION = '0.59.3';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
