@@ -2643,16 +2643,16 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
     background: var(--color-surface); box-shadow: 0 8px 20px color-mix(in srgb, var(--c1) 22%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--c1) 25%, transparent);
   }
   .dt:not(.fmp-matrix):not(.fmp-members):not(.fmp-report__table):not(.evp-report__table):not(.evp-people-table):not(.repp-table) tbody tr :is(td[data-col="name"], td[data-col="family"], td[data-col="event"], td[data-col="visitor"], td[data-col="person"]),
-  .us-table tbody tr td:first-child, .ap-table tbody tr td:first-child, .msgp-history-table tbody tr td:first-child {
+  .us-table tbody tr td:nth-child(2), .ap-table tbody tr td:first-child, .msgp-history-table tbody tr td:first-child {
     grid-column: 1 / -1; order: -2; margin: 0 calc(-1 * var(--space-4)); padding: var(--space-3) var(--space-4); color: #fff; gap: 2px;
     background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3);
   }
   .dt:not(.fmp-matrix):not(.fmp-members):not(.fmp-report__table):not(.evp-report__table):not(.evp-people-table):not(.repp-table) tbody tr :is(td[data-col="name"], td[data-col="family"], td[data-col="event"], td[data-col="visitor"], td[data-col="person"]) *,
-  .us-table tbody tr td:first-child *, .ap-table tbody tr td:first-child *, .msgp-history-table tbody tr td:first-child * { color: rgba(255,255,255,.92); }
+  .us-table tbody tr td:nth-child(2) *, .ap-table tbody tr td:first-child *, .msgp-history-table tbody tr td:first-child * { color: rgba(255,255,255,.92); }
   .dt:not(.fmp-matrix):not(.fmp-members):not(.fmp-report__table):not(.evp-report__table):not(.evp-people-table):not(.repp-table) tbody tr :is(td[data-col="name"], td[data-col="family"], td[data-col="event"], td[data-col="visitor"], td[data-col="person"]) a { color: #fff; font-size: 1.12em; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
   .dt:not(.fmp-matrix):not(.fmp-members):not(.fmp-report__table):not(.evp-report__table):not(.evp-people-table):not(.repp-table) td::before { color: var(--c1); }
   .dt td[data-col="name"]::before, .dt td[data-col="family"]::before, .dt td[data-col="event"]::before, .dt td[data-col="visitor"]::before, .dt td[data-col="person"]::before,
-  .us-table td:first-child::before, .ap-table td:first-child::before, .msgp-history-table td:first-child::before { display: none; }
+  .us-table td:nth-child(2)::before, .ap-table td:first-child::before, .msgp-history-table td:first-child::before { display: none; }
   .dt td[data-col="photo"] { margin-top: var(--space-3); }
 }
 
@@ -2684,10 +2684,10 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 /* v0.58.2 fixes: avatar + blood-group badge readable inside the coloured band, photo merges with the band */
 @media (max-width: 700px) {
   .dt tbody tr td:is([data-col="name"],[data-col="family"],[data-col="event"],[data-col="visitor"],[data-col="person"]) .badge,
-  .us-table tbody tr td:first-child .badge, .ap-table tbody tr td:first-child .badge { background: #fff !important; color: var(--c1) !important; font-weight: 800; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .us-table tbody tr td:nth-child(2) .badge, .ap-table tbody tr td:first-child .badge { background: #fff !important; color: var(--c1) !important; font-weight: 800; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
   .dt tbody tr td:is([data-col="name"],[data-col="family"],[data-col="event"],[data-col="visitor"],[data-col="person"]) .avatar,
   .dt tbody tr td:is([data-col="name"],[data-col="family"],[data-col="event"],[data-col="visitor"],[data-col="person"]) .avatar *,
-  .us-table tbody tr td:first-child .avatar, .ap-table tbody tr td:first-child .avatar { background: #fff !important; color: var(--c1) !important; font-weight: 800; box-shadow: 0 0 0 2px rgba(255,255,255,.5); }
+  .us-table tbody tr td:nth-child(2) .avatar, .ap-table tbody tr td:first-child .avatar { background: #fff !important; color: var(--c1) !important; font-weight: 800; box-shadow: 0 0 0 2px rgba(255,255,255,.5); }
   .dt tbody tr td[data-col="photo"] {
     grid-column: 1 / -1; order: -3; margin: 0 calc(-1 * var(--space-4)); padding: var(--space-3) var(--space-4) 0;
     background: linear-gradient(135deg, var(--c1), var(--c2)); display: flex; align-items: center;
@@ -2696,6 +2696,10 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
   .dt tbody tr td[data-col="photo"] + td[data-col] { box-shadow: none; }
 }
 @media (max-width:700px){ .dt tbody tr td[data-col="photo"]{ margin-bottom: -10px; padding-bottom: 10px; } }
+
+@media (max-width: 700px) {
+  .us-table tbody tr td:nth-child(2) *, .us-table tbody tr td:nth-child(2) strong { color: #fff; }
+}
 
 </style>
   <style>
@@ -2977,15 +2981,16 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
           <div class="menu-wrap" id="profile-wrap">
             <button class="profile-btn" id="profile-btn" type="button" aria-haspopup="true" aria-expanded="false"
                     aria-controls="profile-panel" data-i18n-label="ui.profile.menu" aria-label="Profile menu">
-              <span class="avatar" aria-hidden="true">A</span>
+              <span class="avatar" data-field="profile-initial" aria-hidden="true">A</span>
               <svg class="ico ico--small profile-btn__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <div class="popover popover--right profile-panel" id="profile-panel" hidden>
               <div class="profile-panel__who">
-                <span class="avatar avatar--lg" aria-hidden="true">A</span>
+                <span class="avatar avatar--lg" data-field="profile-initial" aria-hidden="true">A</span>
                 <div>
-                  <strong data-i18n="ui.profile.name">Admin</strong>
-                  <span data-i18n="ui.profile.role">Administrator</span>
+                  <strong data-field="profile-name">Admin</strong>
+                  <span data-field="profile-role">Administrator</span>
+                  <small data-field="profile-login" hidden></small>
                 </div>
               </div>
               <a class="menu-item" href="#/settings" data-i18n="ui.profile.myProfile">My profile</a>
@@ -4546,6 +4551,7 @@ function boot() {
       'ui.profile.role': 'Administrator',
       'ui.profile.note': 'Frontend-only workspace. Your data stays in this browser.',
       'ui.profile.myProfile': 'My profile',
+      'ui.profile.lvl.karyakarta': 'Karyakarta login', 'ui.profile.lvl.viewer': 'View-only login', 'ui.profile.loginId': 'Login ID: {email}',
       'ui.mode.label': 'Data source',
       'ui.mode.real': 'My data',
       'ui.mode.sample': 'Sample data',
@@ -4644,6 +4650,7 @@ function boot() {
       'ui.profile.role': 'વ્યવસ્થાપક',
       'ui.profile.note': 'ફક્ત ફ્રન્ટએન્ડ વર્કસ્પેસ. તમારો ડેટા આ બ્રાઉઝરમાં જ રહે છે.',
       'ui.profile.myProfile': 'મારી પ્રોફાઇલ',
+      'ui.profile.lvl.karyakarta': 'કાર્યકર્તા લોગિન', 'ui.profile.lvl.viewer': 'ફક્ત જોવા માટેનું લોગિન', 'ui.profile.loginId': 'લોગિન ID: {email}',
       'ui.mode.label': 'ડેટા સ્રોત',
       'ui.mode.real': 'મારો ડેટા',
       'ui.mode.sample': 'નમૂનારૂપ ડેટા',
@@ -6277,6 +6284,28 @@ function boot() {
     });
   }
 
+  /** Profile menu: shows who is signed in (name, role, login id); the admin keeps "Admin". */
+  function refreshProfile() {
+    const C = global.SabhaConnect.Cloud;
+    const A = global.SabhaConnect.Access;
+    const cs = C && C.state ? C.state() : null;
+    const email = cs && cs.user && cs.user.email ? cs.user.email : '';
+    const member = A && A.member ? A.member() : null;
+    const set = (field, text) => qsa(`[data-field="${field}"]`).forEach((n) => { n.textContent = text; });
+    const loginEl = qs('[data-field="profile-login"]');
+    if (!member) {
+      const name = I18n.t('ui.profile.name');
+      set('profile-name', name); set('profile-role', I18n.t('ui.profile.role')); set('profile-initial', (name || 'A').trim().charAt(0).toUpperCase());
+      if (loginEl) { loginEl.hidden = !email; loginEl.textContent = email ? I18n.t('ui.profile.loginId', { email }) : ''; }
+      return;
+    }
+    const kk = member.karyakartaId ? DataService.get('karyakartas', member.karyakartaId) : null;
+    const name = member.name || (kk && kk.name) || String(member.email || email).split('@')[0] || I18n.t('ui.profile.name');
+    set('profile-name', name); set('profile-role', I18n.t(`ui.profile.lvl.${member.level}`)); set('profile-initial', name.trim().charAt(0).toUpperCase());
+    const mail = member.email || email;
+    if (loginEl) { loginEl.hidden = !mail; loginEl.textContent = mail ? I18n.t('ui.profile.loginId', { email: mail }) : ''; }
+  }
+
   function initPopovers() {
     [
       { button: '#notif-btn', panel: '#notif-panel' },
@@ -6511,9 +6540,13 @@ function boot() {
   /* ---------- Public API ---------- */
 
   SabhaConnect.Layout = {
+    refreshProfile,
     init() {
       initTheme();
       initFontSize();
+      refreshProfile();
+      if (global.SabhaConnect.Cloud && global.SabhaConnect.Cloud.onChange) global.SabhaConnect.Cloud.onChange(refreshProfile);
+      I18n.onChange(refreshProfile);
       initLanguage();
       initPopovers();
       initNotifications();
@@ -30011,6 +30044,7 @@ function boot() {
   function setMember(next) {
     member = next && LEVELS.includes(next.level) && next.level !== 'admin' ? { ...next } : null;
     applyScreens();
+    try { const L = global.SabhaConnect.Layout; if (L && L.refreshProfile) L.refreshProfile(); } catch (e) { /* layout not ready */ }
   }
 
   function can(action, collection) {
@@ -30228,7 +30262,7 @@ function boot() {
     node.setAttribute('data-i18n', key);
     node.textContent = I18n.t(key);
   }
-  function setState(patch) { Object.assign(state, patch); updateFooter(); emit(); }
+  function setState(patch) { Object.assign(state, patch); updateFooter(); emit(); try { const L = global.SabhaConnect.Layout; if (L && L.refreshProfile) L.refreshProfile(); } catch (e) { /* layout not ready */ } }
 
   let backend = null;
   let applying = false;
@@ -30675,7 +30709,7 @@ function boot() {
       try { data = JSON.parse(global.localStorage.getItem(memberKey(user.uid)) || 'null'); } catch (e) { data = null; }
     }
     if (!data || data.active === false || !['karyakarta', 'viewer'].includes(data.level)) return null;
-    return { level: data.level, karyakartaId: data.karyakartaId || '', sevaAdmin: data.sevaAdmin === true, email: user.email || '', uid: user.uid };
+    return { level: data.level, karyakartaId: data.karyakartaId || '', sevaAdmin: data.sevaAdmin === true, name: data.name || '', email: user.email || '', uid: user.uid };
   }
 
   async function onAuth(user) {
@@ -31068,7 +31102,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.58.3';
+  const APP_VERSION = '0.58.4';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
