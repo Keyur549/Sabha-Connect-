@@ -2701,6 +2701,20 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
   .us-table tbody tr td:nth-child(2) *, .us-table tbody tr td:nth-child(2) strong { color: #fff; }
 }
 
+/* v0.58.5: bus fare list: bold name, "added today" box, readable attendance tiles */
+.et-today { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: var(--space-2) 0; padding: var(--space-3); border-radius: 14px; color: #fff; font-weight: 700; background: linear-gradient(135deg, #c2410c, #fb923c); box-shadow: 0 6px 16px rgba(194,65,12,.3); }
+.et-today .btn { background: #fff; color: #c2410c; border: 0; font-weight: 800; }
+.et-today .ico { color: #fff; }
+.et-name { font-size: 1.05em; font-weight: 800; }
+.et-new { margin-inline: 6px; font-weight: 800; }
+@media (max-width: 700px) {
+  .dt td[data-col="name"] .et-name { font-size: 1.15em; }
+  .dt td[data-col="name"] .et-new { background: #fff; color: #c2410c; }
+  .dt td[data-col="name"] small { color: rgba(255,255,255,.85); }
+}
+.mini-stat strong, .mini-stat[class] strong { color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,.2); }
+@media (max-width:700px){ .dt td[data-col="name"] .et-new{ align-self:flex-start; width:auto; margin:2px 0; } }
+
 </style>
   <style>
 /* ==========================================================================
@@ -20734,6 +20748,7 @@ function boot() {
       'et.fareInfo': 'Bus fare per person: {fare}', 'et.noFare': 'No bus fare is set for this event. Admin can set it in Edit event.',
       'et.empty': 'No one added yet. Add the bhakts who will come.', 'et.mine': 'Showing only the bhakts you added.',
       'et.err.own': 'You can add only your own bhakts.', 'et.err.dup': 'This bhakt is already added to this event.', 'et.err.bhakt': 'Choose a bhakt.', 'et.err.num': 'Enter a valid number.', 'et.err.paid': 'Paid amount cannot be more than the fare.',
+      'et.f.paidOn': 'Payment date', 'et.col.paidOn': 'Paid on', 'et.today': 'Added today', 'et.new': 'New', 'et.todayLine': 'Added today: {n} bhakts ({bus} by bus, {persons} persons).', 'et.todayNone': 'No bhakt added today yet.', 'et.err.date': 'Enter the payment date.',
       'et.toast.added': '{name} added.', 'et.toast.saved': 'Saved.', 'et.toast.removed': 'Removed.', 'et.remove': 'Remove {name} from this event?', 'et.edit': 'Edit — {name}',
       'et.export': 'Bus & Fare', 'et.filter.all': 'All', 'et.view': 'View only: you cannot add.', 'et.noEvents': 'No upcoming events.', 'et.notComing': 'Not coming', 'et.coming': 'Coming', 'et.cityNote': 'This event is in the city: no bus or fare. Just add who is coming.', 'et.yes': 'Yes, fully paid', 'et.no': 'No, use the amount above', 'et.editBtn': 'Edit',
     },
@@ -20747,6 +20762,7 @@ function boot() {
       'et.fareInfo': 'બસ ભાડું પ્રતિ વ્યક્તિ: {fare}', 'et.noFare': 'આ કાર્યક્રમ માટે બસ ભાડું નક્કી નથી. એડમિન "કાર્યક્રમ સુધારો" માં નક્કી કરી શકે.',
       'et.empty': 'હજી કોઈ ઉમેર્યું નથી. આવનાર ભક્તો ઉમેરો.', 'et.mine': 'ફક્ત તમે ઉમેરેલા ભક્તો દેખાય છે.',
       'et.err.own': 'તમે ફક્ત તમારા ભક્તો ઉમેરી શકો.', 'et.err.dup': 'આ ભક્ત આ કાર્યક્રમમાં પહેલેથી ઉમેરાયેલ છે.', 'et.err.bhakt': 'ભક્ત પસંદ કરો.', 'et.err.num': 'સાચો આંકડો લખો.', 'et.err.paid': 'ભરેલી રકમ ભાડા કરતાં વધુ ન હોઈ શકે.',
+      'et.f.paidOn': 'ચુકવણીની તારીખ', 'et.col.paidOn': 'ક્યારે ભર્યું', 'et.today': 'આજે ઉમેરાયા', 'et.new': 'નવું', 'et.todayLine': 'આજે ઉમેરાયા: {n} ભક્તો (બસથી {bus}, કુલ {persons} વ્યક્તિ).', 'et.todayNone': 'આજે હજી કોઈ ભક્ત ઉમેરાયા નથી.', 'et.err.date': 'ચુકવણીની તારીખ લખો.',
       'et.toast.added': '{name} ઉમેર્યા.', 'et.toast.saved': 'સેવ થયું.', 'et.toast.removed': 'કાઢી નાખ્યું.', 'et.remove': '{name} ને આ કાર્યક્રમમાંથી કાઢી નાખવા?', 'et.edit': 'સુધારો — {name}',
       'et.export': 'બસ અને ભાડું', 'et.filter.all': 'બધા', 'et.view': 'ફક્ત જોવા: ઉમેરી શકાય નહીં.', 'et.noEvents': 'આવનારો કોઈ કાર્યક્રમ નથી.', 'et.notComing': 'નહીં આવે', 'et.coming': 'આવશે', 'et.cityNote': 'આ કાર્યક્રમ શહેરમાં છે: બસ કે ભાડું નથી. ફક્ત કોણ આવશે તે ઉમેરો.', 'et.yes': 'હા, પૂરું ભરાયું', 'et.no': 'ના, ઉપરની રકમ રાખો', 'et.editBtn': 'સુધારો',
     },
@@ -20816,13 +20832,15 @@ function boot() {
       fields: [
         { name: 'paid', type: 'number', label: `${t('et.f.paid')} (${t('et.col.fare')}: ${money(trip.fare)})`, value: String(trip.paid || 0), attrs: { min: '0', step: '1', inputmode: 'numeric' } },
         { name: 'paidFull', type: 'select', label: t('et.f.paidFull'), value: 'no', options: [{ value: 'no', label: t('et.no') }, { value: 'yes', label: t('et.yes') }] },
+        { name: 'paidOn', type: 'date', label: t('et.f.paidOn'), value: trip.paidOn || Utils.todayISO(), attrs: { max: Utils.todayISO() } },
       ],
       onSubmit: (v, f) => {
         let paid = Number(v.paid === '' ? 0 : v.paid);
         if (v.paidFull === 'yes') paid = num(trip.fare);
         if (!Number.isFinite(paid) || paid < 0) { f.showError(t('et.err.num')); return false; }
         if (paid > num(trip.fare)) { f.showError(t('et.err.paid')); return false; }
-        try { DataService.update(COL, trip.id, { paid }); } catch (e) { f.showError(e && e.message ? t(e.message) : String(e)); return false; }
+        if (paid > 0 && !Utils.isISODate(v.paidOn)) { f.showError(t('et.err.date')); return false; }
+        try { DataService.update(COL, trip.id, { paid, paidOn: paid > 0 ? v.paidOn : '' }); } catch (e) { f.showError(e && e.message ? t(e.message) : String(e)); return false; }
         Utils.toast(t('et.toast.saved'), 'success');
         if (onSaved) onSaved();
         return true;
@@ -20846,7 +20864,8 @@ function boot() {
         { name: 'fare', type: 'number', label: t('et.f.fare'), value: String(existing ? (existing.mode === 'bus' && !existing.fareManual ? defaultFare(event, persons0, existing.busType) : (existing.fare || 0)) : defaultFare(event, persons0)), attrs: { min: '0', step: '1', inputmode: 'numeric' },
           hint: fareText(event) ? t('et.fares', { text: fareText(event) }) : t('et.noFare') },
         ...(canPay(event) ? [{ name: 'paid', type: 'number', label: t('et.f.paid'), value: String(existing ? existing.paid || 0 : 0), attrs: { min: '0', step: '1', inputmode: 'numeric' } },
-        { name: 'paidFull', type: 'select', label: t('et.f.paidFull'), value: 'no', options: [{ value: 'no', label: t('et.no') }, { value: 'yes', label: t('et.yes') }] }] : []),
+        { name: 'paidFull', type: 'select', label: t('et.f.paidFull'), value: 'no', options: [{ value: 'no', label: t('et.no') }, { value: 'yes', label: t('et.yes') }] },
+        { name: 'paidOn', type: 'date', label: t('et.f.paidOn'), value: (existing && existing.paidOn) || Utils.todayISO(), attrs: { max: Utils.todayISO() } }] : []),
         { name: 'note', label: t('et.f.note'), value: existing ? existing.note || '' : '' },
       ],
       onSubmit: (v, f) => {
@@ -20859,7 +20878,8 @@ function boot() {
         if (!Number.isFinite(fare) || fare < 0 || !Number.isFinite(paid) || paid < 0) { f.showError(t('et.err.num')); return false; }
         if (bus && pays && v.paidFull === 'yes') paid = fare;
         if (paid > fare) { f.showError(t('et.err.paid')); return false; }
-        const record = { eventId: event.id, bhaktId: bhakt.id, mode: v.mode === 'bus' ? 'bus' : 'self', busType: bus ? (v.busType || defaultType(event)) : '', fareManual: bus && fare !== defaultFare(event, persons, v.busType || defaultType(event)), persons, fare, ...(pays || !existing ? { paid } : {}), note: String(v.note || '').trim() };
+        if (bus && pays && paid > 0 && !Utils.isISODate(v.paidOn)) { f.showError(t('et.err.date')); return false; }
+        const record = { eventId: event.id, bhaktId: bhakt.id, mode: v.mode === 'bus' ? 'bus' : 'self', busType: bus ? (v.busType || defaultType(event)) : '', fareManual: bus && fare !== defaultFare(event, persons, v.busType || defaultType(event)), persons, fare, ...(pays || !existing ? { paid, paidOn: bus && pays && paid > 0 ? v.paidOn : '' } : {}), note: String(v.note || '').trim() };
         try {
           if (existing) DataService.update(COL, existing.id, record); else DataService.create(COL, { ...record, addedBy: level() === 'admin' ? (bhakt.karyakartaId || '') : myId() });
         } catch (e) { f.showError(e && e.message ? t(e.message) : String(e)); return false; }
@@ -20876,6 +20896,10 @@ function boot() {
         if (form.fields.mode.get() !== 'bus' || manual) return;
         form.set('fare', String(defaultFare(event, Math.max(1, Math.round(Number(form.get('persons'))) || 1), curType())));
       };
+      const payNames = ['busType', 'fare', 'paid', 'paidFull', 'paidOn'];
+      const syncMode = () => { const bus = form.fields.mode.get() === 'bus'; payNames.forEach((n) => { if (form.fields[n] && form.fields[n].el) form.fields[n].el.hidden = !bus; }); };
+      const modeNode = form.fields.mode.el; if (modeNode) { modeNode.addEventListener('change', syncMode); modeNode.addEventListener('input', syncMode); }
+      syncMode();
       const fareNode = form.fields.fare.el;
       if (fareNode) fareNode.addEventListener('input', (ev) => { if (ev.isTrusted !== false) manual = true; });
       if (existing && existing.mode === 'bus' && !manual) refill();
@@ -21000,17 +21024,24 @@ function boot() {
   }
 
   /** Rows for the screen and the Excel sheet. */
+  function isToday(iso) {
+    if (!iso) return false;
+    const d = new Date(iso); if (Number.isNaN(d.getTime())) return false;
+    const n = new Date();
+    return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+  }
+
   function rows(event) {
     const kks = new Map(DataService.list('karyakartas').map((k) => [k.id, k.name]));
     return list(event.id).map((x) => {
       const b = DataService.get('bhakts', x.bhaktId) || {};
-      return { trip: x, name: b.name || '—', code: b.code || '', mobile: b.mobile || '', kk: kks.get(b.karyakartaId) || kks.get(x.addedBy) || '—', bhakt: b, status: payStatus(x) };
+      return { trip: x, name: b.name || '—', code: b.code || '', mobile: b.mobile || '', kk: kks.get(b.karyakartaId) || kks.get(x.addedBy) || '—', bhakt: b, status: payStatus(x), today: isToday(x.createdAt) };
     }).sort((a, b) => a.name.localeCompare(b.name));
   }
 
   function exportRows(event) {
-    const head = [t('et.col.name'), 'Code', t('evp.col.mobile'), t('et.col.kk'), t('et.col.mode'), t('et.col.type'), t('et.col.persons'), t('et.col.fare'), t('et.col.paid'), t('et.col.due'), t('et.col.status'), t('et.col.note')];
-    return [head].concat(rows(event).map((r) => [r.name, r.code, r.mobile, r.kk, t(`et.mode.${r.trip.mode}`), r.trip.mode === 'bus' ? typeLabel(r.trip.busType) : '', r.trip.persons || 1, r.trip.mode === 'bus' ? num(r.trip.fare) : '', r.trip.mode === 'bus' ? num(r.trip.paid) : '', r.trip.mode === 'bus' ? due(r.trip) : '', r.status === 'self' || r.status === 'free' ? '' : t(`et.pay.${r.status}`), r.trip.note || '']));
+    const head = [t('et.col.name'), 'Code', t('evp.col.mobile'), t('et.col.kk'), t('et.col.mode'), t('et.col.type'), t('et.col.persons'), t('et.col.fare'), t('et.col.paid'), t('et.col.due'), t('et.col.paidOn'), t('et.col.status'), t('et.col.note')];
+    return [head].concat(rows(event).map((r) => [r.name, r.code, r.mobile, r.kk, t(`et.mode.${r.trip.mode}`), r.trip.mode === 'bus' ? typeLabel(r.trip.busType) : '', r.trip.persons || 1, r.trip.mode === 'bus' ? num(r.trip.fare) : '', r.trip.mode === 'bus' ? num(r.trip.paid) : '', r.trip.mode === 'bus' ? due(r.trip) : '', r.trip.mode === 'bus' && r.trip.paidOn ? r.trip.paidOn : '', r.status === 'self' || r.status === 'free' ? '' : t(`et.pay.${r.status}`), r.trip.note || '']));
   }
 
   /** The "Coming & Bus fare" tab of one event. redraw() is called after every change. */
@@ -21033,20 +21064,21 @@ function boot() {
     const body = el('div', { class: 'dt-wrap' });
     const draw = () => {
       drawStats();
-      const shown = all.filter(inKk).filter((r) => !state.filter || (state.filter === 'bus' ? r.trip.mode === 'bus' : state.filter === 'self' ? r.trip.mode === 'self' : r.status === state.filter));
+      const shown = all.filter(inKk).filter((r) => !state.filter || (state.filter === 'today' ? r.today : state.filter === 'bus' ? r.trip.mode === 'bus' : state.filter === 'self' ? r.trip.mode === 'self' : r.status === state.filter));
       if (!all.length) { body.replaceChildren(el('p', { class: 'fx-empty', dataset: { empty: 'trips' }, text: t('et.empty') })); return; }
       body.replaceChildren(el('table', { class: 'dt', dataset: { view: 'trips' } }, [
-        el('thead', {}, [el('tr', {}, (out ? ['name', 'kk', 'mode', 'persons', 'fare', 'paid', 'due', 'status', ''] : ['name', 'kk', 'persons', '']).map((c) => el('th', { scope: 'col', text: c ? t(`et.col.${c}`) : '' })))]),
+        el('thead', {}, [el('tr', {}, (out ? ['name', 'kk', 'mode', 'persons', 'fare', 'paid', 'due', 'paidOn', 'status', ''] : ['name', 'kk', 'persons', '']).map((c) => el('th', { scope: 'col', text: c ? t(`et.col.${c}`) : '' })))]),
         el('tbody', {}, shown.map((r) => {
           const x = r.trip; const bus = x.mode === 'bus'; const mine = canEditTrip(x);
-          return el('tr', { dataset: { trip: x.id, bhakt: x.bhaktId, mode: x.mode, status: r.status } }, [
-            el('td', { dataset: { label: t('et.col.name') } }, [el('strong', { text: r.name }), r.code ? el('small', { class: 'muted', text: ` ${r.code}` }) : null].filter(Boolean)),
+          return el('tr', { dataset: { trip: x.id, bhakt: x.bhaktId, mode: x.mode, status: r.status, today: r.today ? '1' : '0' } }, [
+            el('td', { dataset: { label: t('et.col.name'), col: 'name' } }, [el('strong', { class: 'et-name', text: r.name }), r.today ? el('span', { class: 'badge badge--gold et-new', text: t('et.new') }) : null, r.code ? el('small', { class: 'muted', text: ` ${r.code}` }) : null].filter(Boolean)),
             el('td', { dataset: { label: t('et.col.kk') }, text: r.kk }),
             out && el('td', { dataset: { label: t('et.col.mode') } }, [el('span', { class: `badge ${bus ? 'badge--gold' : 'badge--neutral'}`, text: bus ? `${t('et.mode.bus')}${x.busType ? ' · ' + typeLabel(x.busType) : ''}` : t('et.mode.self') })]),
             el('td', { dataset: { label: t('et.col.persons') }, text: fmt(x.persons || 1) }),
             out && el('td', { dataset: { label: t('et.col.fare') }, text: bus ? money(x.fare) : '—' }),
             out && el('td', { dataset: { label: t('et.col.paid') }, text: bus ? money(x.paid) : '—' }),
             out && el('td', { dataset: { label: t('et.col.due') }, text: bus ? money(due(x)) : '—' }),
+            out && el('td', { dataset: { label: t('et.col.paidOn') }, text: bus && x.paidOn ? Utils.formatDate ? Utils.formatDate(x.paidOn) : x.paidOn : '—' }),
             out && el('td', { dataset: { label: t('et.col.status') } }, [badge(r.status)]),
             el('td', { class: 'dt__actions' }, (canPay(event) && bus ? [el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'et-pay', id: x.id }, title: t('et.payBtn'), 'aria-label': t('et.payBtn'), onclick: () => openPay({ trip: x, bhakt: r.bhakt, onSaved: redraw }) }, [icon('wallet')])] : []).concat(mine ? [
               el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'et-edit', id: x.id }, 'aria-label': t('et.editBtn'), onclick: () => openForm({ event, trip: x, bhakt: r.bhakt, onSaved: redraw }) }, [icon('pencil')]),
@@ -21057,13 +21089,16 @@ function boot() {
       ]));
       Utils.renderIcons();
     };
-    const filters = el('div', { class: 'seg', role: 'group' }, [['', 'et.filter.all'], ['bus', 'et.mode.bus'], ['self', 'et.mode.self'], ['pending', 'et.pay.pending'], ['partial', 'et.pay.partial'], ['paid', 'et.pay.paid']].map(([v, k]) => el('button', { class: 'seg__btn', type: 'button', dataset: { etFilter: v }, 'aria-pressed': String(state.filter === v), text: t(k), onclick: (e) => { state.filter = v; filters.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); draw(); } })));
+    const filters = el('div', { class: 'seg', role: 'group' }, [['', 'et.filter.all'], ['bus', 'et.mode.bus'], ['self', 'et.mode.self'], ['pending', 'et.pay.pending'], ['partial', 'et.pay.partial'], ['paid', 'et.pay.paid'], ['today', 'et.today']].map(([v, k]) => el('button', { class: 'seg__btn', type: 'button', dataset: { etFilter: v }, 'aria-pressed': String(state.filter === v), text: t(k), onclick: (e) => { state.filter = v; filters.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); draw(); } })));
     const kkIds = Array.from(new Set(all.map((r) => r.bhakt.karyakartaId || r.trip.addedBy).filter(Boolean)));
     const kkNames = new Map(DataService.list('karyakartas').map((k) => [k.id, k.name]));
     const kkFilter = false && kkIds.length ? el('select', { class: 'select', dataset: { field: 'et-kk' }, 'aria-label': t('et.col.kk'), onchange: (ev) => { state.kk = ev.target.value; draw(); } }, [el('option', { value: '', text: t('pk.kkAll') })].concat(kkIds.map((id) => ({ id, name: kkNames.get(id) || id })).sort((a, b) => a.name.localeCompare(b.name)).map((k) => el('option', { value: k.id, text: k.name })))) : null;
     const fareLine = !out ? t('et.cityNote') : fareText(event) ? t('et.fares', { text: fareText(event) }) + (event.busDetails ? ` · ${event.busDetails}` : '') : t('et.noFare');
     const typeCount = BUS_TYPES.map((k) => [k, all.filter((r) => r.trip.mode === 'bus' && r.trip.busType === k).reduce((n, r) => n + (Math.round(num(r.trip.persons)) || 1), 0)]).filter(([, n]) => n > 0);
     const typesLine = typeCount.length ? el('p', { class: 'muted', dataset: { view: 'et-types' }, text: t('et.typesLine', { text: typeCount.map(([k, n]) => `${typeLabel(k)} ${fmt(n)}`).join(' · ') }) }) : null;
+    const todayRows = all.filter((r) => r.today);
+    const todayBox = (out && (canPay(event) || level() === 'admin')) ? el('div', { class: 'et-today', dataset: { view: 'et-today' } }, [icon('bell-ring'), el('span', { text: todayRows.length ? t('et.todayLine', { n: fmt(todayRows.length), bus: fmt(todayRows.filter((r) => r.trip.mode === 'bus').length), persons: fmt(todayRows.reduce((n, r) => n + (Math.round(num(r.trip.persons)) || 1), 0)) }) : t('et.todayNone') }),
+      todayRows.length ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'et-show-today' }, text: t('et.today'), onclick: () => { state.filter = 'today'; filters.querySelectorAll('.seg__btn').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.etFilter === 'today'))); draw(); } }) : null].filter(Boolean)) : null;
     draw();
     return el('section', { class: 'et-panel', dataset: { panel: 'trips' } }, [
       statsHost,
@@ -21075,6 +21110,7 @@ function boot() {
         ].filter(Boolean)),
         el('p', { class: 'muted', dataset: { view: 'et-fare' }, text: fareLine }),
         out ? typesLine : null,
+        todayBox,
         level() === 'karyakarta' && !canPay(event) ? el('p', { class: 'muted', text: t('et.mine') }) : null,
         out ? el('p', { class: 'muted', dataset: { view: 'et-payinfo' }, text: [t('et.collectorIs', { name: event.fareCollectorId ? (DataService.get('karyakartas', event.fareCollectorId) || {}).name || '—' : t('et.collectorAdmin') }), level() === 'karyakarta' ? t(canPay(event) ? 'et.collector' : 'et.noPay') : ''].filter(Boolean).join(' ') }) : null,
         !canAdd() ? el('p', { class: 'muted', text: t('et.view') }) : null,
@@ -29942,16 +29978,16 @@ function boot() {
         if (op === 'create') {
           if (!ownsBhakt(DataService.get('bhakts', record.bhaktId))) throw new ForbiddenError('ac.denied.own');
           if (collector) return { ...record, addedBy: myId() };
-          const { paid, ...rest } = record;
-          return { ...rest, paid: 0, addedBy: myId() };
+          const { paid, paidOn, ...rest } = record;
+          return { ...rest, paid: 0, paidOn: '', addedBy: myId() };
         }
         if (previous && previous.addedBy === myId()) {
-          if (!collector && money(record.paid) !== money(previous.paid)) throw new ForbiddenError('ac.denied.pay');
+          if (!collector && (money(record.paid) !== money(previous.paid) || String(record.paidOn || '') !== String(previous.paidOn || ''))) throw new ForbiddenError('ac.denied.pay');
           return { ...record, addedBy: myId() };
         }
         if (previous && collector) {
           // the collector changes only the amount received, nothing else of someone else's entry
-          const same = Object.keys({ ...previous, ...record }).every((k) => ['paid', 'updatedAt', 'id'].includes(k) || JSON.stringify(previous[k]) === JSON.stringify(record[k]));
+          const same = Object.keys({ ...previous, ...record }).every((k) => ['paid', 'paidOn', 'updatedAt', 'id'].includes(k) || JSON.stringify(previous[k]) === JSON.stringify(record[k]));
           if (same) return record;
         }
         throw new ForbiddenError('ac.denied.own');
@@ -31102,7 +31138,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.58.4';
+  const APP_VERSION = '0.58.5';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
