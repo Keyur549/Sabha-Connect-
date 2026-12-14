@@ -2787,6 +2787,18 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 .evp-ovlist select { width: 100%; min-height: 52px; margin-top: var(--space-2); padding: 0 var(--space-4); font-size: 1.1rem; font-weight: 800; color: #fff; border: 0; border-radius: 14px; background-color: #5b21b6; background-image: linear-gradient(135deg, #5b21b6, #a855f7); box-shadow: 0 6px 16px rgba(91,33,182,.35); }
 .evp-ovlist select option { color: #1f2a44; background: #fff; font-weight: 700; }
 
+/* v0.59.4: Users actions with names + coloured state */
+.us-lbl { display: none; }
+.us-act--login-reset { color: #0369a1; } .us-act--login { color: #15803d; } .us-act--current { color: #5b21b6; } .us-act--login-remove { color: #be185d; } .us-act--edit { color: #4338ca; } .us-act--delete { color: #b91c1c; }
+.us-act--login-seva { color: #6b7280; }
+.us-act--login-seva.is-on { color: #fff; border: 0; background: linear-gradient(135deg, #15803d, #4ade80); box-shadow: 0 4px 10px rgba(21,128,61,.35); }
+@media (max-width: 700px) {
+  .us-table td[data-label] .fx-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); width: 100%; }
+  .us-act { width: auto; height: auto; justify-content: flex-start; gap: 8px; padding: 10px 12px; font-weight: 800; border-width: 2px; border-color: currentColor; background: color-mix(in srgb, currentColor 8%, var(--color-surface)); }
+  .us-act .us-lbl { display: inline; font-size: .9rem; }
+  .us-act--login-seva.is-on { background: linear-gradient(135deg, #15803d, #4ade80); }
+}
+
 </style>
   <style>
 /* ==========================================================================
@@ -22971,7 +22983,6 @@ function boot() {
       el('div', { class: 'sr-grid' }, [
         item(t('sr.when'), `${fmtDate(ev.date)}${ev.time ? ` · ${ev.time}${ev.endTime ? ` – ${ev.endTime}` : ''}` : ''}`), item(t('sr.where'), ev.location || '—'),
         item(t('sr.avail'), fmt(sum.available)), item(t('sva.stat.qty'), fmt(sum.bhaktas)), item(t('svo.stat.sevas'), fmt(sum.customs.length)), item(t('svo.stat.entries'), fmt(sum.entries.length)),
-        item(t('sr.mithai'), fmt(sum.orders.length)), item(t('sr.mithaiAmount'), money(sum.mithaiAmount)),
       ]),
     ]);
   }
@@ -22984,7 +22995,7 @@ function boot() {
     const person = (id) => Seva.bhaktOf(id) || {};
     ExcelIO.downloadSheets([
       { name: t('sr.summary'), rows: [[t('sv.event'), ev.name], [t('sr.when'), `${ev.date} ${ev.time || ''}${ev.endTime ? ` - ${ev.endTime}` : ''}`], [t('sr.where'), ev.location || ''], [t('sr.status'), t(`sr.st.${Seva.eventState(ev)}`)],
-        [t('sr.avail'), sum.available], [t('sva.stat.qty'), sum.bhaktas], [t('svo.stat.sevas'), sum.customs.length], [t('svo.stat.entries'), sum.entries.length], [t('sr.mithai'), sum.orders.length], [t('sr.mithaiAmount'), sum.mithaiAmount]] },
+        [t('sr.avail'), sum.available], [t('sva.stat.qty'), sum.bhaktas], [t('svo.stat.sevas'), sum.customs.length], [t('svo.stat.entries'), sum.entries.length]] },
       { name: t('nav.seva-availability').slice(0, 30), rows: KINDS.availability.exportRows(sum.availability) },
       { name: t('nav.seva-other').slice(0, 30), rows: entryExportRows(sum.entries) },
       { name: t('nav.seva-mithai').slice(0, 30), rows: KINDS.mithai.exportRows(sum.orders) },
@@ -28749,7 +28760,7 @@ function boot() {
     en: {
       'us.tab.users': 'Users', 'us.tab.roles': 'Roles & permissions',
       'us.notice': 'Roles describe what a person is meant to do. To let someone sign in, press the key icon "Give login" (needs internet and the Firebase setup in Help → Logins). A karyakarta login edits only own bhakts; a view-only login changes nothing.',
-      'us.add': 'Add user', 'us.edit': 'Edit user', 'us.search': 'Search name, mobile or code', 'us.allRoles': 'All roles', 'us.allStatus': 'All statuses',
+      'us.s.current': 'Make current', 'us.s.login': 'Give login', 'us.s.reset': 'Reset password', 'us.s.sevaOn': 'Seva admin: ON', 'us.s.sevaOff': 'Seva admin: OFF', 'us.s.remove': 'Remove login', 'us.s.edit': 'Edit', 'us.s.delete': 'Delete', 'us.add': 'Add user', 'us.edit': 'Edit user', 'us.search': 'Search name, mobile or code', 'us.allRoles': 'All roles', 'us.allStatus': 'All statuses',
       'us.stat.total': 'Users', 'us.stat.active': 'Active', 'us.stat.inactive': 'Inactive', 'us.stat.admins': 'Main admins',
       'us.col.code': 'Code', 'us.col.name': 'Name', 'us.col.mobile': 'Mobile', 'us.col.role': 'Role', 'us.col.karyakarta': 'Karyakarta', 'us.col.status': 'Status', 'us.col.actions': 'Actions',
       'us.f.name': 'Full name', 'us.f.mobile': 'Mobile number', 'us.f.role': 'Role', 'us.f.karyakarta': 'Linked karyakarta (optional)', 'us.f.status': 'Status', 'us.f.notes': 'Notes',
@@ -28773,7 +28784,7 @@ function boot() {
     gu: {
       'us.tab.users': 'વપરાશકર્તાઓ', 'us.tab.roles': 'ભૂમિકા અને પરવાનગી',
       'us.notice': 'ભૂમિકા દર્શાવે છે કે વ્યક્તિએ શું કરવાનું છે. કોઈને સાઇન ઇન કરવા દેવા ચાવીનું આઇકન "લૉગિન આપો" દબાવો (ઇન્ટરનેટ અને Help → લૉગિન માં Firebase સેટઅપ જોઈએ). કાર્યકર્તા લૉગિન ફક્ત પોતાના ભક્તો બદલે; ફક્ત-જોવા લૉગિન કંઈ બદલી ન શકે.',
-      'us.add': 'વપરાશકર્તા ઉમેરો', 'us.edit': 'વપરાશકર્તા સુધારો', 'us.search': 'નામ, મોબાઇલ કે કોડ શોધો', 'us.allRoles': 'બધી ભૂમિકા', 'us.allStatus': 'બધી સ્થિતિ',
+      'us.s.current': 'હાલનો બનાવો', 'us.s.login': 'લોગિન આપો', 'us.s.reset': 'પાસવર્ડ રીસેટ', 'us.s.sevaOn': 'સેવા એડમિન: ચાલુ', 'us.s.sevaOff': 'સેવા એડમિન: બંધ', 'us.s.remove': 'લોગિન કાઢો', 'us.s.edit': 'ફેરફાર', 'us.s.delete': 'કાઢો', 'us.add': 'વપરાશકર્તા ઉમેરો', 'us.edit': 'વપરાશકર્તા સુધારો', 'us.search': 'નામ, મોબાઇલ કે કોડ શોધો', 'us.allRoles': 'બધી ભૂમિકા', 'us.allStatus': 'બધી સ્થિતિ',
       'us.stat.total': 'વપરાશકર્તાઓ', 'us.stat.active': 'સક્રિય', 'us.stat.inactive': 'નિષ્ક્રિય', 'us.stat.admins': 'મુખ્ય એડમિન',
       'us.col.code': 'કોડ', 'us.col.name': 'નામ', 'us.col.mobile': 'મોબાઇલ', 'us.col.role': 'ભૂમિકા', 'us.col.karyakarta': 'કાર્યકર્તા', 'us.col.status': 'સ્થિતિ', 'us.col.actions': 'ક્રિયા',
       'us.f.name': 'પૂરું નામ', 'us.f.mobile': 'મોબાઇલ નંબર', 'us.f.role': 'ભૂમિકા', 'us.f.karyakarta': 'જોડેલ કાર્યકર્તા (વૈકલ્પિક)', 'us.f.status': 'સ્થિતિ', 'us.f.notes': 'નોંધ',
@@ -28898,7 +28909,7 @@ function boot() {
         el('thead', {}, [el('tr', {}, ['code', 'name', 'mobile', 'role', 'karyakarta', 'status', 'actions'].map((c) => el('th', { scope: 'col', text: t(`us.col.${c}`) })))]),
         el('tbody', {}, rows.map((u) => {
           const isCurrent = current && current.id === u.id;
-          const btn = (action, name, label) => el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: label, 'aria-label': label, dataset: { action, id: u.id } }, [icon(name)]);
+          const btn = (action, name, label, short, on) => el('button', { class: `btn btn--ghost btn--sm fx-icon-btn us-act us-act--${action}${on ? ' is-on' : ''}`, type: 'button', title: label, 'aria-label': label, 'aria-pressed': on === undefined ? undefined : String(Boolean(on)), dataset: { action, id: u.id } }, [icon(name), el('span', { class: 'us-lbl', text: short || '' })]);
           return el('tr', { dataset: { id: u.id, role: u.role, status: u.status, current: String(Boolean(isCurrent)) } }, [
             el('td', { dataset: { label: t('us.col.code') } }, [el('span', { class: 'code-chip', text: u.code })]),
             el('td', { dataset: { label: t('us.col.name') } }, [el('strong', { text: u.name }), isCurrent ? el('span', { class: 'badge badge--gold us-current', text: t('us.current') }) : null]),
@@ -28907,12 +28918,12 @@ function boot() {
             el('td', { dataset: { label: t('us.col.karyakarta') }, text: kk.get(u.karyakartaId) || '—' }),
             el('td', { dataset: { label: t('us.col.status') } }, [el('span', { class: `badge badge--${u.status === 'active' ? 'success' : 'neutral'}`, text: t(`ustatus.${u.status}`) })]),
             el('td', { dataset: { label: t('us.col.actions') } }, [el('span', { class: 'fx-actions' }, [
-              u.status === 'active' && !isCurrent ? btn('current', 'user-check', t('us.setCurrent')) : null,
-              canLogin() && !u.loginUid ? btn('login', 'key-round', t('us.login')) : null,
-              canLogin() && u.loginUid ? btn('login-reset', 'mail', `${t('us.login.reset')} (${u.loginEmail})`) : null,
-              canLogin() && u.loginUid && u.loginLevel === 'karyakarta' ? btn('login-seva', 'handshake', `${t('svo.perm')}: ${t(u.loginSevaAdmin ? 'svo.perm.yes' : 'svo.perm.no')}`) : null,
-              canLogin() && u.loginUid ? btn('login-remove', 'user-x', t('us.login.remove')) : null,
-              btn('edit', 'pencil', t('us.edit')), btn('delete', 'trash-2', t('us.del.confirm')),
+              u.status === 'active' && !isCurrent ? btn('current', 'user-check', t('us.setCurrent'), t('us.s.current')) : null,
+              canLogin() && !u.loginUid ? btn('login', 'key-round', t('us.login'), t('us.s.login')) : null,
+              canLogin() && u.loginUid ? btn('login-reset', 'mail', `${t('us.login.reset')} (${u.loginEmail})`, t('us.s.reset')) : null,
+              canLogin() && u.loginUid && u.loginLevel === 'karyakarta' ? btn('login-seva', 'handshake', `${t('svo.perm')}: ${t(u.loginSevaAdmin ? 'svo.perm.yes' : 'svo.perm.no')}`, t(u.loginSevaAdmin ? 'us.s.sevaOn' : 'us.s.sevaOff'), Boolean(u.loginSevaAdmin)) : null,
+              canLogin() && u.loginUid ? btn('login-remove', 'user-x', t('us.login.remove'), t('us.s.remove')) : null,
+              btn('edit', 'pencil', t('us.edit'), t('us.s.edit')), btn('delete', 'trash-2', t('us.del.confirm'), t('us.s.delete')),
             ])]),
           ]);
         })),
@@ -31333,7 +31344,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.59.3';
+  const APP_VERSION = '0.59.4';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
