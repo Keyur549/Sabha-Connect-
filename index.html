@@ -2858,6 +2858,29 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 [data-theme=dark] .list-card .list-item, [data-theme=dark] .today-card .list-item { background: linear-gradient(135deg, color-mix(in srgb, var(--c1) 30%, #14172b), color-mix(in srgb, var(--c2) 22%, #14172b)); }
 [data-theme=dark] .list-card .list-item__main strong, [data-theme=dark] .today-card .list-item__main strong { color: #fff; }
 
+/* v0.60.2: premium colourful sidebar menu */
+.nav-item { --c1: #7c3aed; --c2: #a78bfa; padding: 0.4rem var(--space-3) 0.4rem 0.5rem; margin-bottom: 4px; border-radius: 16px; font-weight: 700; color: #eef0ff; }
+.nav-item:nth-of-type(8n+2) { --c1: #1d4ed8; --c2: #38bdf8; }
+.nav-item:nth-of-type(8n+3) { --c1: #15803d; --c2: #4ade80; }
+.nav-item:nth-of-type(8n+4) { --c1: #c2410c; --c2: #fb923c; }
+.nav-item:nth-of-type(8n+5) { --c1: #be185d; --c2: #f472b6; }
+.nav-item:nth-of-type(8n+6) { --c1: #0f766e; --c2: #2dd4bf; }
+.nav-item:nth-of-type(8n+7) { --c1: #a21caf; --c2: #e879f9; }
+.nav-item:nth-of-type(8n+8) { --c1: #ca8a04; --c2: #facc15; }
+.nav-item > svg, .nav-item > i { flex: none; box-sizing: content-box; width: 20px; height: 20px; padding: 8px; border-radius: 12px; background: linear-gradient(135deg, var(--c1), var(--c2)); color: #fff; box-shadow: 0 4px 10px color-mix(in srgb, var(--c1) 55%, transparent); }
+.nav-item:hover { background: linear-gradient(90deg, color-mix(in srgb, var(--c1) 30%, transparent), transparent); }
+.nav-item:hover svg { color: #fff; }
+.nav-item[aria-current="page"] { background: linear-gradient(135deg, var(--c1), var(--c2)); color: #fff; font-weight: 800; box-shadow: 0 8px 20px color-mix(in srgb, var(--c1) 50%, transparent); }
+.nav-item[aria-current="page"] svg { background: rgba(255,255,255,.28); color: #fff; box-shadow: none; }
+.nav-item[aria-current="page"]::before { display: none; }
+.nav-group__label { display: flex; align-items: center; gap: 8px; font-size: .75rem; font-weight: 800; color: #ffd27a; }
+.nav-group__label::before { content: ""; width: 18px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, #ff9933, #a855f7); }
+.nav-item--signout { --c1: #b91c1c; --c2: #f87171; background: rgba(248,113,113,.12); }
+.nav-item--signout:hover { background: rgba(248,113,113,.25); }
+.sidebar__footer { color: #c9cff5; font-weight: 600; }
+html[data-sidebar="collapsed"] .nav-item > svg { padding: 8px; }
+html[data-sidebar="collapsed"] .nav-group__label::before { display: none; }
+
 </style>
   <style>
 /* ==========================================================================
@@ -31404,7 +31427,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.60.1';
+  const APP_VERSION = '0.60.2';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
