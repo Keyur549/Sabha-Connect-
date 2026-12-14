@@ -6419,6 +6419,8 @@ function boot() {
     const loginEl = qs('[data-field="profile-login"]');
     const myLink = qs('[data-i18n="ui.profile.myProfile"]');
     if (myLink) myLink.setAttribute('href', member && member.karyakartaId ? `#/karyakarta-profile?id=${encodeURIComponent(member.karyakartaId)}` : '#/settings');
+    const adminOnly = !member || member.level === 'admin';
+    qsa('.menu-item[href="#/users"], .menu-item[href="#/audit"]').forEach((a) => { a.hidden = !adminOnly; });
     if (!member) {
       const name = I18n.t('ui.profile.name');
       set('profile-name', name); set('profile-role', I18n.t('ui.profile.role')); set('profile-initial', (name || 'A').trim().charAt(0).toUpperCase());
@@ -31365,7 +31367,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.59.7';
+  const APP_VERSION = '0.59.8';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
