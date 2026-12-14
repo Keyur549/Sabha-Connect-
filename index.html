@@ -22619,7 +22619,6 @@ function boot() {
       { name: 'otherName', label: t('sva.f.otherName'), value: initial.otherName || '' },
       { name: 'leadId', type: 'select', label: t('sva.f.lead'), value: initial.leadId || bhakt.karyakartaId || '', options: [{ value: '', label: t('sva.lead.none') }].concat(DataService.list('karyakartas').filter((k) => k.status !== 'inactive').sort((a, b) => String(a.name).localeCompare(String(b.name))).map((k) => ({ value: k.id, label: k.name }))) },
       { name: 'availability', type: 'select', label: t('sva.f.availability'), value: initial.availability || 'available', options: Seva.AVAILABILITY.map((s) => ({ value: s, label: t(`sv.av.${s}`) })), onChange: (v, api) => sync(api) },
-      { name: 'quantity', type: 'number', label: t('sva.f.qty'), value: initial.quantity === undefined ? '1' : String(initial.quantity), attrs: { min: '0', max: '500' } },
       ...timeFields(initial),
       { name: 'pickupLocation', label: t('sva.f.pickup'), value: initial.pickupLocation || '' },
       { name: 'carCount', type: 'number', label: t('sva.f.cars'), value: initial.carCount === undefined ? '' : String(initial.carCount), attrs: { min: '0', max: '100' } },
@@ -22633,7 +22632,6 @@ function boot() {
       api.fields.pickupLocation.el.hidden = type !== 'bus' || status === 'not-available';
       api.fields.carCount.el.hidden = type !== 'car' || status === 'not-available';
       api.fields.seats.el.hidden = type !== 'car' || status === 'not-available';
-      api.fields.quantity.el.hidden = status === 'not-available';
       syncTimes(api);
     }
     const api = Modal.form({
@@ -22647,8 +22645,7 @@ function boot() {
         if (values.sevaType === 'other' && !String(values.otherName || '').trim()) return fail('sva.err.otherName');
         const available = values.availability === 'available';
         const live = values.availability !== 'not-available';
-        const qty = Math.max(0, Math.floor(Seva.num(values.quantity)));
-        if (live && qty < 1) return fail('sva.err.qty');
+        const qty = Math.max(1, Math.floor(Seva.num(existing && existing.quantity)) || 1);
         const timeError = checkTimes(values, !['bus', 'car'].includes(values.sevaType));
         if (timeError) return fail(timeError);
         if (available && values.sevaType === 'bus' && !String(values.pickupLocation || '').trim()) return fail('sva.err.pickup');
@@ -23007,7 +23004,6 @@ function boot() {
       el('header', { class: 'sr-head' }, [el('strong', { text: `${t('sr.title')}: ${ev.name}` }), badge(t(`sr.st.${state}`), { upcoming: 'info', active: 'success', completed: 'neutral', cancelled: 'danger' }[state] || 'neutral')]),
       el('div', { class: 'sr-grid' }, [
         item(t('sr.when'), `${fmtDate(ev.date)}${ev.time ? ` · ${ev.time}${ev.endTime ? ` – ${ev.endTime}` : ''}` : ''}`), item(t('sr.where'), ev.location || '—'),
-        item(t('sr.avail'), fmt(sum.available)), item(t('sva.stat.qty'), fmt(sum.bhaktas)), item(t('svo.stat.sevas'), fmt(sum.customs.length)), item(t('svo.stat.entries'), fmt(sum.entries.length)),
       ]),
     ]);
   }
@@ -31369,7 +31365,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.59.6';
+  const APP_VERSION = '0.59.7';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
