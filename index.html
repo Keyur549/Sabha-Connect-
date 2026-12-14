@@ -2817,6 +2817,11 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 .sr-grid .sr-item .muted, .sr-grid .sr-item span { color: rgba(255,255,255,.92); font-weight: 700; }
 .sr-grid .sr-item strong { color: #fff; font-weight: 800; }
 
+/* v0.59.6: premium karyakarta filter in bhakt picker */
+.pk-kk { width: 100%; min-height: 52px; margin-bottom: var(--space-3); padding: 0 var(--space-4); font-size: 1.1rem; font-weight: 800; color: #fff; border: 0; border-radius: 14px; background-color: #5b21b6; background-image: linear-gradient(135deg, #5b21b6, #a855f7); box-shadow: 0 6px 16px rgba(91,33,182,.35); }
+.pk-kk option { color: #1f2a44; background: #fff; font-weight: 700; }
+.pk-kk:disabled { opacity: 1; color: #fff; background-image: linear-gradient(135deg, #0f766e, #14b8a6); box-shadow: 0 6px 16px rgba(15,118,110,.35); }
+
 </style>
   <style>
 /* ==========================================================================
@@ -22393,11 +22398,11 @@ function boot() {
     // optional "Karyakarta" drop-down: shows that karyakarta's bhakts even before anything is typed
     const own = config.ownOnly && config.karyakartaId ? config.karyakartaId : '';
     const mineOnly = (r) => r.kind === 'bhakt' && (r.record.karyakartaId === own || r.record.followupKaryakartaId === own);
-    const kkSelect = config.karyakartaFilter && !own ? el('select', { class: 'select pk-kk', dataset: { field: 'pk-kk' }, 'aria-label': t('pk.kk') }, [
+    const kkSelect = (config.karyakartaFilter || own) ? el('select', { class: 'select pk-kk', dataset: { field: 'pk-kk' }, 'aria-label': t('pk.kk') }, [
       el('option', { value: '', text: t('pk.kkAll') }),
       ...DataService.list('karyakartas').filter((k) => k.status !== 'inactive').sort((a, b) => String(a.name).localeCompare(String(b.name))).map((k) => el('option', { value: k.id, text: k.name })),
     ]) : null;
-    if (kkSelect) { kkSelect.value = config.karyakartaId || ''; kkSelect.addEventListener('change', () => { chosen = null; detail.replaceChildren(); showError(''); draw(); }); }
+    if (kkSelect) { kkSelect.value = own || config.karyakartaId || ''; if (own) kkSelect.disabled = true; kkSelect.addEventListener('change', () => { chosen = null; detail.replaceChildren(); showError(''); draw(); }); }
     function draw() {
       const kk = kkSelect ? kkSelect.value : '';
       const typedNow = norm(input.value).length >= 2 || digits(input.value).length >= 3;
@@ -31364,7 +31369,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.59.5';
+  const APP_VERSION = '0.59.6';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
