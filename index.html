@@ -6420,7 +6420,7 @@ function boot() {
     const myLink = qs('[data-i18n="ui.profile.myProfile"]');
     if (myLink) myLink.setAttribute('href', member && member.karyakartaId ? `#/karyakarta-profile?id=${encodeURIComponent(member.karyakartaId)}` : '#/settings');
     const adminOnly = !member || member.level === 'admin';
-    qsa('.menu-item[href="#/users"], .menu-item[href="#/audit"]').forEach((a) => { a.hidden = !adminOnly; });
+    qsa('.menu-item[href="#/users"]').forEach((a) => { a.hidden = !adminOnly; });
     if (!member) {
       const name = I18n.t('ui.profile.name');
       set('profile-name', name); set('profile-role', I18n.t('ui.profile.role')); set('profile-initial', (name || 'A').trim().charAt(0).toUpperCase());
@@ -29178,7 +29178,7 @@ function boot() {
           el('span', { class: 'bd-summary', dataset: { view: 'counts' }, text: t('ap.showing', { n: fmtNumber(rows.length), total: fmtNumber(all.length) }) }),
           el('span', { class: 'fmp-toolbar__actions' }, [
             all.length ? btn('excel', 'file-spreadsheet', t('ap.excel')) : null, all.length ? btn('csv', 'file-text', t('ap.csv')) : null,
-            all.length ? btn('clear', 'trash-2', t('ap.clear'), 'btn--danger-text') : null,
+            all.length && !(SabhaConnect.Access && SabhaConnect.Access.isLimited && SabhaConnect.Access.isLimited()) ? btn('clear', 'trash-2', t('ap.clear'), 'btn--danger-text') : null,
           ]),
         ]),
         el('div', { class: 'grid vs-stats' }, [
@@ -30064,9 +30064,9 @@ function boot() {
   const { Utils, I18n, DataService } = SabhaConnect;
 
   const LEVELS = Object.freeze(['admin', 'karyakarta', 'viewer']);
-  const ALWAYS = ['audit', 'notifications']; // by-products of other actions; everyone may write them
+  const ALWAYS = ['audit', 'notifications', 'activities', 'messages']; // by-products of other actions; everyone may write them
   const ADMIN_ONLY_MITHAI = ['mithai-items', 'mithai-team', 'mithai-dashboard', 'seva-report'];
-  const BASE_HIDDEN = Object.freeze(['users', 'audit', 'excel', ...ADMIN_ONLY_MITHAI]); // never shown to karyakarta / viewer
+  const BASE_HIDDEN = Object.freeze(['users', 'excel', ...ADMIN_ONLY_MITHAI]); // never shown to karyakarta / viewer
   const NEVER_HIDE = Object.freeze(['dashboard', 'help']); // the admin cannot hide these (nobody gets locked out)
   const VIEWER_HIDE = ['add', 'edit', 'delete', 'create', 'followup-done', 'followup', 'visitor', 'mark', 'mark-all', 'mark-selected',
     'mark-attendance', 'mark-absent', 'register', 'register-selected', 'transfer', 'transfer-selected', 'save', 'restore', 'reset',
@@ -30132,6 +30132,7 @@ function boot() {
 
   /** The DataService guard. Returns the record to store (possibly stamped) or throws ForbiddenError. */
   function guard(op, collection, record, previous) {
+    if (isLimited() && collection === 'audit' && (op === 'clear' || op === 'remove')) throw new ForbiddenError('ac.denied');
     if (!isLimited() || ALWAYS.includes(collection)) return record;
     if (level() === 'viewer') throw new ForbiddenError('ac.denied.view');
     // a karyakarta may take back a bhakt they added to a seva
@@ -31153,7 +31154,7 @@ service cloud.firestore {
       allow create: if isKk() && col == 'mithaiSales' && exists(/databases/$(database)/documents/workspaces/main/mithaiTeam/$(myKk())) && request.resource.data.kk == myKk();
       allow update: if isKk() && col == 'mithaiSales' && resource.data.kk == myKk() && request.resource.data.kk == myKk();
       allow create: if isKk() && col == 'sevaCustom' && get(memberPath()).data.sevaAdmin == true && request.resource.data.kk == myKk();
-      allow create, update: if isKk() && (col == 'attendance' || col == 'audit');
+      allow create, update: if isKk() && (col == 'attendance' || col == 'audit' || col == 'activities' || col == 'messages');
       // bus fare: the karyakarta the admin named as collector for an event ('fc' on each entry) reads and updates all entries of that event
       allow read: if isKk() && col == 'eventTrips' && resource.data.get('fc', '') == myKk();
       allow update: if isKk() && col == 'eventTrips' && resource.data.get('fc', '') == myKk() && request.resource.data.kk == resource.data.kk && request.resource.data.get('fc', '') == resource.data.get('fc', '');
@@ -31367,7 +31368,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.59.8';
+  const APP_VERSION = '0.60.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
