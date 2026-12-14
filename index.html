@@ -2880,6 +2880,7 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 .sidebar__footer { color: #c9cff5; font-weight: 600; }
 html[data-sidebar="collapsed"] .nav-item > svg { padding: 8px; }
 html[data-sidebar="collapsed"] .nav-group__label::before { display: none; }
+.mt-banner { padding: var(--space-3) var(--space-4); font-weight: 700; color: #fff; border: 0; background: linear-gradient(135deg, #c2410c, #fb923c); border-radius: 16px; box-shadow: 0 6px 16px rgba(194,65,12,.3); }
 
 </style>
   <style>
@@ -23420,6 +23421,11 @@ function boot() {
       'mt.col.order': 'Order ID', 'mt.col.date': 'Date', 'mt.col.event': 'Event', 'mt.col.bhakt': 'Bhakt', 'mt.col.mobile': 'Mobile', 'mt.col.karyakarta': 'Karyakarta', 'mt.col.items': 'Items', 'mt.col.total': 'Total', 'mt.col.received': 'Received', 'mt.col.balance': 'Balance', 'mt.col.status': 'Delivery', 'mt.col.payment': 'Payment', 'mt.col.actions': 'Actions',
       'mt.new': 'New order', 'mt.edit': 'Edit order', 'mt.delete': 'Delete', 'mt.pay': 'Payment', 'mt.view': 'View',
       'mt.empty': 'No mithai orders yet.', 'mt.emptyMatch': 'No orders match these filters.', 'mt.noEvents': 'Create a special sabha first', 'mt.noEventsText': 'Every order belongs to one event.', 'mt.goEvents': 'Go to Events',
+      'mt.approve': 'Approve', 'mt.toast.approved': 'Order approved',
+      'mt.banner.member': 'You are in the Mithai team: you see the orders of all bhaktas. Approve them, collect payment and update delivery.',
+      'mt.banner.other': 'Take orders of your bhaktas and save. The Mithai team ({names}) approves them, collects payment and delivers.',
+      'mt.banner.none': 'No Mithai team is set yet. The admin can add karyakartas under Mithai Team.',
+      'mt.locked': 'Approved by the Mithai team, so only the team can change it now.',
       'mt.noTeam': 'You are not assigned to Mithai Seva yet. Ask the admin.', 'mt.noItems': 'No active mithai item. The admin must add items first.',
       'mt.f.bhakt': 'Bhakt', 'mt.f.chooseBhakt': 'Search existing bhakt', 'mt.f.changeBhakt': 'Change bhakt', 'mt.f.mobile': 'Mobile', 'mt.f.takenBy': 'Order taking karyakarta', 'mt.f.remarks': 'Remarks',
       'mt.f.lines': 'Mithai items', 'mt.f.addLine': 'Add item', 'mt.f.removeLine': 'Remove item', 'mt.f.itemPick': 'Choose mithai', 'mt.f.qty': 'Quantity', 'mt.f.unit': 'Unit', 'mt.f.rate': 'Price per unit', 'mt.f.lineTotal': 'Total', 'mt.f.grand': 'Grand total',
@@ -23433,10 +23439,10 @@ function boot() {
       'mt.itm.add': 'Add mithai', 'mt.itm.edit': 'Edit mithai', 'mt.itm.name': 'Mithai name', 'mt.itm.image': 'Image (optional)', 'mt.itm.unit': 'Unit', 'mt.itm.price': 'Price per unit', 'mt.itm.desc': 'Description', 'mt.itm.status': 'Status', 'mt.itm.active': 'Active', 'mt.itm.inactive': 'Inactive',
       'mt.itm.activate': 'Activate', 'mt.itm.deactivate': 'Deactivate', 'mt.itm.empty': 'No mithai item yet. Add the first one.', 'mt.itm.err.name': 'Enter the mithai name', 'mt.itm.err.dupe': 'This mithai already exists', 'mt.itm.err.price': 'Enter a price of zero or more',
       'mt.itm.delTitle': 'Delete this mithai?', 'mt.itm.delMsg': '"{name}" will be removed.', 'mt.itm.inUse': 'Already used in orders, so it can only be made inactive. Old orders keep their price.', 'mt.itm.priceNote': 'Changing the price affects new orders only.', 'mt.itm.removeImage': 'Remove image', 'mt.itm.usedIn': '{n} orders',
-      'mt.team.title': 'Karyakartas for Mithai Seva', 'mt.team.text': 'Assigned karyakartas can search their bhaktas, take orders, and update payment and delivery of their own orders.', 'mt.team.add': 'Assign karyakartas', 'mt.team.pick': 'Choose karyakartas', 'mt.team.none': 'No karyakarta assigned yet.', 'mt.team.remove': 'Remove', 'mt.team.noMore': 'All active karyakartas are already assigned.', 'mt.team.orders': '{n} orders', 'mt.team.removeMsg': '{name} will no longer be able to take new mithai orders. Existing orders stay.',
+      'mt.team.title': 'Karyakartas for Mithai Seva', 'mt.team.text': 'Mithai team karyakartas see the orders of all bhaktas, approve them, collect payment (pending / paid) and update delivery. Other karyakartas take orders of their own bhaktas and save; the team then takes over.', 'mt.team.add': 'Assign karyakartas', 'mt.team.pick': 'Choose karyakartas', 'mt.team.none': 'No karyakarta assigned yet.', 'mt.team.remove': 'Remove', 'mt.team.noMore': 'All active karyakartas are already assigned.', 'mt.team.orders': '{n} orders', 'mt.team.removeMsg': '{name} will no longer be able to take new mithai orders. Existing orders stay.',
       'md.card.orders': 'Total orders', 'md.card.qty': 'Total mithai quantity', 'md.card.sales': 'Total sales amount', 'md.card.received': 'Total amount received', 'md.card.payPending': 'Total payment pending', 'md.card.delPending': 'Total delivery pending', 'md.card.delivered': 'Total delivered orders',
       'md.items.title': 'Item-wise sales', 'md.col.name': 'Mithai name', 'md.col.qty': 'Quantity', 'md.col.rate': 'Rate', 'md.col.amount': 'Total amount', 'md.none': 'No sales for these filters.', 'md.note': 'Cancelled orders are not counted in sales.', 'md.sheet.summary': 'Summary', 'md.sheet.items': 'Item-wise', 'md.sheet.orders': 'Orders', 'md.grand': 'Total',
-      'mt.pm.empty': '—', 'mt.menuTeamNote': 'Only assigned karyakartas can take orders.',
+      'mt.pm.empty': '—', 'mt.menuTeamNote': 'Team karyakartas approve, collect payment and deliver all orders.',
       'mt.activity': 'Activity', 'mt.activity.none': 'No activity recorded yet.', 'mt.activity.by': 'by {name}',
       'au.mod.mithaiItems': 'Mithai item', 'au.mod.mithaiTeam': 'Mithai team', 'au.mod.mithaiSales': 'Mithai order',
     },
@@ -23455,6 +23461,11 @@ function boot() {
       'mt.col.order': 'ઓર્ડર ID', 'mt.col.date': 'તારીખ', 'mt.col.event': 'કાર્યક્રમ', 'mt.col.bhakt': 'ભક્ત', 'mt.col.mobile': 'મોબાઇલ', 'mt.col.karyakarta': 'કાર્યકર્તા', 'mt.col.items': 'મીઠાઈ', 'mt.col.total': 'કુલ', 'mt.col.received': 'મળેલા', 'mt.col.balance': 'બાકી રકમ', 'mt.col.status': 'ડિલિવરી', 'mt.col.payment': 'ચુકવણી', 'mt.col.actions': 'ક્રિયા',
       'mt.new': 'નવો ઓર્ડર', 'mt.edit': 'ઓર્ડર બદલો', 'mt.delete': 'કાઢી નાખો', 'mt.pay': 'ચુકવણી', 'mt.view': 'જુઓ',
       'mt.empty': 'હજી કોઈ મીઠાઈ ઓર્ડર નથી.', 'mt.emptyMatch': 'આ ફિલ્ટર સાથે કોઈ ઓર્ડર નથી.', 'mt.noEvents': 'પહેલા વિશેષ સભા બનાવો', 'mt.noEventsText': 'દરેક ઓર્ડર એક કાર્યક્રમ સાથે જોડાય છે.', 'mt.goEvents': 'કાર્યક્રમો પર જાઓ',
+      'mt.approve': 'મંજૂર કરો', 'mt.toast.approved': 'ઓર્ડર મંજૂર થયો',
+      'mt.banner.member': 'તમે મીઠાઈ ટીમમાં છો: બધા ભક્તોના ઓર્ડર તમને દેખાય છે. મંજૂર કરો, ચુકવણી લો અને ડિલિવરી અપડેટ કરો.',
+      'mt.banner.other': 'તમારા ભક્તોના ઓર્ડર લઈને સેવ કરો. મીઠાઈ ટીમ ({names}) મંજૂર કરે, ચુકવણી લે અને ડિલિવરી કરે છે.',
+      'mt.banner.none': 'હજી મીઠાઈ ટીમ નક્કી નથી. એડમિન મીઠાઈ ટીમમાં કાર્યકર્તા ઉમેરી શકે.',
+      'mt.locked': 'મીઠાઈ ટીમે મંજૂર કર્યો છે, હવે ફક્ત ટીમ બદલી શકે.',
       'mt.noTeam': 'તમે હજી મીઠાઈ સેવામાં નિમાયા નથી. એડમિનને કહો.', 'mt.noItems': 'કોઈ સક્રિય મીઠાઈ નથી. પહેલા એડમિને મીઠાઈ ઉમેરવી પડશે.',
       'mt.f.bhakt': 'ભક્ત', 'mt.f.chooseBhakt': 'હાલના ભક્તને શોધો', 'mt.f.changeBhakt': 'ભક્ત બદલો', 'mt.f.mobile': 'મોબાઇલ', 'mt.f.takenBy': 'ઓર્ડર લેનાર કાર્યકર્તા', 'mt.f.remarks': 'રિમાર્ક',
       'mt.f.lines': 'મીઠાઈ', 'mt.f.addLine': 'મીઠાઈ ઉમેરો', 'mt.f.removeLine': 'કાઢો', 'mt.f.itemPick': 'મીઠાઈ પસંદ કરો', 'mt.f.qty': 'જથ્થો', 'mt.f.unit': 'એકમ', 'mt.f.rate': 'એકમ દીઠ ભાવ', 'mt.f.lineTotal': 'કુલ', 'mt.f.grand': 'કુલ રકમ',
@@ -23468,7 +23479,7 @@ function boot() {
       'mt.itm.add': 'મીઠાઈ ઉમેરો', 'mt.itm.edit': 'મીઠાઈ બદલો', 'mt.itm.name': 'મીઠાઈનું નામ', 'mt.itm.image': 'ફોટો (વૈકલ્પિક)', 'mt.itm.unit': 'એકમ', 'mt.itm.price': 'એકમ દીઠ ભાવ', 'mt.itm.desc': 'વર્ણન', 'mt.itm.status': 'સ્થિતિ', 'mt.itm.active': 'સક્રિય', 'mt.itm.inactive': 'નિષ્ક્રિય',
       'mt.itm.activate': 'સક્રિય કરો', 'mt.itm.deactivate': 'નિષ્ક્રિય કરો', 'mt.itm.empty': 'હજી કોઈ મીઠાઈ નથી. પહેલી ઉમેરો.', 'mt.itm.err.name': 'મીઠાઈનું નામ લખો', 'mt.itm.err.dupe': 'આ મીઠાઈ પહેલેથી છે', 'mt.itm.err.price': 'શૂન્ય કે વધુ ભાવ લખો',
       'mt.itm.delTitle': 'આ મીઠાઈ કાઢી નાખવી?', 'mt.itm.delMsg': '"{name}" કાઢી નંખાશે.', 'mt.itm.inUse': 'ઓર્ડરમાં વપરાઈ ચૂકી છે, તેથી ફક્ત નિષ્ક્રિય કરી શકાય. જૂના ઓર્ડર પોતાનો ભાવ જાળવે છે.', 'mt.itm.priceNote': 'ભાવ બદલવાથી ફક્ત નવા ઓર્ડરને અસર થાય.', 'mt.itm.removeImage': 'ફોટો કાઢો', 'mt.itm.usedIn': '{n} ઓર્ડર',
-      'mt.team.title': 'મીઠાઈ સેવાના કાર્યકર્તાઓ', 'mt.team.text': 'નિમાયેલા કાર્યકર્તા પોતાના ભક્તો શોધી, ઓર્ડર લઈ શકે અને પોતાના ઓર્ડરની ચુકવણી તથા ડિલિવરી અપડેટ કરી શકે.', 'mt.team.add': 'કાર્યકર્તા નીમો', 'mt.team.pick': 'કાર્યકર્તા પસંદ કરો', 'mt.team.none': 'હજી કોઈ કાર્યકર્તા નીમાયા નથી.', 'mt.team.remove': 'કાઢો', 'mt.team.noMore': 'બધા સક્રિય કાર્યકર્તા નીમાયેલા છે.', 'mt.team.orders': '{n} ઓર્ડર', 'mt.team.removeMsg': '{name} હવે નવા મીઠાઈ ઓર્ડર લઈ શકશે નહીં. જૂના ઓર્ડર રહેશે.',
+      'mt.team.title': 'મીઠાઈ સેવાના કાર્યકર્તાઓ', 'mt.team.text': 'મીઠાઈ ટીમના કાર્યકર્તા બધા ભક્તોના ઓર્ડર જુએ, મંજૂર કરે, ચુકવણી (બાકી / ચૂકવેલ) લે અને ડિલિવરી અપડેટ કરે. બીજા કાર્યકર્તા પોતાના ભક્તોના ઓર્ડર લઈને સેવ કરે; પછી ટીમ સંભાળે.', 'mt.team.add': 'કાર્યકર્તા નીમો', 'mt.team.pick': 'કાર્યકર્તા પસંદ કરો', 'mt.team.none': 'હજી કોઈ કાર્યકર્તા નીમાયા નથી.', 'mt.team.remove': 'કાઢો', 'mt.team.noMore': 'બધા સક્રિય કાર્યકર્તા નીમાયેલા છે.', 'mt.team.orders': '{n} ઓર્ડર', 'mt.team.removeMsg': '{name} હવે નવા મીઠાઈ ઓર્ડર લઈ શકશે નહીં. જૂના ઓર્ડર રહેશે.',
       'md.card.orders': 'કુલ ઓર્ડર', 'md.card.qty': 'કુલ મીઠાઈ જથ્થો', 'md.card.sales': 'કુલ વેચાણ રકમ', 'md.card.received': 'કુલ મળેલી રકમ', 'md.card.payPending': 'કુલ ચુકવણી બાકી', 'md.card.delPending': 'કુલ ડિલિવરી બાકી', 'md.card.delivered': 'કુલ ડિલિવર ઓર્ડર',
       'md.items.title': 'મીઠાઈ મુજબ વેચાણ', 'md.col.name': 'મીઠાઈ', 'md.col.qty': 'જથ્થો', 'md.col.rate': 'ભાવ', 'md.col.amount': 'કુલ રકમ', 'md.none': 'આ ફિલ્ટર માટે વેચાણ નથી.', 'md.note': 'રદ થયેલા ઓર્ડર વેચાણમાં ગણાતા નથી.', 'md.sheet.summary': 'સારાંશ', 'md.sheet.items': 'મીઠાઈ મુજબ', 'md.sheet.orders': 'ઓર્ડર', 'md.grand': 'કુલ',
       'mt.pm.empty': '—', 'mt.menuTeamNote': 'ફક્ત નિમાયેલા કાર્યકર્તા ઓર્ડર લઈ શકે.',
@@ -23593,7 +23604,12 @@ function boot() {
     const id = a && a.myKaryakartaId ? a.myKaryakartaId() : '';
     return { level, id, admin: level === 'admin', viewer: level === 'viewer', karyakarta: level === 'karyakarta' };
   }
-  const isMine = (o) => { const m = me(); return !m.karyakarta || (Boolean(m.id) && (o.karyakartaId === m.id || o.addedBy === m.id)); };
+  /** Admin and Mithai-team karyakartas manage every order: approve, collect payment, update delivery. Other karyakartas only take their own. */
+  const isManager = () => { const m = me(); return !m.karyakarta || (m.karyakarta && isMember(m.id)); };
+  const isOwn = (o) => { const m = me(); return Boolean(m.id) && (o.karyakartaId === m.id || o.addedBy === m.id); };
+  const isMine = (o) => isManager() || isOwn(o);
+  /** A non-team karyakarta may change their own order only until the team has approved it. */
+  const canEditOrder = (o) => { const m = me(); return !m.viewer && (isManager() || (isOwn(o) && o.status === 'new')); };
 
   /** Team records are named after the karyakarta (the Firestore rules look them up by that id). Older ones are renamed by the admin's app. */
   function fixTeamIds() {
@@ -23611,7 +23627,7 @@ function boot() {
 
   SabhaConnect.Mithai = {
     UNITS, STATUS, PAYMENT, items, activeItems, item, team, isMember, orders, nextOrderNo, lineTotal, grandTotal, totalOf, receivedOf, balanceOf,
-    paymentOf, filter, counts, summary, itemSales, events, eventName, bhaktOf, karyakartaName, unitLabel, me, isMine, round2, num,
+    paymentOf, filter, counts, summary, itemSales, events, eventName, bhaktOf, karyakartaName, unitLabel, me, isMine, isManager, isOwn, canEditOrder, round2, num,
   };
 })(window);
 
@@ -23668,7 +23684,7 @@ function boot() {
     const bind = (id, label, options, key) => { const s = select(id, options, state[key], label); s.addEventListener('change', () => { state[key] = s.value; redraw(); }); controls.push(field(label, s)); };
     bind('mt-status', t('mt.status'), [allOpt, ...M.STATUS.map((s) => ({ value: s, label: t(`mt.st.${s}`) }))], 'status');
     bind('mt-payment', t('mt.payment'), [allOpt, ...M.PAYMENT.map((s) => ({ value: s, label: t(`mt.pay.${s}`) }))], 'payment');
-    if (!m.karyakarta) {
+    if (!m.karyakarta || M.isManager()) {
       bind('mt-item', t('mt.item'), [allOpt, ...M.items().map((i) => ({ value: i.id, label: i.name }))], 'itemId');
       bind('mt-kk', t('mt.karyakarta'), kkOptions, 'kkId');
     }
@@ -23703,6 +23719,7 @@ function boot() {
 
   function openOrder(existing) {
     const m = M.me();
+    const manager = M.isManager();
     if (!M.events().length) { Utils.toast(t('mt.noEvents'), 'error'); return; }
     if (!existing && !M.activeItems().length) { Utils.toast(t('mt.noItems'), 'error'); return; }
     const state = {
@@ -23720,7 +23737,7 @@ function boot() {
     const bhaktBtn = el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'mo-bhakt' } });
     const kkPool = (M.team().length ? M.team().map((x) => x.karyakartaId) : DataService.list('karyakartas').filter((k) => k.status !== 'inactive').map((k) => k.id));
     if (existing && existing.karyakartaId && !kkPool.includes(existing.karyakartaId)) kkPool.push(existing.karyakartaId);
-    const takenSel = select('mo-kk', m.karyakarta ? [{ value: m.id, label: M.karyakartaName(m.id) }] : [{ value: '', label: '—' }, ...kkPool.map((id) => ({ value: id, label: M.karyakartaName(id) })).filter((o) => o.label)], existing ? existing.karyakartaId : m.karyakarta ? m.id : '', t('mt.f.takenBy'));
+    const takenSel = select('mo-kk', m.karyakarta ? [{ value: (existing && existing.karyakartaId) || m.id, label: M.karyakartaName((existing && existing.karyakartaId) || m.id) }] : [{ value: '', label: '—' }, ...kkPool.map((id) => ({ value: id, label: M.karyakartaName(id) })).filter((o) => o.label)], existing ? existing.karyakartaId : m.karyakarta ? m.id : '', t('mt.f.takenBy'));
     if (m.karyakarta) takenSel.disabled = true;
     const linesHost = el('div', { class: 'mt-lines', dataset: { role: 'lines' } });
     const grandEl = el('strong', { class: 'mt-grand', dataset: { role: 'grand' } });
@@ -23781,7 +23798,7 @@ function boot() {
       exclude: (kind, id) => {
         if (kind !== 'bhakt') return '';
         const b = M.bhaktOf(id);
-        if (m.karyakarta && b && b.karyakartaId !== m.id && b.followupKaryakartaId !== m.id) return t('mt.err.notMine', { name: b.name });
+        if (m.karyakarta && !M.isManager() && b && b.karyakartaId !== m.id && b.followupKaryakartaId !== m.id) return t('mt.err.notMine', { name: b.name });
         return '';
       },
       onPick: (row) => { state.bhakt = row.record; drawBhakt(); },
@@ -23800,8 +23817,8 @@ function boot() {
         grandEl,
       ]),
       el('p', { class: 'muted', text: t('mt.rateNote') }),
-      el('div', { class: 'mt-grid' }, [field(t('mt.f.delivery'), statusSel), field(t('mt.f.payStatus'), paySel)]),
-      payBox, el('div', {}, [balanceEl]),
+      manager ? el('div', { class: 'mt-grid' }, [field(t('mt.f.delivery'), statusSel), field(t('mt.f.payStatus'), paySel)]) : null,
+      manager ? payBox : null, manager ? el('div', {}, [balanceEl]) : null,
       field(t('mt.f.remarks'), remarksIn), error,
     ]);
     drawBhakt(); drawLines(); syncPay(false);
@@ -23814,20 +23831,19 @@ function boot() {
           showError('');
           if (!eventSel.value) { showError('mt.err.event'); return false; }
           if (!state.bhakt) { showError('mt.err.bhakt'); return false; }
-          const kkId = m.karyakarta ? m.id : takenSel.value;
+          const kkId = m.karyakarta ? ((existing && existing.karyakartaId) || m.id) : takenSel.value;
           if (!kkId) { showError('mt.err.kk'); return false; }
-          if (m.karyakarta && !existing && !M.isMember(m.id)) { showError('mt.err.notTeam'); return false; }
           const filled = state.lines.filter((l) => l.itemId || String(l.qty).trim() !== '');
           if (!filled.length) { showError('mt.err.lines'); return false; }
           if (filled.some((l) => !l.itemId || !(M.num(l.qty) > 0))) { showError('mt.err.line'); return false; }
           if (new Set(filled.map((l) => l.itemId)).size !== filled.length) { showError('mt.err.dupItem'); return false; }
           const lines = filled.map((l) => ({ itemId: l.itemId, name: l.name, unit: l.unit, qty: M.num(l.qty), rate: M.num(l.rate), total: M.lineTotal(l.qty, l.rate) }));
           const sum = M.grandTotal(lines);
-          const pay = M.paymentOf({ paymentStatus: paySel.value, received: receivedIn.value, paymentDate: payDateIn.value, paymentRemarks: payRemIn.value }, sum);
+          const pay = manager ? M.paymentOf({ paymentStatus: paySel.value, received: receivedIn.value, paymentDate: payDateIn.value, paymentRemarks: payRemIn.value }, sum) : { paymentStatus: existing ? existing.paymentStatus || 'pending' : 'pending', received: existing ? existing.received || 0 : 0, paymentDate: existing ? existing.paymentDate || '' : '', paymentRemarks: existing ? existing.paymentRemarks || '' : '' };
           if (pay.error) { showError(pay.error); return false; }
           const record = {
             eventId: eventSel.value, bhaktId: state.bhakt.id, karyakartaId: kkId, orderDate: dateIn.value || Utils.todayISO(), items: lines, total: sum,
-            status: statusSel.value, paymentStatus: pay.paymentStatus, received: pay.received, paymentDate: pay.paymentDate, paymentRemarks: pay.paymentRemarks, remarks: remarksIn.value.trim(),
+            status: manager ? statusSel.value : (existing ? existing.status : 'new'), paymentStatus: pay.paymentStatus, received: pay.received, paymentDate: pay.paymentDate, paymentRemarks: pay.paymentRemarks, remarks: remarksIn.value.trim(),
           };
           if (existing) DataService.update('mithaiSales', existing.id, record);
           else DataService.create('mithaiSales', { ...record, orderNo: M.nextOrderNo(), addedBy: m.karyakarta ? m.id : '' });
@@ -23922,8 +23938,10 @@ function boot() {
       const mine = M.orders().filter(M.isMine).sort((a, b) => String(b.orderNo).localeCompare(String(a.orderNo)));
       const rows = M.filter(mine, state);
       const c = M.counts(rows);
-      const canAdd = m.admin || (m.karyakarta && M.isMember(m.id));
-      const canEdit = (o) => m.admin || (m.karyakarta && M.isMine(o));
+      const manager = M.isManager();
+      const canAdd = m.admin || m.karyakarta;
+      const canEdit = (o) => manager && !m.viewer; // approve, payment, delivery: admin and the Mithai team
+      const canChange = (o) => M.canEditOrder(o);
       const bar = filterBar(state, (typing) => { draw(typing); }, { search: true });
       const toolbar = el('section', { class: 'card bd-filters sv-toolbar' }, [
         bar,
@@ -23958,15 +23976,18 @@ function boot() {
               ...cols.map((col) => el('td', { dataset: { col, label: t(`mt.col.${col}`) } }, [].concat(cells[col]))),
               el('td', { dataset: { col: 'actions', label: t('mt.col.actions') } }, [el('span', { class: 'fx-actions' }, [
                 el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t('mt.view'), 'aria-label': t('mt.view'), dataset: { action: 'view', id: o.id }, onclick: () => openDetail(o) }, [icon('eye')]),
+                canEdit(o) && o.status === 'new' ? el('button', { class: 'btn btn--primary btn--sm', type: 'button', dataset: { action: 'approve', id: o.id }, onclick: () => { DataService.update('mithaiSales', o.id, { status: 'confirmed' }); Utils.toast(t('mt.toast.approved'), 'success'); } }, [icon('check'), t('mt.approve')]) : null,
                 canEdit(o) ? el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t('mt.pay'), 'aria-label': t('mt.pay'), dataset: { action: 'pay', id: o.id }, onclick: () => openPayment(o) }, [icon('indian-rupee')]) : null,
-                canEdit(o) ? el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t('mt.edit'), 'aria-label': t('mt.edit'), dataset: { action: 'edit', id: o.id }, onclick: () => openOrder(o) }, [icon('pencil')]) : null,
+                canChange(o) ? el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t('mt.edit'), 'aria-label': t('mt.edit'), dataset: { action: 'edit', id: o.id }, onclick: () => openOrder(o) }, [icon('pencil')]) : null,
                 m.admin ? el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t('mt.delete'), 'aria-label': t('mt.delete'), dataset: { action: 'delete', id: o.id }, onclick: () => deleteOrder(o) }, [icon('trash-2')]) : null,
               ].filter(Boolean))]),
             ]);
           })),
         ])]);
       }
-      host.replaceChildren(toolbar, m.karyakarta && !M.isMember(m.id) ? el('p', { class: 'card muted sv-note', dataset: { notice: 'not-assigned' }, text: t('mt.noTeam') }) : '', stats, body);
+      const names = M.team().map((x) => M.karyakartaName(x.karyakartaId)).filter(Boolean).join(', ');
+      const bannerKey = m.viewer ? '' : manager && m.karyakarta ? 'mt.banner.member' : !names ? (m.admin ? 'mt.banner.none' : '') : m.karyakarta ? 'mt.banner.other' : '';
+      host.replaceChildren(toolbar, bannerKey ? el('p', { class: 'card sv-note mt-banner', dataset: { notice: 'mithai-team' }, text: t(bannerKey, { names }) }) : '', stats, body);
       Utils.renderIcons();
       if (keepSearch === true) { const s = host.querySelector('#mt-search'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }
     }
@@ -30237,14 +30258,23 @@ function boot() {
         return { ...record, addedBy: myId() };
       }
       case 'mithaiSales': {
-        // An assigned karyakarta takes orders in their own name and changes only their own orders.
+        // Any karyakarta takes orders of their own bhakts. The Mithai team (assigned by the admin) sees every order and approves,
+        // collects payment and updates delivery; other karyakartas can change only their own order and only until it is approved.
         const Mithai = SabhaConnect.Mithai;
+        const team = Boolean(Mithai && Mithai.isMember(myId()));
+        const MONEY = ['status', 'paymentStatus', 'received', 'paymentDate', 'paymentRemarks'];
         if (op === 'create') {
-          if (!Mithai || !Mithai.isMember(myId())) throw new ForbiddenError('ac.denied');
-          return { ...record, karyakartaId: myId(), addedBy: myId() };
+          if (!team && !ownsBhakt(DataService.get('bhakts', record.bhaktId))) throw new ForbiddenError('ac.denied.own');
+          const fresh = team ? {} : { status: 'new', paymentStatus: 'pending', received: 0, paymentDate: '', paymentRemarks: '' };
+          return { ...record, ...fresh, karyakartaId: myId(), addedBy: myId() };
         }
-        if (!previous || (previous.addedBy !== myId() && previous.karyakartaId !== myId())) throw new ForbiddenError('ac.denied.own');
-        return { ...record, karyakartaId: previous.karyakartaId, addedBy: previous.addedBy };
+        if (!previous) throw new ForbiddenError('ac.denied.own');
+        if (record.karyakartaId !== previous.karyakartaId || (record.addedBy || '') !== (previous.addedBy || '')) throw new ForbiddenError('ac.denied.own');
+        if (team) return record;
+        if (previous.addedBy !== myId() && previous.karyakartaId !== myId()) throw new ForbiddenError('ac.denied.own');
+        if (previous.status !== 'new' || MONEY.some((k) => String(record[k] === undefined ? '' : record[k]) !== String(previous[k] === undefined ? '' : previous[k]))) throw new ForbiddenError('ac.denied');
+        if (!ownsBhakt(DataService.get('bhakts', record.bhaktId))) throw new ForbiddenError('ac.denied.own');
+        return record;
       }
       case 'sevaClaims': {
         if (op === 'create') return { ...record, addedBy: myId() };
@@ -30637,7 +30667,11 @@ function boot() {
           const kk = scopeOf ? scopeOf(name) : '';
           const since = sinceOf ? sinceOf(name) : 0;
           const base = root().collection(name);
-          const snaps = [await (kk ? base.where('kk', '==', kk) : since ? base.where('rev', '>=', since) : base).get()];
+          let snaps;
+          if (kk && name === 'mithaiSales') {
+            // Mithai-team karyakartas may read every order; anyone else is refused, and then reads only their own
+            try { snaps = [await base.get()]; } catch (e) { snaps = [await base.where('kk', '==', kk).get()]; }
+          } else snaps = [await (kk ? base.where('kk', '==', kk) : since ? base.where('rev', '>=', since) : base).get()];
           if (kk && name === 'eventTrips') snaps.push(await base.where('fc', '==', kk).get()); // entries of events where this karyakarta collects the fare
           const seen = new Map();
           snaps.forEach((snap) => snap.docs.forEach((d) => seen.set(d.id, { id: d.id, json: (d.data() || {}).json, kk: (d.data() || {}).kk || '', fc: (d.data() || {}).fc || '' })));
@@ -30687,6 +30721,13 @@ function boot() {
         const watch = (query) => query.onSnapshot((snap) => {
           onChanges(snap.docChanges().map((c) => ({ type: c.type, id: c.doc.id, json: (c.doc.data() || {}).json, local: Boolean(c.doc.metadata && c.doc.metadata.hasPendingWrites) })));
         }, onError);
+        if (kk && name === 'mithaiSales') {
+          const stops2 = [];
+          let first = null;
+          const emit = (snap) => onChanges(snap.docChanges().map((c) => ({ type: c.type, id: c.doc.id, json: (c.doc.data() || {}).json, local: Boolean(c.doc.metadata && c.doc.metadata.hasPendingWrites) })));
+          first = base.onSnapshot(emit, () => { first = null; stops2.push(watch(base.where('kk', '==', kk))); }); // not in the team: only own orders
+          return () => { if (first) first(); stops2.forEach((stop) => stop()); };
+        }
         const stops = [watch(kk ? base.where('kk', '==', kk) : since ? base.where('rev', '>=', since) : base)];
         if (kk && name === 'eventTrips') stops.push(watch(base.where('fc', '==', kk)));
         return () => stops.forEach((stop) => stop());
@@ -31193,6 +31234,7 @@ service cloud.firestore {
     function isMember() { return signedIn() && exists(memberPath()) && get(memberPath()).data.active == true; }
     function isKk() { return isMember() && get(memberPath()).data.level == 'karyakarta'; }
     function myKk() { return get(memberPath()).data.karyakartaId; }
+    function inMithaiTeam() { return exists(/databases/$(database)/documents/workspaces/main/mithaiTeam/$(myKk())); }
 
     match /workspaces/main/members/{uid} {
       allow read: if isOwner() || (signedIn() && request.auth.uid == uid);
@@ -31202,16 +31244,16 @@ service cloud.firestore {
       allow read, write: if signedIn() && request.auth.uid == uid && (isOwner() || isMember());
     }
     match /workspaces/main/{col}/{id} {
-      // A karyakarta reads everything except other karyakartas' seva entries and mithai orders; admin and view-only see all.
+      // A karyakarta reads everything except other karyakartas' seva entries and mithai orders (the Mithai team reads all orders); admin and view-only see all.
       allow read: if isOwner() || (isMember() && col != 'members'
-        && !(isKk() && (col == 'sevaAvailability' || col == 'sevaParticipants' || col == 'eventTrips' || col == 'mithaiSales' || col == 'audit') && resource.data.kk != myKk()));
+        && !(isKk() && (col == 'sevaAvailability' || col == 'sevaParticipants' || col == 'eventTrips' || col == 'mithaiSales' || col == 'audit') && resource.data.kk != myKk() && !(col == 'mithaiSales' && inMithaiTeam())));
       allow write: if isOwner();
       allow delete: if isKk() && (col == 'sevaParticipants' || col == 'sevaAvailability' || col == 'sevaClaims' || col == 'eventTrips') && resource.data.kk == myKk();
       // a claim ("this bhakt is on this seva") can be made once; nobody but the owner can change it, so a duplicate is refused here
       allow create: if isKk() && col == 'sevaClaims' && request.resource.data.kk == myKk();
-      // only karyakartas assigned to Mithai Seva (a team record named after their id) may take orders
-      allow create: if isKk() && col == 'mithaiSales' && exists(/databases/$(database)/documents/workspaces/main/mithaiTeam/$(myKk())) && request.resource.data.kk == myKk();
-      allow update: if isKk() && col == 'mithaiSales' && resource.data.kk == myKk() && request.resource.data.kk == myKk();
+      // any karyakarta takes orders in their own name; the Mithai team (a team record named after their id) updates every order
+      allow create: if isKk() && col == 'mithaiSales' && request.resource.data.kk == myKk();
+      allow update: if isKk() && col == 'mithaiSales' && (resource.data.kk == myKk() || inMithaiTeam()) && request.resource.data.kk == resource.data.kk;
       allow create: if isKk() && col == 'sevaCustom' && get(memberPath()).data.sevaAdmin == true && request.resource.data.kk == myKk();
       allow create, update: if isKk() && (col == 'attendance' || col == 'audit' || col == 'activities' || col == 'messages');
       // bus fare: the karyakarta the admin named as collector for an event ('fc' on each entry) reads and updates all entries of that event
@@ -31427,7 +31469,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.60.2';
+  const APP_VERSION = '0.61.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
