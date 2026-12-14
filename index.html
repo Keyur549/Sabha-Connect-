@@ -2822,6 +2822,42 @@ html[data-sidebar="collapsed"] .sidebar__version { display: none; }
 .pk-kk option { color: #1f2a44; background: #fff; font-weight: 700; }
 .pk-kk:disabled { opacity: 1; color: #fff; background-image: linear-gradient(135deg, #0f766e, #14b8a6); box-shadow: 0 6px 16px rgba(15,118,110,.35); }
 
+/* v0.60.1: premium colourful dashboard cards (lists, charts, today's work, period) */
+.list-card, .chart-card, .today-card { --c1: #5b21b6; --c2: #a855f7; overflow: hidden; border: 0; box-shadow: 0 8px 22px rgba(30,20,80,.12); }
+.list-card__head, .chart-card__head { margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) var(--space-4); padding: var(--space-4) var(--space-5); background: linear-gradient(135deg, var(--c1), var(--c2)); color: #fff; }
+.list-card__head .card__title, .list-card__head h3, .chart-card__head h3, .chart-card__head p { color: #fff; }
+.list-card__head .card__title svg, .chart-card__head svg { color: #fff; }
+.list-card__head .badge { background: rgba(255,255,255,.28); color: #fff; font-weight: 800; }
+.chart-card__head p { opacity: .85; }
+.today-card { --c1: #c2410c; --c2: #fb923c; }
+[data-list=upcoming] { --c1: #1d4ed8; --c2: #38bdf8; }
+[data-list=pending] { --c1: #c2410c; --c2: #fb923c; }
+[data-list=followups] { --c1: #be185d; --c2: #f472b6; }
+[data-list=birthdays] { --c1: #a21caf; --c2: #e879f9; }
+[data-list=recent] { --c1: #15803d; --c2: #4ade80; }
+[data-list=activity] { --c1: #0f766e; --c2: #2dd4bf; }
+[data-chart=monthly] { --c1: #5b21b6; --c2: #a855f7; }
+[data-chart=weekly] { --c1: #1d4ed8; --c2: #38bdf8; }
+[data-chart=villages] { --c1: #15803d; --c2: #4ade80; }
+[data-chart=zones] { --c1: #0f766e; --c2: #2dd4bf; }
+[data-chart=qualification] { --c1: #c2410c; --c2: #fb923c; }
+[data-chart=occupation] { --c1: #be185d; --c2: #f472b6; }
+[data-chart=growth] { --c1: #15803d; --c2: #4ade80; }
+/* rows as soft coloured tiles */
+.list-card .list, .today-card .list { display: grid; gap: var(--space-2); }
+.list-card .list-item, .today-card .list-item { padding: var(--space-3); border: 0; border-left: 5px solid var(--c1); border-radius: 14px; background: linear-gradient(135deg, color-mix(in srgb, var(--c1) 11%, #fff), color-mix(in srgb, var(--c2) 14%, #fff)); }
+.list-card .list-item__main strong, .today-card .list-item__main strong { font-weight: 800; color: #1f2a44; }
+.list-card .list-item:nth-child(4n+2) { --c1: #1d4ed8; --c2: #38bdf8; }
+.list-card .list-item:nth-child(4n+3) { --c1: #15803d; --c2: #4ade80; }
+.list-card .list-item:nth-child(4n+4) { --c1: #be185d; --c2: #f472b6; }
+.list-card .list-item .avatar, .list-card .list-item__icon { background: linear-gradient(135deg, var(--c1), var(--c2)); color: #fff; }
+.list-card .list-item__time { font-weight: 700; color: var(--c1); }
+.today-task--danger { --c1: #b91c1c; --c2: #f87171; } .today-task--warning { --c1: #c2410c; --c2: #fb923c; } .today-task--success { --c1: #15803d; --c2: #4ade80; }
+.list-empty__icon { background: linear-gradient(135deg, var(--c1), var(--c2)) !important; color: #fff !important; }
+.chart-card canvas { padding-top: var(--space-2); }
+[data-theme=dark] .list-card .list-item, [data-theme=dark] .today-card .list-item { background: linear-gradient(135deg, color-mix(in srgb, var(--c1) 30%, #14172b), color-mix(in srgb, var(--c2) 22%, #14172b)); }
+[data-theme=dark] .list-card .list-item__main strong, [data-theme=dark] .today-card .list-item__main strong { color: #fff; }
+
 </style>
   <style>
 /* ==========================================================================
@@ -31368,7 +31404,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.60.0';
+  const APP_VERSION = '0.60.1';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
