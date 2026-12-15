@@ -31115,7 +31115,11 @@ function boot() {
         show(err, '');
         if (!email.value.trim() || !password.value) { show(err, t('cl.err.fill')); return; }
         submit.disabled = true;
-        try { await backend.signIn(email.value.trim(), password.value); } catch (error) { show(err, errorText(error)); }
+        try {
+          await backend.signIn(email.value.trim(), password.value);
+          // after every fresh login the Dashboard opens first, whatever page was open before
+          try { global.location.hash = '#/dashboard'; } catch (e) { /* ignore */ }
+        } catch (error) { show(err, errorText(error)); }
         submit.disabled = false;
       });
       form.querySelector('[data-action=gate-forgot]').addEventListener('click', async () => {
@@ -31567,7 +31571,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.61.2';
+  const APP_VERSION = '0.61.3';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
