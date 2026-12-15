@@ -2882,6 +2882,15 @@ html[data-sidebar="collapsed"] .nav-item > svg { padding: 8px; }
 html[data-sidebar="collapsed"] .nav-group__label::before { display: none; }
 .mt-banner { padding: var(--space-3) var(--space-4); font-weight: 700; color: #fff; border: 0; background: linear-gradient(135deg, #c2410c, #fb923c); border-radius: 16px; box-shadow: 0 6px 16px rgba(194,65,12,.3); }
 
+/* v0.61.1: premium checklist (selected rows in colour, show-filter dropdown) */
+.checklist__view { width: 100%; min-height: 48px; margin-top: var(--space-2); font-weight: 800; color: #fff; border: 0; border-radius: 14px; background-color: #5b21b6; background-image: linear-gradient(135deg, #5b21b6, #a855f7); box-shadow: 0 6px 16px rgba(91,33,182,.3); }
+.checklist__view option { color: #1f2a44; background: #fff; font-weight: 700; }
+.checklist__list .check { border-radius: 14px; padding: 6px 10px; transition: background .15s; }
+.checklist__list .check:has(input:checked) { color: #fff; font-weight: 800; background: linear-gradient(135deg, #15803d, #4ade80); box-shadow: 0 4px 12px rgba(21,128,61,.3); }
+.checklist__list .check:nth-child(3n+2):has(input:checked) { background: linear-gradient(135deg, #1d4ed8, #38bdf8); box-shadow: 0 4px 12px rgba(29,78,216,.3); }
+.checklist__list .check:nth-child(3n+3):has(input:checked) { background: linear-gradient(135deg, #be185d, #f472b6); box-shadow: 0 4px 12px rgba(190,24,93,.3); }
+.checklist__list .check:has(input:checked) span { color: #fff; }
+
 </style>
   <style>
 /* ==========================================================================
@@ -4251,6 +4260,9 @@ function boot() {
         return true;
       });
     });
+    if (Array.isArray(record.absentBhaktIds)) {
+      record.absentBhaktIds = record.absentBhaktIds.filter((id) => { if (seen.has(id)) return false; seen.add(id); return true; });
+    }
     return record;
   }
 
@@ -5195,6 +5207,7 @@ function boot() {
       'ui.selectAll': 'Select all',
       'ui.clear': 'Clear',
       'ui.filter': 'Filter list…',
+      'ui.view.all': 'Show: all', 'ui.view.on': 'Show: selected only', 'ui.view.off': 'Show: not selected',
       'ui.selectedCount': '{selected} of {total} selected',
       'ui.chooseOne': 'Choose…',
       'ui.delete': 'Delete',
@@ -5216,6 +5229,7 @@ function boot() {
       'ui.selectAll': 'બધા પસંદ કરો',
       'ui.clear': 'સાફ કરો',
       'ui.filter': 'યાદીમાં શોધો…',
+      'ui.view.all': 'બતાવો: બધા', 'ui.view.on': 'બતાવો: પસંદ કરેલા જ', 'ui.view.off': 'બતાવો: પસંદ ન કરેલા',
       'ui.selectedCount': '{total} માંથી {selected} પસંદ કર્યા',
       'ui.chooseOne': 'પસંદ કરો…',
       'ui.delete': 'કાઢી નાખો',
@@ -5421,6 +5435,7 @@ function boot() {
       class: 'input', type: 'search', placeholder: I18n.t('ui.filter'),
       'aria-label': I18n.t('ui.filter'), autocomplete: 'off',
     });
+    const view = el('select', { class: 'input checklist__view', 'aria-label': I18n.t('ui.view.all') }, ['all', 'on', 'off'].map((v) => el('option', { value: v, text: I18n.t(`ui.view.${v}`) })));
     const count = el('span', { class: 'checklist__count', 'aria-live': 'polite' });
     const list = el('div', { class: 'checklist__list', role: 'group', 'aria-labelledby': `${id}-label` });
     const selectAll = el('button', { class: 'link-btn', type: 'button', text: I18n.t('ui.selectAll') });
@@ -5428,6 +5443,7 @@ function boot() {
 
     const box = el('div', { class: 'checklist', id }, [
       el('div', { class: 'checklist__tools' }, [filter, selectAll, clear]),
+      view,
       count,
       list,
     ]);
@@ -5447,7 +5463,8 @@ function boot() {
     function applyFilter() {
       const query = filter.value.trim().toLowerCase();
       Array.from(list.children).forEach((row) => {
-        row.hidden = Boolean(query) && !row.dataset.text.includes(query);
+        const on = row.querySelector('input').checked;
+        row.hidden = (Boolean(query) && !row.dataset.text.includes(query)) || (view.value === 'on' && !on) || (view.value === 'off' && on);
       });
     }
 
@@ -5473,6 +5490,7 @@ function boot() {
     }
 
     filter.addEventListener('input', applyFilter);
+    view.addEventListener('change', applyFilter);
     filter.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') event.preventDefault(); // Enter filters; it must not submit the form
     });
@@ -6778,7 +6796,9 @@ function boot() {
     if (list(record, 'presentBhaktIds').includes(bhaktId)) return 'present';
     if (list(record, 'lateBhaktIds').includes(bhaktId)) return 'late';
     if (list(record, 'excusedBhaktIds').includes(bhaktId)) return 'excused';
-    return 'absent';
+    if (list(record, 'absentBhaktIds').includes(bhaktId)) return 'absent';
+    // records saved before absentees were listed: anyone in no list was absent; newer records list absentees, the rest are unmarked
+    return record && Array.isArray(record.absentBhaktIds) ? 'none' : 'absent';
   }
 
   /** Everyone who attended (present or late) at a sabha. */
@@ -8436,7 +8456,7 @@ function boot() {
           DataService.remove('bhakts', bhakt.id);
           // Keep the other collections consistent: no attendance or follow-ups for a person who is gone.
           DataService.list('attendance').forEach((record) => {
-            const keys = ['presentBhaktIds', 'lateBhaktIds', 'excusedBhaktIds'];
+            const keys = ['presentBhaktIds', 'lateBhaktIds', 'excusedBhaktIds', 'absentBhaktIds'];
             if (keys.some((key) => (record[key] || []).includes(bhakt.id))) {
               const patch = {};
               keys.forEach((key) => { patch[key] = (record[key] || []).filter((id) => id !== bhakt.id); });
@@ -13749,7 +13769,8 @@ function boot() {
       'at.edit': 'Edit Attendance',
       'at.cancelEdit': 'Cancel',
       'at.discard': 'Discard',
-      'at.saved': 'Attendance saved: {attended} attended, {absent} absent',
+      'at.err.nothing': 'Mark at least one bhakt before saving.',
+      'at.saved': 'Attendance saved for the bhakts you marked: {attended} attended, {absent} absent',
       'at.confirm.title': 'Some bhakts are not marked',
       'at.confirm.text': '{n} bhakts are not marked. They will be saved as Absent.',
       'at.confirm.save': 'Save anyway',
@@ -13825,7 +13846,8 @@ function boot() {
       'at.edit': 'હાજરી સુધારો',
       'at.cancelEdit': 'રદ કરો',
       'at.discard': 'છોડી દો',
-      'at.saved': 'હાજરી સચવાઈ: {attended} હાજર, {absent} ગેરહાજર',
+      'at.err.nothing': 'સેવ કરતા પહેલાં ઓછામાં ઓછા એક ભક્તની હાજરી મૂકો.',
+      'at.saved': 'તમે મૂકેલી હાજરી સચવાઈ: {attended} હાજર, {absent} ગેરહાજર',
       'at.confirm.title': 'કેટલાક ભક્તો નોંધાયા નથી',
       'at.confirm.text': '{n} ભક્તો નોંધાયા નથી. તેમને ગેરહાજર તરીકે સાચવવામાં આવશે.',
       'at.confirm.save': 'તો પણ સાચવો',
@@ -13940,8 +13962,14 @@ function boot() {
       if (note) notes[id] = note;
       if (draft.bringers[id] && (draft.marks[id] === 'present' || draft.marks[id] === 'late')) bringers[id] = draft.bringers[id];
     });
+    // absentees are listed, so a bhakt nobody marked stays "not marked"; an old record (no list) turns its implied absentees into listed ones
+    const listed = new Set(['presentBhaktIds', 'lateBhaktIds', 'excusedBhaktIds'].flatMap((key) => (old[key] || [])));
+    const keepAbsent = Array.isArray(old.absentBhaktIds)
+      ? old.absentBhaktIds.filter((id) => !onSheet.has(id))
+      : existing ? DataService.list('bhakts').map((b) => b.id).filter((id) => !onSheet.has(id) && !listed.has(id)) : [];
     return {
       presentBhaktIds: keep('presentBhaktIds').concat(idsWith('present')),
+      absentBhaktIds: keepAbsent.concat(idsWith('absent')),
       lateBhaktIds: keep('lateBhaktIds').concat(idsWith('late')),
       excusedBhaktIds: keep('excusedBhaktIds').concat(idsWith('excused')),
       notes,
@@ -14033,7 +14061,10 @@ function boot() {
       if (!sabha) return { data, now, options, sabha: null };
       if (ui.sabhaId !== sabha.id) { ui.sabhaId = sabha.id; ui.editing = false; ui.draft = null; }
       const record = records.get(sabha.id) || null;
-      const bhakts = eligibleBhakts(data.bhakts, sabha);
+      const A = SabhaConnect.Access;
+      const mineOnly = A && A.level && A.level() === 'karyakarta' ? A.myKaryakartaId() || '-' : '';
+      // a karyakarta marks only the bhakts under them
+      const bhakts = eligibleBhakts(mineOnly ? data.bhakts.filter((b) => b.karyakartaId === mineOnly || b.followupKaryakartaId === mineOnly) : data.bhakts, sabha);
       const base = baselineFor(record, bhakts);
       const locked = Boolean(record) && !ui.editing;
       // A locked sheet always mirrors the saved record. An unlocked one keeps the draft; new bhakts start unmarked.
@@ -14309,15 +14340,17 @@ function boot() {
       const fresh = DataService.get('sabhas', ctx.sabha.id);
       if (!fresh || AttendanceStats.isCancelled(fresh) || startStamp(fresh) > stampOf(now)) { Utils.toast(t('at.err.closed'), 'error'); return; }
       const saved = saveSheet(fresh, ctx.ids, ui.draft);
-      const s = summarize(ctx.ids.map((id) => (ui.draft.marks[id] === 'none' ? 'absent' : ui.draft.marks[id])));
+      const s = summarize(ctx.ids.map((id) => ui.draft.marks[id]));
       ui.editing = false;
       ui.draft = null;
-      Utils.toast(t('at.saved', { attended: fmtNumber(AttendanceStats.attendedIds(saved).length), absent: fmtNumber(s.absent) }), 'success');
+      Utils.toast(t('at.saved', { attended: fmtNumber(s.attended), absent: fmtNumber(s.absent) }), 'success');
     }
 
     function save() {
-      const unmarked = ctx.ids.filter((id) => ui.draft.marks[id] === 'none').length;
-      if (!unmarked) { commit(); return; }
+      const marked = ctx.ids.filter((id) => ui.draft.marks[id] !== 'none').length;
+      if (!marked) { Utils.toast(t('at.err.nothing'), 'error'); return; }
+      commit(); return;
+      // eslint-disable-next-line no-unreachable
       Modal.open({
         title: t('at.confirm.title'), kind: 'confirm',
         body: el('p', { class: 'modal__message', text: t('at.confirm.text', { n: fmtNumber(unmarked) }) }),
@@ -30197,16 +30230,22 @@ function boot() {
 
   /** Bhakts whose attendance changed between two attendance records. */
   function attendanceDiff(before, after) {
-    const keys = ['presentBhaktIds', 'lateBhaktIds', 'excusedBhaktIds'];
+    const keys = ['presentBhaktIds', 'lateBhaktIds', 'excusedBhaktIds', 'absentBhaktIds'];
+    // compare what each bhakt's status is (an old record had no absentee list: anyone in no list was absent)
+    const legacy = (record) => Boolean(record) && !Array.isArray(record.absentBhaktIds);
     const where = (record) => {
       const map = new Map();
-      keys.forEach((key) => ((record && record[key]) || []).forEach((id) => map.set(id, key)));
+      keys.forEach((key) => ((record && record[key]) || []).forEach((id) => map.set(id, key === 'absentBhaktIds' ? 'absent' : key)));
       return map;
     };
     const a = where(before);
     const b = where(after);
     const changed = new Set();
-    new Set([...a.keys(), ...b.keys()]).forEach((id) => { if (a.get(id) !== b.get(id)) changed.add(id); });
+    new Set([...a.keys(), ...b.keys()]).forEach((id) => {
+      const x = a.get(id) || (legacy(before) ? 'absent' : undefined);
+      const y = b.get(id) || (legacy(after) ? 'absent' : undefined);
+      if (x !== y) changed.add(id);
+    });
     return changed;
   }
 
@@ -31469,7 +31508,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.61.0';
+  const APP_VERSION = '0.61.1';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
