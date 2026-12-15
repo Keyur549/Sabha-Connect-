@@ -2891,6 +2891,14 @@ html[data-sidebar="collapsed"] .nav-group__label::before { display: none; }
 .checklist__list .check:nth-child(3n+3):has(input:checked) { background: linear-gradient(135deg, #be185d, #f472b6); box-shadow: 0 4px 12px rgba(190,24,93,.3); }
 .checklist__list .check:has(input:checked) span { color: #fff; }
 
+/* v0.61.2: item-wise sales cards */
+.md-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-3); margin-top: var(--space-3); }
+.md-item { --c1: #5b21b6; --c2: #a855f7; display: flex; flex-direction: column; gap: 4px; padding: var(--space-4); border-radius: 18px; color: #fff; background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: 0 8px 20px color-mix(in srgb, var(--c1) 40%, transparent); }
+.md-item--blue { --c1: #1d4ed8; --c2: #38bdf8; } .md-item--green { --c1: #15803d; --c2: #4ade80; } .md-item--orange { --c1: #c2410c; --c2: #fb923c; } .md-item--pink { --c1: #be185d; --c2: #f472b6; } .md-item--teal { --c1: #0f766e; --c2: #2dd4bf; }
+.md-item__name { font-weight: 800; font-size: 1.05rem; }
+.md-item__qty { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+.md-item__amt { opacity: .92; font-weight: 700; }
+
 </style>
   <style>
 /* ==========================================================================
@@ -23454,7 +23462,7 @@ function boot() {
       'mt.col.order': 'Order ID', 'mt.col.date': 'Date', 'mt.col.event': 'Event', 'mt.col.bhakt': 'Bhakt', 'mt.col.mobile': 'Mobile', 'mt.col.karyakarta': 'Karyakarta', 'mt.col.items': 'Items', 'mt.col.total': 'Total', 'mt.col.received': 'Received', 'mt.col.balance': 'Balance', 'mt.col.status': 'Delivery', 'mt.col.payment': 'Payment', 'mt.col.actions': 'Actions',
       'mt.new': 'New order', 'mt.edit': 'Edit order', 'mt.delete': 'Delete', 'mt.pay': 'Payment', 'mt.view': 'View',
       'mt.empty': 'No mithai orders yet.', 'mt.emptyMatch': 'No orders match these filters.', 'mt.noEvents': 'Create a special sabha first', 'mt.noEventsText': 'Every order belongs to one event.', 'mt.goEvents': 'Go to Events',
-      'mt.approve': 'Approve', 'mt.toast.approved': 'Order approved',
+      'md.cards.title': 'Item-wise sale', 'mt.approve': 'Approve', 'mt.toast.approved': 'Order approved',
       'mt.banner.member': 'You are in the Mithai team: you see the orders of all bhaktas. Approve them, collect payment and update delivery.',
       'mt.banner.other': 'Take orders of your bhaktas and save. The Mithai team ({names}) approves them, collects payment and delivers.',
       'mt.banner.none': 'No Mithai team is set yet. The admin can add karyakartas under Mithai Team.',
@@ -23494,7 +23502,7 @@ function boot() {
       'mt.col.order': 'ઓર્ડર ID', 'mt.col.date': 'તારીખ', 'mt.col.event': 'કાર્યક્રમ', 'mt.col.bhakt': 'ભક્ત', 'mt.col.mobile': 'મોબાઇલ', 'mt.col.karyakarta': 'કાર્યકર્તા', 'mt.col.items': 'મીઠાઈ', 'mt.col.total': 'કુલ', 'mt.col.received': 'મળેલા', 'mt.col.balance': 'બાકી રકમ', 'mt.col.status': 'ડિલિવરી', 'mt.col.payment': 'ચુકવણી', 'mt.col.actions': 'ક્રિયા',
       'mt.new': 'નવો ઓર્ડર', 'mt.edit': 'ઓર્ડર બદલો', 'mt.delete': 'કાઢી નાખો', 'mt.pay': 'ચુકવણી', 'mt.view': 'જુઓ',
       'mt.empty': 'હજી કોઈ મીઠાઈ ઓર્ડર નથી.', 'mt.emptyMatch': 'આ ફિલ્ટર સાથે કોઈ ઓર્ડર નથી.', 'mt.noEvents': 'પહેલા વિશેષ સભા બનાવો', 'mt.noEventsText': 'દરેક ઓર્ડર એક કાર્યક્રમ સાથે જોડાય છે.', 'mt.goEvents': 'કાર્યક્રમો પર જાઓ',
-      'mt.approve': 'મંજૂર કરો', 'mt.toast.approved': 'ઓર્ડર મંજૂર થયો',
+      'md.cards.title': 'આઇટમ મુજબ વેચાણ', 'mt.approve': 'મંજૂર કરો', 'mt.toast.approved': 'ઓર્ડર મંજૂર થયો',
       'mt.banner.member': 'તમે મીઠાઈ ટીમમાં છો: બધા ભક્તોના ઓર્ડર તમને દેખાય છે. મંજૂર કરો, ચુકવણી લો અને ડિલિવરી અપડેટ કરો.',
       'mt.banner.other': 'તમારા ભક્તોના ઓર્ડર લઈને સેવ કરો. મીઠાઈ ટીમ ({names}) મંજૂર કરે, ચુકવણી લે અને ડિલિવરી કરે છે.',
       'mt.banner.none': 'હજી મીઠાઈ ટીમ નક્કી નથી. એડમિન મીઠાઈ ટીમમાં કાર્યકર્તા ઉમેરી શકે.',
@@ -24195,6 +24203,10 @@ function boot() {
         ]))),
         el('tfoot', {}, [el('tr', {}, [el('th', { colspan: '3', text: t('md.grand') }), el('th', { dataset: { role: 'grand' }, text: money(sales.reduce((a, r) => a + r.amount, 0)) })])]),
       ])]) : el('section', { class: 'card empty-state', dataset: { empty: 'none' } }, [el('span', { class: 'empty-state__icon' }, [icon('bar-chart-3')]), el('strong', { text: t('md.none') })]);
+      const palette = ['purple', 'blue', 'green', 'orange', 'pink', 'teal'];
+      const itemCards = sales.length ? el('div', { class: 'md-items', dataset: { view: 'item-cards' } }, sales.map((r, i) => el('div', { class: `md-item md-item--${palette[i % palette.length]}`, dataset: { item: r.itemId } }, [
+        el('span', { class: 'md-item__name', text: r.name }), el('strong', { class: 'md-item__qty', text: qtyText(r.qty, r.unit) }), el('span', { class: 'md-item__amt', text: money(r.amount) }),
+      ]))) : null;
       host.replaceChildren(
         el('section', { class: 'card bd-filters sv-toolbar' }, [
           filterBar(state, () => draw(), {}),
@@ -24204,6 +24216,7 @@ function boot() {
           ]),
         ]),
         el('div', { class: 'grid vs-stats sv-stats' }, cards.map(([k, v, l]) => statCard(k, v, t(l)))),
+        itemCards ? el('section', { class: 'card md-items-card' }, [el('h3', { text: t('md.cards.title') }), itemCards]) : null,
         el('section', { class: 'card' }, [el('h3', { text: t('md.items.title') }), table, el('p', { class: 'muted', text: t('md.note') })]),
       );
       Utils.renderIcons();
@@ -28915,7 +28928,7 @@ function boot() {
       'us.login.lvl.viewer': 'View only — sees everything, changes nothing', 'us.login.err.email': 'Enter a valid email', 'us.login.err.kk': 'Choose the karyakarta',
       'us.login.done': 'Login created for {email}. Share the email and password with them.', 'us.login.has': 'Login: {email}', 'us.login.reset': 'Send password reset email',
       'us.login.resetDone': 'Password reset email sent.', 'us.login.remove': 'Remove login', 'us.login.removeMsg': '{name} will no longer be able to open the app.',
-      'us.login.removed': 'Login removed.', 'us.login.wait': 'Creating login…',
+      'us.login.removed': 'Login removed.', 'us.login.removePw': 'Their login password (to delete the account completely)', 'us.login.removeHint': '{name} will no longer be able to open the app and their saved data is deleted from Firebase. Type the password of {email} to delete the sign-in account too, so the email can be used again. Leave empty if you do not know it: then delete the email in Firebase Console → Authentication → Users.', 'us.login.removedAll': 'Login deleted completely. The email can be used again.', 'us.login.removedPart': 'Login removed. The email still exists in Firebase Authentication: delete it in Firebase Console → Authentication → Users to use it again.', 'us.login.wait': 'Creating login…',
     },
     gu: {
       'us.tab.users': 'વપરાશકર્તાઓ', 'us.tab.roles': 'ભૂમિકા અને પરવાનગી',
@@ -28939,7 +28952,7 @@ function boot() {
       'us.login.lvl.viewer': 'ફક્ત જોવા — બધું જુએ, કંઈ બદલી ન શકે', 'us.login.err.email': 'સાચો ઇમેઇલ લખો', 'us.login.err.kk': 'કાર્યકર્તા પસંદ કરો',
       'us.login.done': '{email} માટે લૉગિન બન્યું. ઇમેઇલ અને પાસવર્ડ તેમને આપો.', 'us.login.has': 'લૉગિન: {email}', 'us.login.reset': 'પાસવર્ડ રીસેટ ઇમેઇલ મોકલો',
       'us.login.resetDone': 'પાસવર્ડ રીસેટ ઇમેઇલ મોકલ્યો.', 'us.login.remove': 'લૉગિન કાઢો', 'us.login.removeMsg': '{name} હવે એપ ખોલી શકશે નહીં.',
-      'us.login.removed': 'લૉગિન કાઢ્યું.', 'us.login.wait': 'લૉગિન બની રહ્યું છે…',
+      'us.login.removed': 'લૉગિન કાઢ્યું.', 'us.login.removePw': 'તેમના લૉગિનનો પાસવર્ડ (ખાતું સંપૂર્ણ ડિલીટ કરવા)', 'us.login.removeHint': '{name} હવે એપ ખોલી શકશે નહીં અને તેમનો સેવ કરેલો ડેટા Firebase માંથી ડિલીટ થશે. {email} નો પાસવર્ડ લખશો તો સાઇન-ઇન ખાતું પણ ડિલીટ થશે અને ઇમેઇલ ફરી વાપરી શકાશે. ખબર ન હોય તો ખાલી રાખો: પછી Firebase Console → Authentication → Users માંથી ઇમેઇલ ડિલીટ કરો.', 'us.login.removedAll': 'લૉગિન સંપૂર્ણ ડિલીટ થયું. ઇમેઇલ ફરી વાપરી શકાય.', 'us.login.removedPart': 'લૉગિન કાઢ્યું. ઇમેઇલ હજી Firebase Authentication માં છે: ફરી વાપરવા Firebase Console → Authentication → Users માંથી ડિલીટ કરો.', 'us.login.wait': 'લૉગિન બની રહ્યું છે…',
     },
   });
 
@@ -29000,14 +29013,18 @@ function boot() {
   }
 
   function removeLogin(user) {
-    Modal.confirm({
-      title: t('us.login.remove'), message: t('us.login.removeMsg', { name: user.name }), confirmLabel: t('us.login.remove'), danger: true,
-      async onConfirm() {
+    Modal.form({
+      title: t('us.login.remove'), submitLabel: t('us.login.remove'),
+      fields: [
+        { name: 'password', type: 'password', label: t('us.login.removePw'), value: '', hint: t('us.login.removeHint', { name: user.name, email: user.loginEmail || '' }) },
+      ],
+      async onSubmit(values, form) {
         try {
-          await cloud().updateMember(user.loginUid, { active: false });
+          const result = await cloud().removeLogin({ uid: user.loginUid, email: user.loginEmail, password: values.password });
           DataService.update('users', user.id, { loginUid: '', loginEmail: '', loginLevel: '', loginSevaAdmin: false });
-          Utils.toast(t('us.login.removed'), 'success');
-        } catch (error) { Utils.toast(error.message, 'error'); }
+          Utils.toast(t(result.accountDeleted ? 'us.login.removedAll' : 'us.login.removedPart'), result.accountDeleted ? 'success' : 'info');
+          return true;
+        } catch (error) { form.showError(error.message); return false; }
       },
     });
   }
@@ -30296,6 +30313,11 @@ function boot() {
         if (!previous || previous.addedBy !== myId()) throw new ForbiddenError('ac.denied.own');
         return { ...record, addedBy: myId() };
       }
+      case 'mithaiItems': {
+        const Mi = SabhaConnect.Mithai;
+        if (!(Mi && Mi.isMember(myId()))) throw new ForbiddenError('ac.denied');
+        return record;
+      }
       case 'mithaiSales': {
         // Any karyakarta takes orders of their own bhakts. The Mithai team (assigned by the admin) sees every order and approves,
         // collects payment and updates delivery; other karyakartas can change only their own order and only until it is approved.
@@ -30394,7 +30416,11 @@ function boot() {
   /** Every route a level cannot open: the fixed admin-only ones plus the ones the admin hid. */
   function hiddenRoutes(lv) {
     if (lv !== 'viewer' && lv !== 'karyakarta') return [];
-    return Array.from(new Set(BASE_HIDDEN.concat(menuHidden(lv))));
+    let list = BASE_HIDDEN.concat(menuHidden(lv));
+    // Mithai-team karyakartas see the Mithai Seva menus (sales, items) too; only the team assignment stays with the admin
+    const M = SabhaConnect.Mithai;
+    if (lv === 'karyakarta' && M && M.isMember(myId())) list = list.filter((r) => r !== 'mithai-dashboard' && r !== 'mithai-items');
+    return Array.from(new Set(list));
   }
   /** Admin: show or hide one menu for karyakartas or viewers (kept in the cloud, so every device follows). */
   function setMenuHidden(lv, routeId, hidden) {
@@ -30446,7 +30472,7 @@ function boot() {
     if (level() === 'viewer') return action === 'view';
     if (action === 'view') return true;
     if (action === 'delete') return false;
-    return ['bhakts', 'visitors', 'followups', 'attendance', 'sevaAvailability', 'sevaParticipants', 'mithaiSales', 'eventTrips'].includes(collection);
+    return ['bhakts', 'visitors', 'followups', 'attendance', 'sevaAvailability', 'sevaParticipants', 'mithaiSales', 'eventTrips'].includes(collection) || (collection === 'mithaiItems' && Boolean(SabhaConnect.Mithai && SabhaConnect.Mithai.isMember(myId())));
   }
 
   function start() {
@@ -30456,7 +30482,7 @@ function boot() {
     global.addEventListener('hashchange', redirectIfHidden);
     DataService.subscribe((change) => {
       const names = change ? (change.collections || (change.collection ? [change.collection] : [])) : [];
-      if (!names.length || names.includes('menuConfig')) applyScreens();
+      if (!names.length || names.includes('menuConfig') || names.includes('mithaiTeam')) applyScreens();
     });
     const nav = global.document && global.document.getElementById('nav');
     if (nav && global.MutationObserver) new global.MutationObserver(() => tidyGroups()).observe(nav, { childList: true });
@@ -30531,7 +30557,7 @@ function boot() {
       'cl.gate.title': 'Sign in', 'cl.gate.text': 'Sign in to open SABHA CONNECT.', 'cl.email': 'Email', 'cl.password': 'Password', 'cl.signIn': 'Sign in', 'cl.forgot': 'Forgot password?',
       'cl.loading': 'Connecting…', 'cl.retry': 'Try again', 'cl.resetSent': 'A password reset email was sent to {email}.', 'cl.needEmail': 'Type your email first.',
       'cl.err.credentials': 'Wrong email or password.', 'cl.err.network': 'Cannot reach Google. Check the internet connection.', 'cl.err.many': 'Too many attempts. Wait a few minutes and try again.',
-      'cl.err.owner': 'This account is not allowed to open this app.', 'cl.err.member': 'This login has no access. Ask the admin to give you a login in Users.', 'cl.err.signup': 'Creating logins is switched off. In Firebase → Authentication → Settings → User actions, turn ON "Enable create (sign-up)".', 'cl.err.exists': 'This email already has a login. Use another email.', 'cl.err.weak': 'The password must be at least 6 characters.', 'cl.rules.title': 'Firestore rules (for logins)', 'cl.rules.hint': 'Copy these rules into Firebase → Firestore Database → Rules → Publish. They let karyakartas and viewers in, and keep everyone else out.', 'cl.rules.copy': 'Copy rules', 'cl.rules.copied': 'Rules copied.', 'cl.member.card': 'Signed in as {level}. You can change only your own records.', 'cl.win.label': 'Attendance history on this phone', 'cl.win.hint': 'Loading less old attendance makes the app faster and saves the free Firebase limit. Older sabhas will not show attendance here.', 'cl.win.all': 'Everything', 'cl.win.m': 'Last {n} months', 'cl.win.saved': 'Saved. Reloading…', 'cl.err.sdk': 'Could not load Firebase. Check the internet connection and try again.', 'cl.err.env': 'Login does not work from a local file. Open the app from its https link.',
+      'cl.err.owner': 'This account is not allowed to open this app.', 'cl.err.member': 'This login has no access. Ask the admin to give you a login in Users.', 'cl.err.signup': 'Creating logins is switched off. In Firebase → Authentication → Settings → User actions, turn ON "Enable create (sign-up)".', 'cl.err.exists': 'This email already exists in Firebase and the password typed does not match it. Type the password that login already has, or delete it in Firebase Console → Authentication → Users, then try again.', 'cl.err.weak': 'The password must be at least 6 characters.', 'cl.rules.title': 'Firestore rules (for logins)', 'cl.rules.hint': 'Copy these rules into Firebase → Firestore Database → Rules → Publish. They let karyakartas and viewers in, and keep everyone else out.', 'cl.rules.copy': 'Copy rules', 'cl.rules.copied': 'Rules copied.', 'cl.member.card': 'Signed in as {level}. You can change only your own records.', 'cl.win.label': 'Attendance history on this phone', 'cl.win.hint': 'Loading less old attendance makes the app faster and saves the free Firebase limit. Older sabhas will not show attendance here.', 'cl.win.all': 'Everything', 'cl.win.m': 'Last {n} months', 'cl.win.saved': 'Saved. Reloading…', 'cl.err.sdk': 'Could not load Firebase. Check the internet connection and try again.', 'cl.err.env': 'Login does not work from a local file. Open the app from its https link.',
       'cl.err.generic': 'Sign-in failed ({code}).', 'cl.err.fill': 'Enter email and password.',
       'cl.offline.text': 'Cloud login needs the hosted https link. You opened the app from a file on this device.', 'cl.offline.use': 'Continue on this device only',
       'cl.card.title': 'Cloud (Firebase)', 'cl.card.hint': 'Sign in and keep My data in your own Firebase project, so every device shows the same data. Sample data always stays on this device.',
@@ -30558,7 +30584,7 @@ function boot() {
       'cl.gate.title': 'સાઇન ઇન', 'cl.gate.text': 'SABHA CONNECT ખોલવા સાઇન ઇન કરો.', 'cl.email': 'ઈમેલ', 'cl.password': 'પાસવર્ડ', 'cl.signIn': 'સાઇન ઇન', 'cl.forgot': 'પાસવર્ડ ભૂલી ગયા?',
       'cl.loading': 'જોડાઈ રહ્યું છે…', 'cl.retry': 'ફરી પ્રયત્ન કરો', 'cl.resetSent': '{email} પર પાસવર્ડ રીસેટ ઈમેલ મોકલાયો.', 'cl.needEmail': 'પહેલાં તમારો ઈમેલ લખો.',
       'cl.err.credentials': 'ઈમેલ કે પાસવર્ડ ખોટો છે.', 'cl.err.network': 'Google સુધી પહોંચાતું નથી. ઇન્ટરનેટ તપાસો.', 'cl.err.many': 'ઘણા પ્રયત્નો થયા. થોડી મિનિટ રાહ જોઈને ફરી કરો.',
-      'cl.err.owner': 'આ ખાતાને આ એપ ખોલવાની છૂટ નથી.', 'cl.err.member': 'આ લૉગિનને એક્સેસ નથી. એડમિનને Users માં લૉગિન આપવા કહો.', 'cl.err.signup': 'લૉગિન બનાવવાનું બંધ છે. Firebase → Authentication → Settings → User actions માં "Enable create (sign-up)" ચાલુ કરો.', 'cl.err.exists': 'આ ઇમેઇલનું લૉગિન પહેલેથી છે. બીજો ઇમેઇલ વાપરો.', 'cl.err.weak': 'પાસવર્ડ ઓછામાં ઓછા 6 અક્ષરનો હોવો જોઈએ.', 'cl.rules.title': 'Firestore નિયમો (લૉગિન માટે)', 'cl.rules.hint': 'આ નિયમો Firebase → Firestore Database → Rules માં નાખી Publish કરો. કાર્યકર્તા અને વ્યૂઅર અંદર આવી શકશે, બીજા નહીં.', 'cl.rules.copy': 'નિયમો કૉપી કરો', 'cl.rules.copied': 'નિયમો કૉપી થયા.', 'cl.member.card': '{level} તરીકે સાઇન ઇન. તમે ફક્ત તમારા રેકોર્ડ બદલી શકો.', 'cl.win.label': 'આ ફોનમાં હાજરીનો ઇતિહાસ', 'cl.win.hint': 'જૂની હાજરી ઓછી લોડ થાય તો એપ ઝડપી ચાલે અને Firebase ની ફ્રી લિમિટ બચે. જૂની સભાની હાજરી અહીં દેખાશે નહીં.', 'cl.win.all': 'બધું', 'cl.win.m': 'છેલ્લા {n} મહિના', 'cl.win.saved': 'સેવ થયું. ફરી લોડ થાય છે…', 'cl.err.sdk': 'Firebase લોડ થઈ શક્યું નથી. ઇન્ટરનેટ તપાસીને ફરી કરો.', 'cl.err.env': 'લોકલ ફાઇલમાંથી લૉગિન ચાલતું નથી. એપ તેની https લિંકથી ખોલો.',
+      'cl.err.owner': 'આ ખાતાને આ એપ ખોલવાની છૂટ નથી.', 'cl.err.member': 'આ લૉગિનને એક્સેસ નથી. એડમિનને Users માં લૉગિન આપવા કહો.', 'cl.err.signup': 'લૉગિન બનાવવાનું બંધ છે. Firebase → Authentication → Settings → User actions માં "Enable create (sign-up)" ચાલુ કરો.', 'cl.err.exists': 'આ ઇમેઇલ Firebase માં પહેલેથી છે અને લખેલો પાસવર્ડ મેળ ખાતો નથી. તે લૉગિનનો હાલનો પાસવર્ડ લખો, અથવા Firebase Console → Authentication → Users માંથી તે ડિલીટ કરીને ફરી પ્રયત્ન કરો.', 'cl.err.weak': 'પાસવર્ડ ઓછામાં ઓછા 6 અક્ષરનો હોવો જોઈએ.', 'cl.rules.title': 'Firestore નિયમો (લૉગિન માટે)', 'cl.rules.hint': 'આ નિયમો Firebase → Firestore Database → Rules માં નાખી Publish કરો. કાર્યકર્તા અને વ્યૂઅર અંદર આવી શકશે, બીજા નહીં.', 'cl.rules.copy': 'નિયમો કૉપી કરો', 'cl.rules.copied': 'નિયમો કૉપી થયા.', 'cl.member.card': '{level} તરીકે સાઇન ઇન. તમે ફક્ત તમારા રેકોર્ડ બદલી શકો.', 'cl.win.label': 'આ ફોનમાં હાજરીનો ઇતિહાસ', 'cl.win.hint': 'જૂની હાજરી ઓછી લોડ થાય તો એપ ઝડપી ચાલે અને Firebase ની ફ્રી લિમિટ બચે. જૂની સભાની હાજરી અહીં દેખાશે નહીં.', 'cl.win.all': 'બધું', 'cl.win.m': 'છેલ્લા {n} મહિના', 'cl.win.saved': 'સેવ થયું. ફરી લોડ થાય છે…', 'cl.err.sdk': 'Firebase લોડ થઈ શક્યું નથી. ઇન્ટરનેટ તપાસીને ફરી કરો.', 'cl.err.env': 'લોકલ ફાઇલમાંથી લૉગિન ચાલતું નથી. એપ તેની https લિંકથી ખોલો.',
       'cl.err.generic': 'સાઇન ઇન થયું નહીં ({code}).', 'cl.err.fill': 'ઈમેલ અને પાસવર્ડ લખો.',
       'cl.offline.text': 'ક્લાઉડ લૉગિન માટે હોસ્ટ કરેલી https લિંક જોઈએ. તમે એપ આ ડિવાઇસની ફાઇલમાંથી ખોલી છે.', 'cl.offline.use': 'ફક્ત આ ડિવાઇસ પર ચાલુ રાખો',
       'cl.card.title': 'ક્લાઉડ (Firebase)', 'cl.card.hint': 'સાઇન ઇન કરો અને મારો ડેટા તમારા પોતાના Firebase પ્રોજેક્ટમાં રાખો, જેથી બધા ડિવાઇસમાં એ જ ડેટા દેખાય. નમૂનાનો ડેટા હંમેશા આ ડિવાઇસ પર જ રહે છે.',
@@ -30747,6 +30773,19 @@ function boot() {
       },
       setMember: (uid, data) => root().collection('members').doc(uid).set(data, { merge: true }),
       /** Make a login without signing the owner out: a second, temporary app does the sign-up. */
+      /** Sign in once as that person with a temporary app: returns their uid and, if asked, deletes the login account itself. */
+      async useLogin(email, password, destroy) {
+        const second = firebase.initializeApp(clean, `finder-${Date.now()}`);
+        try {
+          const cred = await second.auth().signInWithEmailAndPassword(email, password);
+          const uid = cred.user.uid;
+          if (destroy) await cred.user.delete();
+          else await second.auth().signOut();
+          return uid;
+        } finally { second.delete().catch(() => {}); }
+      },
+      deleteMember: (uid) => root().collection('members').doc(uid).delete(),
+      deleteUserState: (uid) => root().collection('userState').doc(uid).delete(),
       async createLogin(email, password) {
         const second = firebase.initializeApp(clean, `creator-${Date.now()}`);
         try {
@@ -31280,6 +31319,7 @@ service cloud.firestore {
       allow write: if isOwner();
     }
     match /workspaces/main/userState/{uid} {
+      allow delete: if isOwner();
       allow read, write: if signedIn() && request.auth.uid == uid && (isOwner() || isMember());
     }
     match /workspaces/main/{col}/{id} {
@@ -31292,6 +31332,7 @@ service cloud.firestore {
       allow create: if isKk() && col == 'sevaClaims' && request.resource.data.kk == myKk();
       // any karyakarta takes orders in their own name; the Mithai team (a team record named after their id) updates every order
       allow create: if isKk() && col == 'mithaiSales' && request.resource.data.kk == myKk();
+      allow create, update: if isKk() && col == 'mithaiItems' && inMithaiTeam();
       allow update: if isKk() && col == 'mithaiSales' && (resource.data.kk == myKk() || inMithaiTeam()) && request.resource.data.kk == resource.data.kk;
       allow create: if isKk() && col == 'sevaCustom' && get(memberPath()).data.sevaAdmin == true && request.resource.data.kk == myKk();
       allow create, update: if isKk() && (col == 'attendance' || col == 'audit' || col == 'activities' || col == 'messages');
@@ -31321,13 +31362,31 @@ service cloud.firestore {
   async function grantLogin({ email, password, level, karyakartaId, name, sevaAdmin }) {
     ownerOnly();
     let uid;
-    try { uid = await backend.createLogin(String(email).trim(), password); } catch (error) { throw loginError(error); }
+    try { uid = await backend.createLogin(String(email).trim(), password); } catch (error) {
+      if (!(error && error.code === 'auth/email-already-in-use')) throw loginError(error);
+      // The email still exists in Firebase Authentication (an earlier login): if the password typed is the one that login has, link it again
+      try { uid = await backend.useLogin(String(email).trim(), password, false); } catch (e2) { throw new Error(t('cl.err.exists')); }
+    }
     await backend.setMember(uid, { email: String(email).trim().toLowerCase(), level, karyakartaId: karyakartaId || '', name: name || '', sevaAdmin: Boolean(sevaAdmin) && level === 'karyakarta', active: true });
     await restampAll();
     return { uid };
   }
 
   async function updateMember(uid, data) { ownerOnly(); await backend.setMember(uid, data); }
+
+  /**
+   * Remove a login completely: the member record and the person's saved state go from Firebase, so only the admin's data stays.
+   * Deleting the sign-in account itself needs that login's password (a browser cannot delete another person's account any other way).
+   * Resolves to { accountDeleted }.
+   */
+  async function removeLogin({ uid, email, password }) {
+    ownerOnly();
+    let accountDeleted = false;
+    if (password && email) { try { await backend.useLogin(String(email).trim(), password, true); accountDeleted = true; } catch (e) { accountDeleted = false; } }
+    await backend.deleteMember(uid);
+    try { await backend.deleteUserState(uid); } catch (e) { /* nothing saved for this login */ }
+    return { accountDeleted };
+  }
   function changeMyPassword() {
     Modal.form({
       title: t('cl.pw.title'), submitLabel: t('cl.pw.save'),
@@ -31363,7 +31422,7 @@ service cloud.firestore {
   }
 
   const Cloud = {
-    grantLogin, updateMember, resetLoginPassword, changeMyPassword, restampAll, rulesText,
+    grantLogin, updateMember, removeLogin, resetLoginPassword, changeMyPassword, restampAll, rulesText,
     isOnline: () => Boolean(backend && state.user && state.status !== 'off' && !(Access() && Access().isLimited())),
     SYNCED, SDK_VERSION, start, signOut, config, isConfigured, parseConfigText, state: () => state,
     onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
@@ -31508,7 +31567,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.61.1';
+  const APP_VERSION = '0.61.2';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
