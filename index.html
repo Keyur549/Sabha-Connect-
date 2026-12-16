@@ -2932,6 +2932,19 @@ html[data-sidebar="collapsed"] .nav-group__label::before { display: none; }
 .pk-detail__row dt { color: #5b21b6; font-weight: 800; }
 .mt-line input::placeholder { font-size: .78rem; }
 
+/* Add user: pick a karyakarta, premium profile preview */
+.modal:has(.us-pick) .modal__header, .modal:has([id$="-karyakartaId"]) .modal__header { background: linear-gradient(135deg, #6d28d9, #1e3a8a); color: #fff; }
+.modal:has([id$="-karyakartaId"]) .modal__header h2 { color: #fff; }
+.modal:has([id$="-karyakartaId"]) select[id$="-karyakartaId"] { border: 2px solid #8b5cf6; background: linear-gradient(135deg, #f5f3ff, #eff6ff); font-weight: 600; }
+.us-pick { margin: .25rem 0 1rem; padding: 1rem; border-radius: 16px; background: linear-gradient(135deg, #ede9fe, #dbeafe 55%, #ccfbf1); border: 1px solid #c4b5fd; display: grid; gap: .5rem; }
+.us-pick__head { display: flex; align-items: center; gap: .75rem; }
+.us-pick__head div { display: grid; }
+.us-pick__head small { color: #6b7280; }
+.us-pick__av { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 1.3rem; background: linear-gradient(135deg, #7c3aed, #db2777); box-shadow: 0 4px 12px rgba(124,58,237,.35); }
+.us-pick__row { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem .7rem; border-radius: 10px; background: rgba(255,255,255,.75); }
+.us-pick__row span { color: #6b7280; }
+.us-pick[hidden] { display: none; }
+
 </style>
   <style>
 /* ==========================================================================
@@ -28947,6 +28960,7 @@ function boot() {
     en: {
       'us.tab.users': 'Users', 'us.tab.roles': 'Roles & permissions',
       'us.notice': 'Roles describe what a person is meant to do. To let someone sign in, press the key icon "Give login" (needs internet and the Firebase setup in Help → Logins). A karyakarta login edits only own bhakts; a view-only login changes nothing.',
+      'us.pick.label': 'Karyakarta', 'us.pick.ph': 'Select a karyakarta…', 'us.pick.hint': 'Choose a karyakarta: the whole profile is copied and the user is created.', 'us.pick.none': 'All karyakartas are already users.', 'us.pick.err': 'Select a karyakarta', 'us.pick.village': 'Village',
       'us.s.current': 'Make current', 'us.s.login': 'Give login', 'us.s.reset': 'Reset password', 'us.s.sevaOn': 'Seva admin: ON', 'us.s.sevaOff': 'Seva admin: OFF', 'us.s.remove': 'Remove login', 'us.s.edit': 'Edit', 'us.s.delete': 'Delete', 'us.add': 'Add user', 'us.edit': 'Edit user', 'us.search': 'Search name, mobile or code', 'us.allRoles': 'All roles', 'us.allStatus': 'All statuses',
       'us.stat.total': 'Users', 'us.stat.active': 'Active', 'us.stat.inactive': 'Inactive', 'us.stat.admins': 'Main admins',
       'us.col.code': 'Code', 'us.col.name': 'Name', 'us.col.mobile': 'Mobile', 'us.col.role': 'Role', 'us.col.karyakarta': 'Karyakarta', 'us.col.status': 'Status', 'us.col.actions': 'Actions',
@@ -28971,6 +28985,7 @@ function boot() {
     gu: {
       'us.tab.users': 'વપરાશકર્તાઓ', 'us.tab.roles': 'ભૂમિકા અને પરવાનગી',
       'us.notice': 'ભૂમિકા દર્શાવે છે કે વ્યક્તિએ શું કરવાનું છે. કોઈને સાઇન ઇન કરવા દેવા ચાવીનું આઇકન "લૉગિન આપો" દબાવો (ઇન્ટરનેટ અને Help → લૉગિન માં Firebase સેટઅપ જોઈએ). કાર્યકર્તા લૉગિન ફક્ત પોતાના ભક્તો બદલે; ફક્ત-જોવા લૉગિન કંઈ બદલી ન શકે.',
+      'us.pick.label': 'કાર્યકર્તા', 'us.pick.ph': 'કાર્યકર્તા પસંદ કરો…', 'us.pick.hint': 'કાર્યકર્તા પસંદ કરો: આખી પ્રોફાઇલ આવી જશે અને યુઝર બની જશે.', 'us.pick.none': 'બધા કાર્યકર્તા પહેલેથી યુઝર છે.', 'us.pick.err': 'કાર્યકર્તા પસંદ કરો', 'us.pick.village': 'ગામ',
       'us.s.current': 'હાલનો બનાવો', 'us.s.login': 'લોગિન આપો', 'us.s.reset': 'પાસવર્ડ રીસેટ', 'us.s.sevaOn': 'સેવા એડમિન: ચાલુ', 'us.s.sevaOff': 'સેવા એડમિન: બંધ', 'us.s.remove': 'લોગિન કાઢો', 'us.s.edit': 'ફેરફાર', 'us.s.delete': 'કાઢો', 'us.add': 'વપરાશકર્તા ઉમેરો', 'us.edit': 'વપરાશકર્તા સુધારો', 'us.search': 'નામ, મોબાઇલ કે કોડ શોધો', 'us.allRoles': 'બધી ભૂમિકા', 'us.allStatus': 'બધી સ્થિતિ',
       'us.stat.total': 'વપરાશકર્તાઓ', 'us.stat.active': 'સક્રિય', 'us.stat.inactive': 'નિષ્ક્રિય', 'us.stat.admins': 'મુખ્ય એડમિન',
       'us.col.code': 'કોડ', 'us.col.name': 'નામ', 'us.col.mobile': 'મોબાઇલ', 'us.col.role': 'ભૂમિકા', 'us.col.karyakarta': 'કાર્યકર્તા', 'us.col.status': 'સ્થિતિ', 'us.col.actions': 'ક્રિયા',
@@ -28998,6 +29013,49 @@ function boot() {
   const statCard = (key, value, label) => el('div', { class: 'card stat', dataset: { stat: key } }, [
     el('div', { class: 'stat__body' }, [el('span', { class: 'stat__value', text: fmtNumber(value) }), el('span', { class: 'stat__label', text: label })]),
   ]);
+
+  const KK_ROLE = { admin: 'sabha-admin', coordinator: 'sabha-admin', area: 'area-karyakarta', group: 'group-karyakarta' };
+
+  /** New user = just pick a karyakarta: the whole profile is copied into the user. */
+  function openPick() {
+    const used = new Set(DataService.list('users').map((u) => u.karyakartaId).filter(Boolean));
+    const free = DataService.list('karyakartas').filter((k) => !used.has(k.id)).sort((a, b) => a.name.localeCompare(b.name));
+    const preview = el('div', { class: 'us-pick', hidden: true });
+    const showPreview = (id) => {
+      const k = free.find((x) => x.id === id);
+      preview.hidden = !k;
+      if (!k) return;
+      const row = (label, value) => el('div', { class: 'us-pick__row' }, [el('span', { text: label }), el('b', { text: value || '—' })]);
+      const initial = String(k.name || '?').trim().charAt(0).toUpperCase();
+      preview.replaceChildren(
+        el('div', { class: 'us-pick__head' }, [el('span', { class: 'us-pick__av', text: initial }), el('div', {}, [el('strong', { text: k.name }), el('small', { text: k.code || '' })])]),
+        row(t('us.f.mobile'), k.mobile), row(t('us.pick.village'), k.village), row(t('us.f.role'), roleLabel(KK_ROLE[k.role] || 'group-karyakarta')),
+      );
+    };
+    const dlg = Modal.form({
+      title: t('us.add'),
+      submitLabel: t('ui.save'),
+      fields: [
+        { name: 'karyakartaId', type: 'select', label: t('us.pick.label'), required: true, value: '', placeholder: t('us.pick.ph'),
+          hint: free.length ? t('us.pick.hint') : t('us.pick.none'),
+          options: [...free.map((k) => ({ value: k.id, label: k.name + (k.mobile ? ` — ${k.mobile}` : '') }))],
+          onChange: (value) => showPreview(value) },
+      ],
+      onSubmit(values, form) {
+        const k = free.find((x) => x.id === values.karyakartaId);
+        if (!k) { form.showError(t('us.pick.err')); return false; }
+        const result = Users.save({
+          name: k.name, mobile: SabhaConnect.Domain.isValidMobile(k.mobile) ? k.mobile : '', role: KK_ROLE[k.role] || 'group-karyakarta',
+          karyakartaId: k.id, status: 'active', notes: '',
+        });
+        if (result.error) { form.showError(t(result.error)); return false; }
+        Utils.toast(t('us.toast.added'), 'success');
+        return true;
+      },
+    });
+    const f = dlg && dlg.fields && dlg.fields.karyakartaId;
+    if (f && f.el) f.el.after(preview);
+  }
 
   function openForm(existing) {
     const karyakartas = DataService.list('karyakartas').sort((a, b) => a.name.localeCompare(b.name));
@@ -29200,7 +29258,7 @@ function boot() {
       if (!button) return;
       const user = button.dataset.id ? DataService.get('users', button.dataset.id) : null;
       switch (button.dataset.action) {
-        case 'add': openForm(null); break;
+        case 'add': openPick(); break;
         case 'edit': if (user) openForm(user); break;
         case 'login': if (user) openLogin(user); break;
         case 'login-reset': if (user) cloud().resetLoginPassword(user.loginEmail).then(() => Utils.toast(t('us.login.resetDone'), 'success'), (e) => Utils.toast(e.message, 'error')); break;
@@ -31609,7 +31667,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.61.6';
+  const APP_VERSION = '0.61.7';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
