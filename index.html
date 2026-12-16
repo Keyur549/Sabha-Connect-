@@ -20306,8 +20306,7 @@ function boot() {
  * - A person who is already a registered bhakt (matched by Register Number, then by mobile + name, then by
  *   name + date of birth) is LINKED to the family and keeps his Register Number: nobody is registered twice.
  * - A new person with a mobile number is registered as a bhakt (a new Register Number is given automatically).
- * - A person without a usable mobile number (a small child, someone sharing the head's number) is kept as a
- *   family member only, with the name typed here.
+ * - A new person WITHOUT a mobile number is registered as a bhakt too (matched by name + village, so never twice).
  * - Rows of the same family inherit address, village, city, zone, karyakarta from the head when left empty.
  * - A family that already exists (same name) only gets the missing members.
  * Planning (plan) is pure; apply() writes everything in one batch.
@@ -20388,7 +20387,7 @@ function boot() {
       'fi.out.registered': 'New bhakt registered', 'fi.out.linked': 'Linked to existing bhakt', 'fi.out.already': 'Already in this family', 'fi.out.familyOnly': 'Added as family member only',
       'fi.out.skipped': 'Skipped', 'fi.out.failed': 'Not imported',
       'fi.note.codeNotFound': 'Register number not found, matched by other details', 'fi.note.mobileShared': 'Mobile belongs to {name}; added as family member only',
-      'fi.note.noMobile': 'No valid mobile number (not registered as bhakt)', 'fi.note.noVillage': 'Village missing (not registered as bhakt)', 'fi.note.inOther': 'Already in the {family} family',
+      'fi.note.noMobile': 'No valid mobile number (number ignored)', 'fi.note.noVillage': 'Village missing (not registered as bhakt)', 'fi.note.inOther': 'Already in the {family} family',
       'fi.note.noName': 'Name missing', 'fi.note.noFamily': 'Family name missing', 'fi.note.dupInFile': 'Same person appears twice in the file', 'fi.note.existingFamily': 'Family already exists: members added to it',
       'fi.note.noHead': 'No usable head for this family', 'fi.note.badDate': 'Date of birth not understood (ignored)', 'fi.note.karyakartaNotFound': 'Karyakarta name is not in the app (left blank)', 'fi.kk.create': 'Add the {n} karyakarta name(s) below that are not in the app yet (name only, mobile can be added later)', 'fi.kk.list': 'Not in the app: {names}', 'fi.k.title': 'Karyakartas sheet', 'fi.k.counts': 'New {add} · Update {update} · Unchanged {skip} · Errors {error}', 'fi.k.row': 'Row {n}', 'fi.k.done': 'Karyakartas: {added} added, {updated} updated.', 'fi.kk.added': '{n} new karyakarta(s) were added (name only). Add their mobile and give them a login from the Karyakarta page / User Management.', 'fi.note.unknownBloodGroup': 'Blood group not understood (ignored)', 'fi.note.unknownGender': 'Gender not recognised (left blank)',
       'fi.go': 'Import now', 'fi.another': 'Choose another file',
@@ -20399,7 +20398,7 @@ function boot() {
       'fi.help1': 'One row per person. Put the head of the family first and write "Head" in Relation; the others can be Spouse, Son, Daughter, Father, Mother, Brother, Sister, Grandfather, Grandmother, Grandchild, Member or Other.',
       'fi.help2': 'A new family starts at every "Head" row, so two different families can have the same surname (like two Patel families above). Write the Family Name on the head row; the other rows of that family can leave it empty. Address, village, city, zone, karyakarta and introduced-by can be written once on the head row; the other rows take them from the head.',
       'fi.help3': 'If a person is already a registered bhakt, write the Register Number (like BH-0012) or the same mobile number: the person is linked, never registered again.',
-      'fi.help4': 'A person with a mobile number is registered as a bhakt. A small child or someone without their own mobile number can be left without a mobile: he stays only as a family member.',
+      'fi.help4': 'Every person in the Families sheet is registered as a bhakt, with or without a mobile number (a person without a mobile number is matched by name + village, so re-importing never makes a duplicate).',
       'fi.help5': 'If the head (or any member) is already in a family in the app, the others are added to that family and only the missing members are added. You can also write the Family Number of an existing family (like FM-0003) to add members to it. A person who already belongs to another family is skipped.',
       'fi.help0': 'ONE file for everything: sheet 1 = Karyakartas, sheet 2 = Families (every person = bhakt + family). Fill what you need and upload once. Karyakartas are saved first, so the Assigned / Introduced By / Follow-up names in the Families sheet are linked automatically. Existing karyakartas and bhakts (same mobile or Register Number) are updated, not duplicated. Designation (Karyakartas sheet): Main Admin, Sabha Coordinator, Area Karyakarta or Group Karyakarta.',
       'fi.help6': 'Gender: Male / Female. Date of birth: 15/08/1985 or 1985-08-15. Location: Google Maps link.',
@@ -20435,7 +20434,7 @@ function boot() {
       'fi.help1': 'દરેક વ્યક્તિની એક લાઇન. પરિવારના મુખ્ય સભ્યને પહેલા મૂકો અને Relation માં "Head" લખો; બીજા Spouse, Son, Daughter, Father, Mother, Brother, Sister, Grandfather, Grandmother, Grandchild, Member કે Other હોઈ શકે.',
       'fi.help2': 'દરેક "Head" લાઇનથી નવો પરિવાર શરૂ થાય છે, એટલે એક જ અટકવાળા બે અલગ પરિવાર (ઉપર બે પટેલ પરિવાર જેવા) હોઈ શકે. Family Name મુખ્ય સભ્યની લાઇનમાં લખો; તે પરિવારની બીજી લાઇનમાં ખાલી રાખી શકાય. સરનામું, ગામ, શહેર, ઝોન, કાર્યકર્તા અને પરિચય કરાવનાર મુખ્ય સભ્યની લાઇનમાં એકવાર લખો; બીજી લાઇનો તે મુખ્ય સભ્યમાંથી લઈ લેશે.',
       'fi.help3': 'જો વ્યક્તિ પહેલેથી નોંધાયેલ ભક્ત હોય તો Register Number (જેમ કે BH-0012) અથવા એ જ મોબાઇલ નંબર લખો: વ્યક્તિ જોડાઈ જશે, ફરી નોંધાશે નહીં.',
-      'fi.help4': 'મોબાઇલ નંબર હોય તો વ્યક્તિ ભક્ત તરીકે નોંધાશે. નાનું બાળક કે જેનો પોતાનો મોબાઇલ નથી તેને મોબાઇલ વગર રાખી શકાય: તે ફક્ત પરિવારના સભ્ય તરીકે રહેશે.',
+      'fi.help4': 'પરિવાર શીટની દરેક વ્યક્તિ ભક્ત તરીકે નોંધાશે, મોબાઇલ નંબર હોય કે ન હોય (મોબાઇલ વગરના ભક્ત નામ + ગામથી ઓળખાય છે, એટલે ફરી import કરતા duplicate નહીં બને).',
       'fi.help5': 'જો મુખ્ય સભ્ય (કે કોઈ સભ્ય) એપમાં પહેલેથી કોઈ પરિવારમાં હોય, તો બીજા તે જ પરિવારમાં ઉમેરાશે અને ફક્ત ખૂટતા સભ્યો ઉમેરાશે. હાલના પરિવારનો Family Number (જેમ કે FM-0003) લખીને પણ તેમાં સભ્યો ઉમેરી શકાય. જે વ્યક્તિ બીજા પરિવારમાં છે તેને છોડી દેવાશે.',
       'fi.help0': 'બધું એક જ ફાઇલમાં: શીટ 1 = કાર્યકર્તા, શીટ 2 = પરિવાર (દરેક વ્યક્તિ = ભક્ત + પરિવાર). જે જોઈએ તે ભરો અને એક વાર અપલોડ કરો. કાર્યકર્તા પહેલા સેવ થાય છે, એટલે પરિવાર શીટમાં Assigned / Introduced By / Follow-up ના નામ આપોઆપ જોડાઈ જાય. જે કાર્યકર્તા કે ભક્ત પહેલેથી હોય (એ જ મોબાઇલ કે રજીસ્ટર નંબર) તે અપડેટ થાય, ડબલ નહીં. હોદ્દો (કાર્યકર્તા શીટ): મુખ્ય એડમિન, સભા સંયોજક, વિસ્તાર કાર્યકર્તા કે જૂથ કાર્યકર્તા.',
       'fi.help6': 'જાતિ: Male / Female. જન્મ તારીખ: 15/08/1985 કે 1985-08-15. લોકેશન: Google Maps લિંક.',
@@ -20638,6 +20637,10 @@ function boot() {
         if (!match && !sharedWith && p.dob) {
           match = bhakts.find((b) => b.dob === p.dob && sameName(b.name, p.name)) || null;
         }
+        // no mobile number: the same name in the same village (with no number either) is the same bhakt, never registered twice
+        if (!match && !sharedWith && !p.mobile && p.village) {
+          match = bhakts.find((b) => !Domain.normalizeMobile(b.mobile) && sameName(b.name, p.name) && norm(b.village) === norm(p.village)) || null;
+        }
         p.matchId = match ? match.id : '';
         p.regNo = match ? match.code || '' : '';
 
@@ -20651,12 +20654,12 @@ function boot() {
           return;
         }
         const sharedInFile = Domain.isValidMobile(p.mobile) && claimedMobiles.has(p.mobile) ? claimedMobiles.get(p.mobile) : '';
-        const mobileOk = Domain.isValidMobile(p.mobile) && !sharedWith && !sharedInFile;
+        const mobileOk = (Domain.isValidMobile(p.mobile) || !p.mobile) && !sharedWith && !sharedInFile; // a bhakt without a mobile number is a bhakt too
         if (sharedInFile) p.notes.push({ key: 'mobileShared', name: sharedInFile });
         if (sharedWith) p.notes.push({ key: 'mobileShared', name: sharedWith.name });
-        if (mobileOk && p.village) { p.outcome = 'registered'; claimedMobiles.set(p.mobile, p.name); return; }
+        if (mobileOk && p.village) { p.outcome = 'registered'; if (p.mobile) claimedMobiles.set(p.mobile, p.name); return; }
         if (mobileOk && !p.village) p.notes.push({ key: 'noVillage' });
-        if (!Domain.isValidMobile(p.mobile)) p.notes.push({ key: 'noMobile' });
+        if (p.mobile && !Domain.isValidMobile(p.mobile)) p.notes.push({ key: 'noMobile' });
         if (existing && existing.members.some((m) => !m.bhaktId && norm(m.name) === norm(p.name))) { p.outcome = 'already'; p.notes = []; return; }
         p.outcome = 'familyOnly';
       });
@@ -31606,7 +31609,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.61.5';
+  const APP_VERSION = '0.61.6';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
