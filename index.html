@@ -2945,6 +2945,31 @@ html[data-sidebar="collapsed"] .nav-group__label::before { display: none; }
 .us-pick__row span { color: #6b7280; }
 .us-pick[hidden] { display: none; }
 
+/* v0.61.8: fare list on mobile = tidy 2-column tiles, one row of equal buttons */
+@media (max-width: 700px) {
+  .dt[data-view="trips"] tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-bottom: 12px; overflow: hidden; }
+  .dt[data-view="trips"] tbody tr > td { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 8px 12px; border: 0; border-radius: 12px; background: #f5f3ff; min-width: 0; text-align: start; }
+  .dt[data-view="trips"] tbody tr > td::before { font-size: .72rem; letter-spacing: .02em; text-transform: uppercase; font-weight: 800; color: #6d28d9; }
+  .dt[data-view="trips"] tbody tr > td[data-col="name"], .dt[data-view="trips"] tbody tr > td.dt__actions { grid-column: 1 / -1; }
+  .dt[data-view="trips"] tbody tr > td[data-col="name"] { border-radius: 0 0 0 0; background: transparent; }
+  .dt[data-view="trips"] tbody tr > td[data-col="name"]::before { display: none; }
+  .dt[data-view="trips"] tbody tr > td:not([data-col="name"]):not(.dt__actions) { margin-inline: 10px; }
+  .dt[data-view="trips"] tbody tr > td:nth-child(3n+2):not(.dt__actions):not([data-col="name"]) { background: #ecfeff; }
+  .dt[data-view="trips"] tbody tr > td:nth-child(3n+2):not(.dt__actions):not([data-col="name"])::before { color: #0e7490; }
+  .dt[data-view="trips"] tbody tr > td:nth-child(3n):not(.dt__actions):not([data-col="name"]) { background: #fff7ed; }
+  .dt[data-view="trips"] tbody tr > td:nth-child(3n):not(.dt__actions):not([data-col="name"])::before { color: #c2410c; }
+  .dt[data-view="trips"] tbody tr > td.dt__actions { display: grid; grid-template-columns: 1fr 1fr; background: transparent; padding: 4px 10px 0; margin: 0; }
+  .dt[data-view="trips"] td.dt__actions .btn { width: 100%; min-height: 42px; justify-content: center; }
+}
+
+/* v0.61.8: mithai order form, bhakt bar tidy */
+.mt-bhakt { display: grid !important; grid-template-columns: 1fr; gap: 10px; padding: 14px 16px !important; }
+.mt-bhakt > div { display: grid; gap: 2px; }
+.mt-bhakt > div > .muted { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; opacity: .85; }
+.mt-bhakt strong { font-size: 1.15rem; }
+.mt-bhakt .btn { width: 100%; justify-content: center; min-height: 42px; white-space: nowrap; }
+@media (min-width: 701px) { .mt-bhakt { grid-template-columns: 1fr auto; align-items: center; } .mt-bhakt .btn { width: auto; } }
+
 </style>
   <style>
 /* ==========================================================================
@@ -23699,7 +23724,9 @@ function boot() {
   const isOwn = (o) => { const m = me(); return Boolean(m.id) && (o.karyakartaId === m.id || o.addedBy === m.id); };
   const isMine = (o) => isManager() || isOwn(o);
   /** A non-team karyakarta may change their own order only until the team has approved it. */
-  const canEditOrder = (o) => { const m = me(); return !m.viewer && (isManager() || (isOwn(o) && o.status === 'new')); };
+  /** Delivered AND fully paid = finished: nobody edits it any more. */
+  const isClosed = (o) => Boolean(o) && o.status === 'delivered' && (o.paymentStatus || 'pending') === 'paid';
+  const canEditOrder = (o) => { const m = me(); return !m.viewer && !isClosed(o) && (isManager() || (isOwn(o) && o.status === 'new')); };
 
   /** Team records are named after the karyakarta (the Firestore rules look them up by that id). Older ones are renamed by the admin's app. */
   function fixTeamIds() {
@@ -23717,7 +23744,7 @@ function boot() {
 
   SabhaConnect.Mithai = {
     UNITS, STATUS, PAYMENT, items, activeItems, item, team, isMember, orders, nextOrderNo, lineTotal, grandTotal, totalOf, receivedOf, balanceOf,
-    paymentOf, filter, counts, summary, itemSales, events, eventName, bhaktOf, karyakartaName, unitLabel, me, isMine, isManager, isOwn, canEditOrder, round2, num,
+    paymentOf, filter, counts, summary, itemSales, events, eventName, bhaktOf, karyakartaName, unitLabel, me, isMine, isManager, isOwn, canEditOrder, isClosed, round2, num,
   };
 })(window);
 
@@ -24032,7 +24059,7 @@ function boot() {
       const c = M.counts(rows);
       const manager = M.isManager();
       const canAdd = m.admin || m.karyakarta;
-      const canEdit = (o) => manager && !m.viewer; // approve, payment, delivery: admin and the Mithai team
+      const canEdit = (o) => manager && !m.viewer && !M.isClosed(o); // approve, payment, delivery: admin and the Mithai team
       const canChange = (o) => M.canEditOrder(o);
       const bar = filterBar(state, (typing) => { draw(typing); }, { search: true });
       const toolbar = el('section', { class: 'card bd-filters sv-toolbar' }, [
@@ -24268,7 +24295,7 @@ function boot() {
         ]),
         el('div', { class: 'grid vs-stats sv-stats' }, cards.map(([k, v, l]) => statCard(k, v, t(l)))),
         itemCards ? el('section', { class: 'card md-items-card' }, [el('h3', { text: t('md.cards.title') }), itemCards]) : null,
-        el('section', { class: 'card' }, [el('h3', { text: t('md.items.title') }), table, el('p', { class: 'muted', text: t('md.note') })]),
+        sales.length ? null : table,
       );
       Utils.renderIcons();
     }
@@ -30427,6 +30454,7 @@ function boot() {
         }
         if (!previous) throw new ForbiddenError('ac.denied.own');
         if (record.karyakartaId !== previous.karyakartaId || (record.addedBy || '') !== (previous.addedBy || '')) throw new ForbiddenError('ac.denied.own');
+        if (Mithai && Mithai.isClosed && Mithai.isClosed(previous)) throw new ForbiddenError('ac.denied');
         if (team) return record;
         if (previous.addedBy !== myId() && previous.karyakartaId !== myId()) throw new ForbiddenError('ac.denied.own');
         if (previous.status !== 'new' || MONEY.some((k) => String(record[k] === undefined ? '' : record[k]) !== String(previous[k] === undefined ? '' : previous[k]))) throw new ForbiddenError('ac.denied');
@@ -31667,7 +31695,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.61.7';
+  const APP_VERSION = '0.61.8';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
