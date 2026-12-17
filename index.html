@@ -2983,6 +2983,54 @@ html[data-sidebar="collapsed"] .nav-group__label::before { display: none; }
 .fi-actions-top { position: sticky; top: 0; z-index: 3; margin: 0 0 12px; padding: 8px 0; background: linear-gradient(#fff 75%, rgba(255,255,255,0)); }
 .fi-actions-top .btn { width: 100%; justify-content: center; min-height: 46px; }
 
+/* v0.62.2: Firebase usage bars */
+.cl-use { display: grid; gap: 10px; margin-top: 12px; padding: 14px; border-radius: 16px; background: linear-gradient(135deg, #ede9fe, #dbeafe 60%, #ccfbf1); border: 1px solid #c4b5fd; }
+.cl-use__row { display: grid; gap: 4px; }
+.cl-use__top { display: flex; justify-content: space-between; gap: 8px; font-size: .9rem; }
+.cl-use__bar { height: 12px; border-radius: 999px; background: rgba(255,255,255,.8); overflow: hidden; }
+.cl-use__bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #16a34a, #4ade80); }
+.cl-use__row.is-warn .cl-use__bar i { background: linear-gradient(90deg, #d97706, #fbbf24); }
+.cl-use__row.is-high .cl-use__bar i { background: linear-gradient(90deg, #b91c1c, #f87171); }
+.cl-use__warn { margin: 0; padding: 8px 12px; border-radius: 12px; background: #fff7ed; color: #9a3412; font-weight: 700; }
+
+/* v0.62.2: My Bhakts */
+.mb-host { display: grid; gap: 14px; }
+.mb-head { display: grid; gap: 8px; padding: 16px; border-radius: 20px; background: linear-gradient(135deg, #5b21b6, #7c3aed 55%, #a855f7); color: #fff; }
+.mb-head h2, .mb-head p, .mb-head span { color: #fff; margin: 0; }
+.mb-kk { font-weight: 700; border: 2px solid #fff; }
+.mb-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.mb-stat { text-align: start; border: 0; cursor: pointer; display: grid; gap: 2px; padding: 14px 16px; min-height: 0; }
+.mb-stat strong { font-size: 1.7rem; line-height: 1.1; }
+.mb-stat span { font-size: .85rem; font-weight: 700; }
+.mb-stat--on { outline: 3px solid #fff; box-shadow: 0 0 0 5px #7c3aed; }
+.mb-stat--orders { grid-column: 1 / -1; }
+.mb-tools { display: grid; gap: 10px; padding: 14px; }
+.mb-chips { display: flex; flex-wrap: wrap; gap: 8px; background: transparent; padding: 0; }
+.mb-chips button { border: 0; border-radius: 999px; padding: 8px 14px; font-weight: 700; background: #ede9fe; color: #5b21b6; cursor: pointer; }
+.mb-chips button.is-active { background: linear-gradient(135deg, #6d28d9, #a855f7); color: #fff; }
+.mb-list { display: grid; gap: 12px; }
+@media (min-width: 900px) { .mb-list { grid-template-columns: repeat(2, 1fr); } .mb-stats { grid-template-columns: repeat(5, 1fr); } .mb-stat--orders { grid-column: auto; } }
+.mb-card { --c1: #6d28d9; --c2: #a855f7; border-radius: 18px; overflow: hidden; background: #fff; border: 1px solid rgba(0,0,0,.08); box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+.mb-card--1 { --c1: #0369a1; --c2: #38bdf8; } .mb-card--2 { --c1: #15803d; --c2: #4ade80; } .mb-card--3 { --c1: #c2410c; --c2: #fb923c; }
+.mb-card--4 { --c1: #be185d; --c2: #f472b6; } .mb-card--5 { --c1: #0f766e; --c2: #2dd4bf; } .mb-card--6 { --c1: #a16207; --c2: #fbbf24; } .mb-card--7 { --c1: #4338ca; --c2: #818cf8; }
+.mb-card__head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; color: #fff; cursor: pointer; background: linear-gradient(135deg, var(--c1), var(--c2)); }
+.mb-card__head div { display: grid; flex: 1; min-width: 0; }
+.mb-card__head strong { font-size: 1.05rem; }
+.mb-card__head small { color: rgba(255,255,255,.9); }
+.mb-card__av { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: rgba(255,255,255,.25); border: 2px solid #fff; }
+.mb-badge { padding: 4px 10px; border-radius: 999px; font-size: .75rem; font-weight: 800; background: #fff; color: #475569; }
+.mb-badge--present, .mb-badge--late { color: #15803d; } .mb-badge--absent { color: #b91c1c; }
+.mb-card__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 14px; }
+.mb-card__grid > div { display: grid; gap: 3px; padding: 8px 10px; border-radius: 12px; background: #f5f3ff; }
+.mb-card__grid > div:nth-child(2) { background: #ecfeff; } .mb-card__grid > div:nth-child(3) { background: #fff7ed; } .mb-card__grid > div:nth-child(4) { background: #fdf2f8; }
+.mb-card__grid > div.is-bad { background: #fee2e2; color: #991b1b; }
+.mb-card__grid span { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; color: #6b7280; }
+.mb-dots { display: flex; gap: 5px; align-items: center; min-height: 18px; }
+.mb-dot { width: 16px; height: 16px; border-radius: 50%; display: inline-block; background: #cbd5e1; }
+.mb-dot--present { background: #22c55e; } .mb-dot--late { background: #f59e0b; } .mb-dot--absent { background: #ef4444; } .mb-dot--excused { background: #60a5fa; }
+.mb-card__act { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 14px 14px; }
+.mb-card__act .btn { justify-content: center; min-height: 40px; }
+
 </style>
   <style>
 /* ==========================================================================
@@ -6430,6 +6478,7 @@ function boot() {
     { id: 'dashboard',     group: 'overview',      icon: 'layout-dashboard' },
     { id: 'sabha',         group: 'community',     icon: 'users-round' },
     { id: 'attendance',    group: 'community',     icon: 'clipboard-check' },
+    { id: 'my-bhakts',     group: 'community',     icon: 'contact-round' },
     { id: 'bhakt',         group: 'community',     icon: 'contact' },
     { id: 'visitors',      group: 'community',     icon: 'user-plus' },
     { id: 'karyakarta',    group: 'community',     icon: 'badge-check' },
@@ -28091,6 +28140,30 @@ function boot() {
     return out;
   }
 
+
+  /* ---------- tidy old records (keeps the database and the daily reads small) ---------- */
+
+  const KEEP_ACTIVITIES = 300;     // the dashboard shows only the latest few
+  const KEEP_ACTIVITY_DAYS = 90;
+  const KEEP_MESSAGE_DAYS = 180;   // message history (the templates are never touched)
+
+  /** What would go: { activities: [id], messages: [id] }. Nothing is removed here. */
+  function oldRecords(today = Utils.todayISO()) {
+    const cut = (days) => Utils.addDays(today, -days);
+    const acts = DataService.list('activities').slice().sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+    const actCut = cut(KEEP_ACTIVITY_DAYS);
+    const activities = acts.filter((a, i) => i >= KEEP_ACTIVITIES || (String(a.at || '').slice(0, 10) && String(a.at).slice(0, 10) < actCut)).map((a) => a.id);
+    const msgCut = cut(KEEP_MESSAGE_DAYS);
+    const messages = DataService.list('messages').filter((m) => String(m.createdAt || m.at || '').slice(0, 10) && String(m.createdAt || m.at).slice(0, 10) < msgCut).map((m) => m.id);
+    return { activities, messages };
+  }
+  function tidyOld(today) {
+    const old = oldRecords(today);
+    old.activities.forEach((id) => { try { DataService.remove('activities', id); } catch (e) { /* kept */ } });
+    old.messages.forEach((id) => { try { DataService.remove('messages', id); } catch (e) { /* kept */ } });
+    return old.activities.length + old.messages.length;
+  }
+
   /* ---------- writing entries ---------- */
 
   function trim() {
@@ -28216,7 +28289,7 @@ function boot() {
     return `${label}: ${valueText(collection, c.f, c.from)} → ${valueText(collection, c.f, c.to)}`;
   }
 
-  SabhaConnect.Audit = { TRACKED, ACTIONS, MAX, init, log, logNote, note, describe, changeText, moduleName, rebuild, currentUser, actor };
+  SabhaConnect.Audit = { oldRecords, tidyOld, TRACKED, ACTIONS, MAX, init, log, logNote, note, describe, changeText, moduleName, rebuild, currentUser, actor };
 })(window);
 
 /**
@@ -29530,6 +29603,143 @@ function boot() {
 })(window);
 
 /**
+ * SABHA CONNECT — my-bhakts-page.js
+ * "My bhakts": one screen for a karyakarta with his own bhakts — last sabhas (dots), attendance %, open follow-ups,
+ * mithai orders, call / WhatsApp. A karyakarta sees his own list; the admin picks any karyakarta.
+ * Reads only; nothing is changed here.
+ */
+(function (global) {
+  'use strict';
+
+  const SabhaConnect = (global.SabhaConnect = global.SabhaConnect || {});
+  const { Utils, I18n, DataService, Navigation } = SabhaConnect;
+  const { el, icon } = Utils;
+
+  const t = (key, vars) => I18n.t(key, vars);
+  const fmt = (n) => Utils.formatNumber(n, I18n.locale());
+  const ui = { kkId: '', q: '', filter: '' };
+  const DOTS = 5;
+
+  I18n.extend({
+    en: {
+      'nav.my-bhakts': 'My Bhakts', 'desc.my-bhakts': 'Your bhakts with their last sabhas, follow-ups and orders', 'mb.title': 'My Bhakts', 'mb.sub': 'Your bhakts, their last sabhas, follow-ups and mithai orders in one place.',
+      'mb.kk': 'Karyakarta', 'mb.search': 'Search name or mobile', 'mb.noKk': 'Choose a karyakarta', 'mb.noKkText': 'Pick a karyakarta above to see his bhakts.',
+      'mb.stat.total': 'My bhakts', 'mb.stat.absent': 'Missed last sabha', 'mb.stat.followups': 'Open follow-ups', 'mb.stat.overdue': 'Overdue follow-ups', 'mb.stat.orders': 'Mithai orders open',
+      'mb.f.all': 'All', 'mb.f.absent': 'Missed last sabha', 'mb.f.followup': 'Follow-up pending', 'mb.f.order': 'Mithai order open',
+      'mb.last': 'Last sabhas', 'mb.rate': 'Attendance', 'mb.follow': 'Follow-ups', 'mb.orders': 'Mithai orders', 'mb.call': 'Call', 'mb.wa': 'WhatsApp', 'mb.open': 'Open profile',
+      'mb.empty': 'No bhakts here', 'mb.emptyText': 'No bhakt is linked to this karyakarta yet.', 'mb.emptyMatch': 'No bhakt matches the search or filter.',
+      'mb.st.present': 'Present', 'mb.st.late': 'Late', 'mb.st.absent': 'Absent', 'mb.st.excused': 'Excused', 'mb.st.none': 'Not marked', 'mb.showing': '{n} bhakts',
+    },
+    gu: {
+      'nav.my-bhakts': 'મારા ભક્તો', 'desc.my-bhakts': 'તમારા ભક્તો અને તેમની છેલ્લી સભા, ફોલો-અપ, ઓર્ડર', 'mb.title': 'મારા ભક્તો', 'mb.sub': 'તમારા ભક્તો, તેમની છેલ્લી સભા, ફોલો-અપ અને મીઠાઈ ઓર્ડર એક જગ્યાએ.',
+      'mb.kk': 'કાર્યકર્તા', 'mb.search': 'નામ કે મોબાઇલ શોધો', 'mb.noKk': 'કાર્યકર્તા પસંદ કરો', 'mb.noKkText': 'ઉપર કાર્યકર્તા પસંદ કરો, એટલે તેના ભક્તો દેખાશે.',
+      'mb.stat.total': 'મારા ભક્તો', 'mb.stat.absent': 'છેલ્લી સભા ચૂક્યા', 'mb.stat.followups': 'બાકી ફોલો-અપ', 'mb.stat.overdue': 'મોડા પડેલા ફોલો-અપ', 'mb.stat.orders': 'ચાલુ મીઠાઈ ઓર્ડર',
+      'mb.f.all': 'બધા', 'mb.f.absent': 'છેલ્લી સભા ચૂક્યા', 'mb.f.followup': 'ફોલો-અપ બાકી', 'mb.f.order': 'મીઠાઈ ઓર્ડર ચાલુ',
+      'mb.last': 'છેલ્લી સભાઓ', 'mb.rate': 'હાજરી', 'mb.follow': 'ફોલો-અપ', 'mb.orders': 'મીઠાઈ ઓર્ડર', 'mb.call': 'કૉલ', 'mb.wa': 'WhatsApp', 'mb.open': 'પ્રોફાઇલ ખોલો',
+      'mb.empty': 'અહીં કોઈ ભક્ત નથી', 'mb.emptyText': 'આ કાર્યકર્તા સાથે હજી કોઈ ભક્ત જોડાયેલ નથી.', 'mb.emptyMatch': 'શોધ કે ફિલ્ટર મુજબ કોઈ ભક્ત નથી.',
+      'mb.st.present': 'હાજર', 'mb.st.late': 'મોડા', 'mb.st.absent': 'ગેરહાજર', 'mb.st.excused': 'રજા', 'mb.st.none': 'નોંધ નથી', 'mb.showing': '{n} ભક્તો',
+    },
+  });
+
+  const dial = (mobile) => { const m = SabhaConnect.Domain.normalizeMobile(mobile); return m || ''; };
+
+  /** All numbers of one karyakarta, in one pass over the data. */
+  function compute(kkId) {
+    const data = DataService.snapshot();
+    const today = Utils.todayISO();
+    const index = SabhaConnect.AttendanceStats.createIndex(data, today);
+    const OPEN = SabhaConnect.Followups.OPEN;
+    const mine = (data.bhakts || []).filter((b) => b.status !== 'inactive' && (b.karyakartaId === kkId || b.followupKaryakartaId === kkId))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    const openFollow = new Map(); const overdue = new Map();
+    (data.followups || []).forEach((f) => {
+      if (!f.bhaktId || !OPEN.includes(f.status)) return;
+      openFollow.set(f.bhaktId, (openFollow.get(f.bhaktId) || 0) + 1);
+      if (f.dueDate && f.dueDate < today) overdue.set(f.bhaktId, (overdue.get(f.bhaktId) || 0) + 1);
+    });
+    const openOrders = new Map();
+    (data.mithaiSales || []).forEach((o) => { if (o.bhaktId && o.status !== 'delivered' && o.status !== 'cancelled') openOrders.set(o.bhaktId, (openOrders.get(o.bhaktId) || 0) + 1); });
+    const rows = mine.map((b) => {
+      const history = index.historyFor(b);
+      const summary = index.summaryFor(b);
+      return { bhakt: b, recent: history.slice(0, DOTS), last: history[0] ? history[0].status : 'none', percent: summary.percent, follow: openFollow.get(b.id) || 0, overdue: overdue.get(b.id) || 0, orders: openOrders.get(b.id) || 0 };
+    });
+    return { rows, total: rows.length, absent: rows.filter((r) => r.last === 'absent').length, follow: rows.reduce((n, r) => n + r.follow, 0), overdue: rows.reduce((n, r) => n + r.overdue, 0), orders: rows.reduce((n, r) => n + r.orders, 0) };
+  }
+
+  const dotClass = { present: 'mb-dot--present', late: 'mb-dot--late', absent: 'mb-dot--absent', excused: 'mb-dot--excused', none: 'mb-dot--none' };
+
+  function card(r, i) {
+    const b = r.bhakt;
+    const m = dial(b.mobile);
+    const dots = el('span', { class: 'mb-dots', 'aria-label': t('mb.last') }, r.recent.length ? r.recent.map((e) => el('i', { class: `mb-dot ${dotClass[e.status] || dotClass.none}`, title: `${e.sabha.date} · ${t(`mb.st.${e.status}`)}` })) : [el('small', { class: 'muted', text: '—' })]);
+    return el('article', { class: `mb-card mb-card--${i % 8}`, dataset: { bhakt: b.id, last: r.last } }, [
+      el('header', { class: 'mb-card__head', onclick: () => Navigation.go('bhakt-profile', { id: b.id }) }, [
+        el('span', { class: 'mb-card__av', text: String(b.name || '?').trim().charAt(0).toUpperCase() }),
+        el('div', {}, [el('strong', { text: b.name }), el('small', { text: [b.code, b.mobile].filter(Boolean).join(' · ') })]),
+        el('span', { class: `mb-badge mb-badge--${r.last}`, text: t(`mb.st.${r.last}`) }),
+      ]),
+      el('div', { class: 'mb-card__grid' }, [
+        el('div', {}, [el('span', { text: t('mb.last') }), dots]),
+        el('div', {}, [el('span', { text: t('mb.rate') }), el('b', { text: r.percent === null || r.percent === undefined ? '—' : `${r.percent}%` })]),
+        el('div', { class: r.overdue ? 'is-bad' : '' }, [el('span', { text: t('mb.follow') }), el('b', { text: fmt(r.follow) })]),
+        el('div', {}, [el('span', { text: t('mb.orders') }), el('b', { text: fmt(r.orders) })]),
+      ]),
+      el('footer', { class: 'mb-card__act' }, [
+        m ? el('a', { class: 'btn btn--ghost btn--sm', href: `tel:+91${m}`, dataset: { action: 'call' } }, [icon('phone'), t('mb.call')]) : null,
+        m ? el('a', { class: 'btn btn--ghost btn--sm', href: `https://wa.me/91${m}`, target: '_blank', rel: 'noopener', dataset: { action: 'wa' } }, [icon('message-circle'), t('mb.wa')]) : null,
+        el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'open' }, onclick: () => Navigation.go('bhakt-profile', { id: b.id }) }, [icon('user-round'), t('mb.open')]),
+      ].filter(Boolean)),
+    ]);
+  }
+
+  function render(container) {
+    const host = el('div', { class: 'mb-host', dataset: { kind: 'my-bhakts' } });
+    container.append(host);
+    const Access = SabhaConnect.Access;
+    const limited = Access.isLimited();
+    if (limited) ui.kkId = Access.myKaryakartaId() || '';
+    let off = null;
+    const redraw = Utils.debounce(() => draw(), 300);
+
+    function draw() {
+      const kks = DataService.list('karyakartas').filter((k) => k.status !== 'inactive').sort((a, b) => String(a.name).localeCompare(String(b.name)));
+      const select = el('select', { class: 'input mb-kk', id: 'mb-kk', 'aria-label': t('mb.kk'), ...(limited ? { disabled: '' } : {}) }, [el('option', { value: '', text: t('mb.noKk') }), ...kks.map((k) => el('option', { value: k.id, text: k.name }))]);
+      select.value = ui.kkId || '';
+      select.addEventListener('change', () => { ui.kkId = select.value; ui.filter = ''; draw(); });
+      const head = el('section', { class: 'card mb-head' }, [el('h2', { text: t('mb.title') }), el('p', { class: 'muted', text: t('mb.sub') }), el('label', { class: 'filter-field' }, [el('span', { text: t('mb.kk') }), select])]);
+      if (!ui.kkId) {
+        host.replaceChildren(head, el('section', { class: 'card empty-state' }, [el('span', { class: 'empty-state__icon' }, [icon('users')]), el('strong', { text: t('mb.noKk') }), el('p', { class: 'muted', text: t('mb.noKkText') })]));
+        Utils.renderIcons();
+        return;
+      }
+      const c = compute(ui.kkId);
+      const tile = (key, value, filter) => {
+        const on = ui.filter === filter && filter;
+        return el('button', { type: 'button', class: `card stat mb-stat mb-stat--${key}${on ? ' mb-stat--on' : ''}`, dataset: { stat: key }, onclick: () => { ui.filter = on ? '' : filter; draw(); } }, [el('strong', { text: fmt(value) }), el('span', { text: t(`mb.stat.${key}`) })]);
+      };
+      const stats = el('div', { class: 'grid vs-stats mb-stats' }, [tile('total', c.total, ''), tile('absent', c.absent, 'absent'), tile('followups', c.follow, 'followup'), tile('overdue', c.overdue, 'followup'), tile('orders', c.orders, 'order')]);
+      const q = el('input', { class: 'input', id: 'mb-search', type: 'search', placeholder: t('mb.search'), value: ui.q, 'aria-label': t('mb.search') });
+      q.addEventListener('input', Utils.debounce(() => { ui.q = q.value; draw(); const s = host.querySelector('#mb-search'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }, 250));
+      const chips = el('div', { class: 'seg mb-chips', role: 'group' }, [['', 'mb.f.all'], ['absent', 'mb.f.absent'], ['followup', 'mb.f.followup'], ['order', 'mb.f.order']].map(([v, k]) => el('button', { type: 'button', class: ui.filter === v ? 'is-active' : '', dataset: { chip: v }, text: t(k), onclick: () => { ui.filter = v; draw(); } })));
+      const needle = ui.q.trim().toLowerCase();
+      const rows = c.rows.filter((r) => (!needle || [r.bhakt.name, r.bhakt.mobile, r.bhakt.code].some((x) => String(x || '').toLowerCase().includes(needle)))
+        && (!ui.filter || (ui.filter === 'absent' && r.last === 'absent') || (ui.filter === 'followup' && r.follow > 0) || (ui.filter === 'order' && r.orders > 0)));
+      const list = rows.length
+        ? el('div', { class: 'mb-list' }, rows.map(card))
+        : el('section', { class: 'card empty-state' }, [el('span', { class: 'empty-state__icon' }, [icon('users')]), el('strong', { text: t('mb.empty') }), el('p', { class: 'muted', text: c.total ? t('mb.emptyMatch') : t('mb.emptyText') })]);
+      host.replaceChildren(head, stats, el('section', { class: 'card mb-tools' }, [q, chips, el('small', { class: 'muted', text: t('mb.showing', { n: fmt(rows.length) }) })]), list);
+      Utils.renderIcons();
+    }
+    draw();
+    off = DataService.subscribe((change) => { if (!host.isConnected) { off(); return; } if (change && change.type === 'preference') return; redraw(); });
+    return () => { if (off) off(); };
+  }
+
+  SabhaConnect.MyBhakts = { render, compute };
+})(window);
+
+/**
  * SABHA CONNECT — help.js
  * The text of the Help & Guide (English and Gujarati). Pure data: help-page.js draws it.
  * Each section: id, icon, route (page to open, '' for general topics), and { en, gu } versions of
@@ -30568,7 +30778,7 @@ function boot() {
   /** Every route a level cannot open: the fixed admin-only ones plus the ones the admin hid. */
   function hiddenRoutes(lv) {
     if (lv !== 'viewer' && lv !== 'karyakarta') return [];
-    let list = BASE_HIDDEN.concat(menuHidden(lv));
+    let list = BASE_HIDDEN.concat(menuHidden(lv), lv === 'viewer' ? ['my-bhakts'] : []); // a viewer has no bhakts of his own
     // Mithai-team karyakartas see the Mithai Seva menus (sales, items) too; only the team assignment stays with the admin
     const M = SabhaConnect.Mithai;
     if (lv === 'karyakarta' && M && M.isMember(myId())) list = list.filter((r) => r !== 'mithai-dashboard' && r !== 'mithai-items');
@@ -30700,6 +30910,44 @@ function boot() {
   const CONFIG_KEYS = Object.freeze(['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId']);
   const PREF = 'cloudConfig';
   const BATCH = 400;
+
+  /* ---------- Firebase usage counter: reads / writes / deletes of this device today (Firestore's day ends at midnight Pacific time) ---------- */
+
+  const USAGE_KEY = 'sabha.cloud.usage';
+  const USAGE_LIMIT = Object.freeze({ reads: 50000, writes: 20000, deletes: 20000 });
+  const ptDay = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } };
+  const freshUsage = () => ({ day: ptDay(), reads: 0, writes: 0, deletes: 0 });
+  let usage = (() => {
+    try { const u = JSON.parse(global.localStorage.getItem(USAGE_KEY) || 'null'); if (u && u.day === ptDay()) return { ...freshUsage(), ...u }; } catch (e) { /* new count */ }
+    return freshUsage();
+  })();
+  let usageTimer = null;
+  let usageAll = null; // { day, reads, writes, deletes, people } once the admin has pressed Refresh
+  function bump(kind, n) {
+    if (!n) return;
+    if (usage.day !== ptDay()) usage = freshUsage();
+    usage[kind] += n;
+    try { global.localStorage.setItem(USAGE_KEY, JSON.stringify(usage)); } catch (e) { /* not saved */ }
+    if (usageTimer === null) usageTimer = global.setTimeout(() => { usageTimer = null; publishUsage(); }, 10 * 60 * 1000);
+  }
+  /** Shares this device's count of today (one small document per login, at most every 10 minutes) so the admin sees the total of all devices. */
+  async function publishUsage() {
+    if (!backend || !ready || !state.user || !backend.setUsage) return false;
+    try {
+      const who = (Access() && Access().isLimited()) ? ((DataService.get('karyakartas', Access().myKaryakartaId()) || {}).name || '') : 'Admin';
+      await backend.setUsage(state.user.uid, { ...usage, name: who || state.user.email || '', at: Date.now() });
+      return true;
+    } catch (e) { return false; }
+  }
+  async function refreshUsageAll() {
+    if (!backend || !backend.getUsageAll) return null;
+    await publishUsage();
+    const rows = (await backend.getUsageAll()).filter((r) => r.day === ptDay());
+    const sum = (k) => rows.reduce((n, r) => n + (Number(r[k]) || 0), 0);
+    usageAll = { day: ptDay(), reads: sum('reads'), writes: sum('writes'), deletes: sum('deletes'), people: rows.length, rows };
+    return usageAll;
+  }
+  const usageShare = () => { const u = usageAll && usageAll.day === ptDay() ? usageAll : usage; return Math.max(u.reads / USAGE_LIMIT.reads, u.writes / USAGE_LIMIT.writes, u.deletes / USAGE_LIMIT.deletes); };
   const FLUSH_DELAY = 300;
 
   I18n.extend({
@@ -30712,6 +30960,8 @@ function boot() {
       'cl.err.owner': 'This account is not allowed to open this app.', 'cl.err.member': 'This login has no access. Ask the admin to give you a login in Users.', 'cl.err.signup': 'Creating logins is switched off. In Firebase → Authentication → Settings → User actions, turn ON "Enable create (sign-up)".', 'cl.err.exists': 'This email already exists in Firebase and the password typed does not match it. Type the password that login already has, or delete it in Firebase Console → Authentication → Users, then try again.', 'cl.err.weak': 'The password must be at least 6 characters.', 'cl.rules.title': 'Firestore rules (for logins)', 'cl.rules.hint': 'Copy these rules into Firebase → Firestore Database → Rules → Publish. They let karyakartas and viewers in, and keep everyone else out.', 'cl.rules.copy': 'Copy rules', 'cl.rules.copied': 'Rules copied.', 'cl.member.card': 'Signed in as {level}. You can change only your own records.', 'cl.win.label': 'Attendance history on this phone', 'cl.win.hint': 'Loading less old attendance makes the app faster and saves the free Firebase limit. Older sabhas will not show attendance here.', 'cl.win.all': 'Everything', 'cl.win.m': 'Last {n} months', 'cl.win.saved': 'Saved. Reloading…', 'cl.err.sdk': 'Could not load Firebase. Check the internet connection and try again.', 'cl.err.env': 'Login does not work from a local file. Open the app from its https link.',
       'cl.err.generic': 'Sign-in failed ({code}).', 'cl.err.fill': 'Enter email and password.',
       'cl.offline.text': 'Cloud login needs the hosted https link. You opened the app from a file on this device.', 'cl.offline.use': 'Continue on this device only',
+      'cl.use.title': 'Firebase usage today', 'cl.use.reads': 'Reads', 'cl.use.writes': 'Writes', 'cl.use.deletes': 'Deletes', 'cl.use.device': 'This device only. Press Refresh to add up all devices.', 'cl.use.all': 'Total of all devices ({n} logins that shared their count).', 'cl.use.refresh': 'Refresh (all devices)', 'cl.use.fail': 'Could not read usage. Paste the latest Firestore Rules first.', 'cl.use.warn': 'Today\'s usage is near the free limit. Consider the Blaze plan (with a budget alert) if this happens often.', 'cl.use.hint': 'Free (Spark) limit per day: 50,000 reads, 20,000 writes, 20,000 deletes. The day ends at about 12:30–1:30 pm India time (midnight Pacific).',
+      'cl.tidy.btn': 'Clean old records', 'cl.tidy.none': 'Nothing old to clean.', 'cl.tidy.title': 'Clean old records?', 'cl.tidy.message': '{n} very old activity / message-history records will be deleted (older than 90 / 180 days). Bhakts, attendance, orders and the audit log are not touched.', 'cl.tidy.confirm': 'Clean', 'cl.tidy.done': '{n} old records removed.',
       'cl.card.title': 'Cloud (Firebase)', 'cl.card.hint': 'Sign in and keep My data in your own Firebase project, so every device shows the same data. Sample data always stays on this device.',
       'cl.card.paste': 'Paste the firebaseConfig from Firebase (Project settings → Your apps)', 'cl.card.owner': 'Only this email may sign in (optional)',
       'cl.card.save': 'Save and turn on login', 'cl.card.badConfig': 'Could not find apiKey, projectId and appId in the text.', 'cl.card.saved': 'Cloud settings saved. The app will reload.',
@@ -30739,6 +30989,8 @@ function boot() {
       'cl.err.owner': 'આ ખાતાને આ એપ ખોલવાની છૂટ નથી.', 'cl.err.member': 'આ લૉગિનને એક્સેસ નથી. એડમિનને Users માં લૉગિન આપવા કહો.', 'cl.err.signup': 'લૉગિન બનાવવાનું બંધ છે. Firebase → Authentication → Settings → User actions માં "Enable create (sign-up)" ચાલુ કરો.', 'cl.err.exists': 'આ ઇમેઇલ Firebase માં પહેલેથી છે અને લખેલો પાસવર્ડ મેળ ખાતો નથી. તે લૉગિનનો હાલનો પાસવર્ડ લખો, અથવા Firebase Console → Authentication → Users માંથી તે ડિલીટ કરીને ફરી પ્રયત્ન કરો.', 'cl.err.weak': 'પાસવર્ડ ઓછામાં ઓછા 6 અક્ષરનો હોવો જોઈએ.', 'cl.rules.title': 'Firestore નિયમો (લૉગિન માટે)', 'cl.rules.hint': 'આ નિયમો Firebase → Firestore Database → Rules માં નાખી Publish કરો. કાર્યકર્તા અને વ્યૂઅર અંદર આવી શકશે, બીજા નહીં.', 'cl.rules.copy': 'નિયમો કૉપી કરો', 'cl.rules.copied': 'નિયમો કૉપી થયા.', 'cl.member.card': '{level} તરીકે સાઇન ઇન. તમે ફક્ત તમારા રેકોર્ડ બદલી શકો.', 'cl.win.label': 'આ ફોનમાં હાજરીનો ઇતિહાસ', 'cl.win.hint': 'જૂની હાજરી ઓછી લોડ થાય તો એપ ઝડપી ચાલે અને Firebase ની ફ્રી લિમિટ બચે. જૂની સભાની હાજરી અહીં દેખાશે નહીં.', 'cl.win.all': 'બધું', 'cl.win.m': 'છેલ્લા {n} મહિના', 'cl.win.saved': 'સેવ થયું. ફરી લોડ થાય છે…', 'cl.err.sdk': 'Firebase લોડ થઈ શક્યું નથી. ઇન્ટરનેટ તપાસીને ફરી કરો.', 'cl.err.env': 'લોકલ ફાઇલમાંથી લૉગિન ચાલતું નથી. એપ તેની https લિંકથી ખોલો.',
       'cl.err.generic': 'સાઇન ઇન થયું નહીં ({code}).', 'cl.err.fill': 'ઈમેલ અને પાસવર્ડ લખો.',
       'cl.offline.text': 'ક્લાઉડ લૉગિન માટે હોસ્ટ કરેલી https લિંક જોઈએ. તમે એપ આ ડિવાઇસની ફાઇલમાંથી ખોલી છે.', 'cl.offline.use': 'ફક્ત આ ડિવાઇસ પર ચાલુ રાખો',
+      'cl.use.title': 'આજનો Firebase ઉપયોગ', 'cl.use.reads': 'Reads (વાંચન)', 'cl.use.writes': 'Writes (લખાણ)', 'cl.use.deletes': 'Deletes (કાઢી નાખવું)', 'cl.use.device': 'ફક્ત આ ડિવાઇસ. બધા ડિવાઇસ ઉમેરવા Refresh દબાવો.', 'cl.use.all': 'બધા ડિવાઇસનો કુલ ({n} લોગિને પોતાની ગણતરી મોકલી).', 'cl.use.refresh': 'Refresh (બધા ડિવાઇસ)', 'cl.use.fail': 'ઉપયોગ વાંચી ન શકાયો. પહેલા નવા Firestore Rules paste કરો.', 'cl.use.warn': 'આજનો ઉપયોગ free limit ની નજીક છે. વારંવાર થાય તો Blaze plan (budget alert સાથે) વિચારો.', 'cl.use.hint': 'Free (Spark) મર્યાદા રોજ: 50,000 reads, 20,000 writes, 20,000 deletes. દિવસ ભારતીય સમય મુજબ બપોરે લગભગ 12:30–1:30 વાગ્યે પૂરો થાય છે.',
+      'cl.tidy.btn': 'જૂના રેકોર્ડ સાફ કરો', 'cl.tidy.none': 'સાફ કરવા જેવું જૂનું કંઈ નથી.', 'cl.tidy.title': 'જૂના રેકોર્ડ સાફ કરવા?', 'cl.tidy.message': '{n} ખૂબ જૂના activity / મેસેજ-ઇતિહાસ રેકોર્ડ કાઢી નખાશે (90 / 180 દિવસથી જૂના). ભક્તો, હાજરી, ઓર્ડર અને ઓડિટ લોગને અસર નહીં થાય.', 'cl.tidy.confirm': 'સાફ કરો', 'cl.tidy.done': '{n} જૂના રેકોર્ડ કાઢ્યા.',
       'cl.card.title': 'ક્લાઉડ (Firebase)', 'cl.card.hint': 'સાઇન ઇન કરો અને મારો ડેટા તમારા પોતાના Firebase પ્રોજેક્ટમાં રાખો, જેથી બધા ડિવાઇસમાં એ જ ડેટા દેખાય. નમૂનાનો ડેટા હંમેશા આ ડિવાઇસ પર જ રહે છે.',
       'cl.card.paste': 'Firebase માંથી firebaseConfig પેસ્ટ કરો (Project settings → Your apps)', 'cl.card.owner': 'ફક્ત આ ઈમેલ સાઇન ઇન કરી શકે (વૈકલ્પિક)',
       'cl.card.save': 'સાચવો અને લૉગિન ચાલુ કરો', 'cl.card.badConfig': 'લખાણમાં apiKey, projectId અને appId મળ્યા નથી.', 'cl.card.saved': 'ક્લાઉડ સેટિંગ્સ સચવાઈ. એપ ફરી ખુલશે.',
@@ -30893,6 +31145,7 @@ function boot() {
           const seen = new Map();
           snaps.forEach((snap) => snap.docs.forEach((d) => seen.set(d.id, { id: d.id, json: (d.data() || {}).json, kk: (d.data() || {}).kk || '', fc: (d.data() || {}).fc || '' })));
           out[name] = Array.from(seen.values());
+          bump('reads', snaps.reduce((n, snap) => n + snap.docs.length, 0));
         }));
         return out;
       },
@@ -30905,6 +31158,8 @@ function boot() {
             if (op.json === null) batch.delete(ref); else { const data = op.kk ? { json: op.json, rev: Date.now(), by: uid || '', kk: op.kk } : { json: op.json, rev: Date.now(), by: uid || '' }; if (op.fc !== undefined) data.fc = op.fc; batch.set(ref, data); }
           });
           await batch.commit(); // eslint-disable-line no-await-in-loop
+          bump('writes', ops.slice(i, i + BATCH).filter((op) => op.json !== null).length);
+          bump('deletes', ops.slice(i, i + BATCH).filter((op) => op.json === null).length);
         }
       },
       /* Per-person state (which notifications are read): workspaces/main/userState/<uid> = { json, rev }. */
@@ -30936,6 +31191,8 @@ function boot() {
           return uid;
         } finally { second.delete().catch(() => {}); }
       },
+      async setUsage(uid, data) { await root().collection('usageStats').doc(uid).set(data); bump('writes', 1); },
+      async getUsageAll() { const snap = await root().collection('usageStats').get(); bump('reads', snap.docs.length); return snap.docs.map((d) => ({ uid: d.id, ...d.data() })); },
       deleteMember: (uid) => root().collection('members').doc(uid).delete(),
       deleteUserState: (uid) => root().collection('userState').doc(uid).delete(),
       async createLogin(email, password) {
@@ -30949,12 +31206,13 @@ function boot() {
       listen(name, onChanges, onError, kk, since) {
         const base = root().collection(name);
         const watch = (query) => query.onSnapshot((snap) => {
+          bump('reads', snap.docChanges().filter((c) => c.type !== 'removed' && !(c.doc.metadata && c.doc.metadata.hasPendingWrites)).length);
           onChanges(snap.docChanges().map((c) => ({ type: c.type, id: c.doc.id, json: (c.doc.data() || {}).json, local: Boolean(c.doc.metadata && c.doc.metadata.hasPendingWrites) })));
         }, onError);
         if (kk && name === 'mithaiSales') {
           const stops2 = [];
           let first = null;
-          const emit = (snap) => onChanges(snap.docChanges().map((c) => ({ type: c.type, id: c.doc.id, json: (c.doc.data() || {}).json, local: Boolean(c.doc.metadata && c.doc.metadata.hasPendingWrites) })));
+          const emit = (snap) => bump('reads', snap.docChanges().filter((c) => c.type !== 'removed' && !(c.doc.metadata && c.doc.metadata.hasPendingWrites)).length) || onChanges(snap.docChanges().map((c) => ({ type: c.type, id: c.doc.id, json: (c.doc.data() || {}).json, local: Boolean(c.doc.metadata && c.doc.metadata.hasPendingWrites) })));
           first = base.onSnapshot(emit, () => { first = null; stops2.push(watch(base.where('kk', '==', kk))); }); // not in the team: only own orders
           return () => { if (first) first(); stops2.forEach((stop) => stop()); };
         }
@@ -31172,6 +31430,17 @@ function boot() {
     if (ops.length) { try { await backend.commit(ops, state.user && state.user.uid); } catch (e) { /* retried on the next start */ } }
   }
 
+  /** Once a day the admin's app removes very old activity / message-history records, so every login reads less. */
+  function autoTidy() {
+    try {
+      if ((Access() && Access().isLimited()) || !global.SabhaConnect.Audit || !global.SabhaConnect.Audit.tidyOld) return;
+      const key = 'sabha.cloud.tidy';
+      const today = Utils.todayISO();
+      if (global.localStorage.getItem(key) === today) return;
+      global.localStorage.setItem(key, today);
+      global.setTimeout(() => { try { global.SabhaConnect.Audit.tidyOld(); } catch (e) { /* next day */ } }, 15000);
+    } catch (e) { /* skipped */ }
+  }
   const FULL_KEY = 'sabha.cloud.fullSync';
   const FULL_HOURS = 12;
   function recentFullSync() {
@@ -31251,6 +31520,7 @@ function boot() {
     ready = true;
     startListening();
     setState({ status: state.pending ? 'syncing' : 'online', lastSync: state.lastSync || new Date().toISOString() });
+    autoTidy();
   }
 
   /* ---------- sign-in gate ---------- */
@@ -31474,6 +31744,29 @@ function boot() {
       }));
       children.push(el('div', { class: 'st-actions' }, actions));
     }
+    if (isConfigured() && state.user && !(Access() && Access().isLimited())) {
+      const bar = (label, used, limit) => {
+        const pct = Math.min(100, Math.round((used / limit) * 100));
+        return el('div', { class: `cl-use__row ${pct >= 90 ? 'is-high' : pct >= 70 ? 'is-warn' : ''}`, dataset: { usage: label } }, [
+          el('div', { class: 'cl-use__top' }, [el('span', { text: t(`cl.use.${label}`) }), el('b', { text: `${used.toLocaleString('en-IN')} / ${limit.toLocaleString('en-IN')} (${pct}%)` })]),
+          el('div', { class: 'cl-use__bar' }, [el('i', { style: `width:${Math.max(pct, used ? 2 : 0)}%` })]),
+        ]);
+      };
+      const shown = usageAll && usageAll.day === ptDay() ? usageAll : usage;
+      const note = usageAll && usageAll.day === ptDay() ? t('cl.use.all', { n: usageAll.people }) : t('cl.use.device');
+      const box = el('div', { class: 'cl-use', dataset: { view: 'cloud-usage' } }, [
+        el('h4', { class: 'st-card__title', text: t('cl.use.title') }), el('p', { class: 'st-hint', text: note }),
+        bar('reads', shown.reads, USAGE_LIMIT.reads), bar('writes', shown.writes, USAGE_LIMIT.writes), bar('deletes', shown.deletes, USAGE_LIMIT.deletes),
+        usageShare() >= 0.7 ? el('p', { class: 'cl-use__warn', text: t('cl.use.warn') }) : '',
+        el('div', { class: 'st-actions' }, [btn('cl-tidy', t('cl.tidy.btn'), 'btn--ghost', () => {
+          const A = global.SabhaConnect.Audit; const old = A.oldRecords(); const n = old.activities.length + old.messages.length;
+          if (!n) { Utils.toast(t('cl.tidy.none'), 'success'); return; }
+          Modal.confirm({ title: t('cl.tidy.title'), message: t('cl.tidy.message', { n }), confirmLabel: t('cl.tidy.confirm'), danger: true, onConfirm: () => { const done = A.tidyOld(); Utils.toast(t('cl.tidy.done', { n: done }), 'success'); redraw(); } });
+        }), btn('cl-usage-refresh', t('cl.use.refresh'), 'btn--ghost', () => { refreshUsageAll().then(() => redraw(), () => Utils.toast(t('cl.use.fail'), 'error')); })]),
+        el('p', { class: 'st-hint', text: t('cl.use.hint') }),
+      ]);
+      children.push(box);
+    }
     if (isConfigured() && state.user) {
       const rules = el('textarea', { class: 'input st-config', id: 'cl-rules', rows: '10', readonly: '', 'aria-label': t('cl.rules.title') });
       rules.value = rulesText(state.user.uid);
@@ -31523,6 +31816,7 @@ service cloud.firestore {
       allow create, update: if isKk() && col == 'mithaiItems' && inMithaiTeam();
       allow update: if isKk() && col == 'mithaiSales' && (resource.data.kk == myKk() || inMithaiTeam()) && request.resource.data.kk == resource.data.kk;
       allow create: if isKk() && col == 'sevaCustom' && get(memberPath()).data.sevaAdmin == true && request.resource.data.kk == myKk();
+      allow create, update: if isMember() && col == 'usageStats' && id == request.auth.uid;
       allow create, update: if isKk() && (col == 'attendance' || col == 'audit' || col == 'activities' || col == 'messages');
       // bus fare: the karyakarta the admin named as collector for an event ('fc' on each entry) reads and updates all entries of that event
       allow read: if isKk() && col == 'eventTrips' && resource.data.get('fc', '') == myKk();
@@ -31614,7 +31908,7 @@ service cloud.firestore {
     isOnline: () => Boolean(backend && state.user && state.status !== 'off' && !(Access() && Access().isLimited())),
     SYNCED, SDK_VERSION, start, signOut, config, isConfigured, parseConfigText, state: () => state,
     onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
-    settingsCard, attendanceMonths, setAttendanceMonths, watchUserState, writeUserState,
+    settingsCard, usageInfo: () => ({ usage, all: usageAll, share: usageShare(), limit: USAGE_LIMIT }), refreshUsageAll, attendanceMonths, setAttendanceMonths, watchUserState, writeUserState,
     /** For tests: use another adapter instead of Firebase. */
     _useBackend(adapter) { backend = adapter; },
   };
@@ -31755,7 +32049,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.62.1';
+  const APP_VERSION = '0.62.2';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
@@ -31799,7 +32093,7 @@ service cloud.firestore {
     I18n.init();
     Settings.apply(); // custom list items and renamed labels, before any page is drawn
 
-    Routes.registerAll({ dashboard: Dashboard.render, bhakt: BhaktDirectory.render, karyakarta: Karyakarta.render, sabha: Sabha.render, attendance: AttendancePage.render, excel: ExcelIO.render, visitors: VisitorsPage.render, followups: FollowupsPage.render, family: FamiliesPage.render, events: EventsPage.render, 'seva-availability': SevaPage.renderAvailability, 'seva-other': SevaPage.renderOther, 'seva-mithai': SevaPage.renderMithai, 'seva-report': SabhaConnect.SevaReport.render, 'mithai-orders': MithaiPage.renderOrders, 'mithai-items': MithaiPage.renderItems, 'mithai-team': MithaiPage.renderTeam, 'mithai-dashboard': MithaiPage.renderDashboard, messages: MessagesPage.render, notifications: NotificationsPage.render, reports: ReportsPage.render, settings: SettingsPage.render, users: UsersPage.render, audit: AuditPage.render, help: HelpPage.render });
+    Routes.registerAll({ dashboard: Dashboard.render, 'my-bhakts': SabhaConnect.MyBhakts.render, bhakt: BhaktDirectory.render, karyakarta: Karyakarta.render, sabha: Sabha.render, attendance: AttendancePage.render, excel: ExcelIO.render, visitors: VisitorsPage.render, followups: FollowupsPage.render, family: FamiliesPage.render, events: EventsPage.render, 'seva-availability': SevaPage.renderAvailability, 'seva-other': SevaPage.renderOther, 'seva-mithai': SevaPage.renderMithai, 'seva-report': SabhaConnect.SevaReport.render, 'mithai-orders': MithaiPage.renderOrders, 'mithai-items': MithaiPage.renderItems, 'mithai-team': MithaiPage.renderTeam, 'mithai-dashboard': MithaiPage.renderDashboard, messages: MessagesPage.render, notifications: NotificationsPage.render, reports: ReportsPage.render, settings: SettingsPage.render, users: UsersPage.render, audit: AuditPage.render, help: HelpPage.render });
     // Registration is reached from the Directory and the dashboard, so it has no sidebar entry.
     Navigation.register({
       id: 'bhakt-register', nav: false, parent: 'bhakt', group: 'community', icon: 'user-plus',
