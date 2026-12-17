@@ -31107,10 +31107,16 @@ function boot() {
     return backend.setUserState(state.user.uid, json).then(() => true, () => false);
   }
 
+  // A listener's first snapshot would read every document again right after the full fetch. After a full fetch it asks only for
+  // what changed since (an hour of margin covers clocks that are a little off), which halves the reads on every app start.
+  let fullFetchAt = 0;
+  const LISTEN_MARGIN = 3600 * 1000;
+  const listenSince = (name) => sinceOf(name) || (fullFetchAt && !scopeOf(name) ? fullFetchAt - LISTEN_MARGIN : 0);
+
   function startListening() {
     startUserState();
     SYNCED.forEach((name) => {
-      unsubscribers.push(backend.listen(name, (changes) => onRemoteChanges(name, changes), (error) => setState({ status: 'error', error: error && error.code ? error.code : 'listen' }), scopeOf(name), sinceOf(name)));
+      unsubscribers.push(backend.listen(name, (changes) => onRemoteChanges(name, changes), (error) => setState({ status: 'error', error: error && error.code ? error.code : 'listen' }), scopeOf(name), listenSince(name)));
     });
   }
 
@@ -31166,11 +31172,36 @@ function boot() {
     if (ops.length) { try { await backend.commit(ops, state.user && state.user.uid); } catch (e) { /* retried on the next start */ } }
   }
 
+  const FULL_KEY = 'sabha.cloud.fullSync';
+  const FULL_HOURS = 12;
+  function recentFullSync() {
+    try {
+      const raw = JSON.parse(global.localStorage.getItem(FULL_KEY) || 'null');
+      return Boolean(raw && raw.uid && state.user && raw.uid === state.user.uid && Date.now() - raw.at < FULL_HOURS * 3600 * 1000 && raw.at <= Date.now());
+    } catch (e) { return false; }
+  }
+  function markFullSync() {
+    try { global.localStorage.setItem(FULL_KEY, JSON.stringify({ uid: state.user ? state.user.uid : '', at: Date.now() })); } catch (e) { /* not saved */ }
+  }
+
   async function initialSync() {
     setState({ status: 'syncing', error: '' });
     ready = false;
     emptyShadow();
+    // A karyakarta / viewer who synced in the last 12 hours already holds the data: the listeners bring what changed
+    // (the app's own cache also reports removals), so the full read is skipped. This saves most of the daily reads.
+    if (Access() && Access().isLimited() && recentFullSync() && SYNCED.some((n) => (DataService.snapshotOf('real')[n] || []).length)) {
+      SYNCED.forEach((name) => shadow.set(name, new Map(localRecords(name).map((r) => [r.id, jsonOf(r)]))));
+      fullFetchAt = 0;
+      ready = true;
+      startListening();
+      setState({ status: state.pending ? 'syncing' : 'online', lastSync: state.lastSync || new Date().toISOString() });
+      return;
+    }
+    const fetchStart = Date.now();
     const remote = await backend.fetchAll(SYNCED, scopeOf, sinceOf);
+    fullFetchAt = fetchStart;
+    markFullSync();
     const local = DataService.snapshotOf('real');
     const localCount = SYNCED.reduce((n, name) => n + (local[name] || []).length, 0);
     const remoteCount = countOf(remote);
@@ -31383,6 +31414,7 @@ function boot() {
     if (!backend) return;
     if (flushTimer !== null) { global.clearTimeout(flushTimer); flush(); }
     ready = false;
+    try { global.localStorage.removeItem(FULL_KEY); } catch (e) { /* ignore */ }
     if (options.wipe || (Access() && Access().isLimited())) {
       applying = true;
       try { DataService.clearReal(); } finally { applying = false; }
@@ -31723,7 +31755,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.62.0';
+  const APP_VERSION = '0.62.1';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
