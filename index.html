@@ -2970,6 +2970,19 @@ html[data-sidebar="collapsed"] .nav-group__label::before { display: none; }
 .mt-bhakt .btn { width: 100%; justify-content: center; min-height: 42px; white-space: nowrap; }
 @media (min-width: 701px) { .mt-bhakt { grid-template-columns: 1fr auto; align-items: center; } .mt-bhakt .btn { width: auto; } }
 
+/* v0.61.9: clickable order tiles */
+[data-kind="mithai-orders"] .stat--click { cursor: pointer; transition: transform .12s, box-shadow .12s; }
+[data-kind="mithai-orders"] .stat--click:active { transform: scale(.97); }
+[data-kind="mithai-orders"] .stat--on { outline: 3px solid #fff; box-shadow: 0 0 0 5px #7c3aed, 0 10px 24px rgba(124,58,237,.4); }
+.mt-tilebar { display: grid; gap: 6px; padding: 12px 14px; margin: 4px 0 12px; border-radius: 16px; background: linear-gradient(135deg, #ede9fe, #dbeafe); border: 1px solid #c4b5fd; scroll-margin-top: 80px; }
+.mt-tilebar strong { color: #5b21b6; }
+.mt-tilebar__names { color: #1e293b; font-weight: 600; line-height: 1.4; }
+.mt-tilebar .btn { justify-self: start; }
+
+/* v0.62.0: family import - Import button always on top */
+.fi-actions-top { position: sticky; top: 0; z-index: 3; margin: 0 0 12px; padding: 8px 0; background: linear-gradient(#fff 75%, rgba(255,255,255,0)); }
+.fi-actions-top .btn { width: 100%; justify-content: center; min-height: 46px; }
+
 </style>
   <style>
 /* ==========================================================================
@@ -20934,10 +20947,12 @@ function boot() {
       state.result = result;
       const kDo = state.kPlan && !state.kPlan.error ? state.kPlan.counts.add + state.kPlan.counts.update : 0;
       const canImport = (result.counts.registered + result.counts.linked + result.counts.familyOnly > 0 && result.groups.some((g) => g.headPerson)) || kDo > 0;
-      preview.replaceChildren(karyakartaBox() || '', summary(result.counts), kkBox(result) || '', table(result, false),
-        el('div', { class: 'st-actions' }, [
-          canImport ? el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'fi-go' }, text: t('fi.go'), onclick: doImport }) : el('p', { class: 'st-hint', text: t('fi.nothing') }),
-        ]));
+      const actions = el('div', { class: 'st-actions fi-actions-top' }, [
+        canImport ? el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'fi-go' }, text: t('fi.go'), onclick: doImport }) : el('p', { class: 'st-hint', text: t('fi.nothing') }),
+      ]);
+      // the Import button comes first (sticky), so it is never hidden below a long list
+      preview.replaceChildren(actions, karyakartaBox() || '', summary(result.counts), kkBox(result) || '', table(result, false));
+      try { preview.scrollIntoView({ block: 'start' }); } catch (e) { /* ignore */ }
     }
 
     function doImport() {
@@ -23781,7 +23796,7 @@ function boot() {
   const linesText = (o) => (o.items || []).map((l) => `${l.name} ${qtyText(l.qty, l.unit)}`).join(', ');
 
   const ui = {
-    orders: { eventId: '', q: '', status: '', payment: '', kkId: '', itemId: '', from: '', to: '' },
+    orders: { tile: '', eventId: '', q: '', status: '', payment: '', kkId: '', itemId: '', from: '', to: '' },
     dash: { eventId: '', q: '', status: '', payment: '', kkId: '', itemId: '', from: '', to: '' },
   };
 
@@ -24055,8 +24070,13 @@ function boot() {
     function draw(keepSearch) {
       const m = M.me();
       const mine = M.orders().filter(M.isMine).sort((a, b) => String(b.orderNo).localeCompare(String(a.orderNo)));
-      const rows = M.filter(mine, state);
-      const c = M.counts(rows);
+      const base = M.filter(mine, state);
+      const c = M.counts(base);
+      const TILE = {
+        pending: (o) => o.status === 'new' || o.status === 'confirmed', preparing: (o) => o.status === 'preparing', ready: (o) => o.status === 'ready',
+        delivered: (o) => o.status === 'delivered', cancelled: (o) => o.status === 'cancelled', payPending: (o) => o.status !== 'cancelled' && (o.paymentStatus || 'pending') !== 'paid',
+      };
+      const rows = state.tile && TILE[state.tile] ? base.filter(TILE[state.tile]) : base;
       const manager = M.isManager();
       const canAdd = m.admin || m.karyakarta;
       const canEdit = (o) => manager && !m.viewer && !M.isClosed(o); // approve, payment, delivery: admin and the Mithai team
@@ -24071,7 +24091,15 @@ function boot() {
         ].filter(Boolean)),
       ]);
       const stats = el('div', { class: 'grid vs-stats sv-stats' }, [['total', c.total, 'mt.stat.total'], ['pending', c.pending, 'mt.stat.pending'], ['preparing', c.preparing, 'mt.stat.preparing'], ['ready', c.ready, 'mt.stat.ready'], ['delivered', c.delivered, 'mt.stat.delivered'], ['cancelled', c.cancelled, 'mt.stat.cancelled'], ['payPending', c.payPending, 'mt.stat.payPending']]
-        .map(([k, v, l]) => statCard(k, fmt(v), t(l))));
+        .map(([k, v, l]) => {
+          const card = statCard(k, fmt(v), t(l));
+          card.classList.add('stat--click'); if (state.tile === k || (k === 'total' && !state.tile)) card.classList.add('stat--on');
+          card.setAttribute('role', 'button'); card.tabIndex = 0;
+          const go = () => { state.tile = (k === 'total' || state.tile === k) ? '' : k; draw(); const tgt = host.querySelector('[data-role=tile-list]'); if (tgt) tgt.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+          card.addEventListener('click', go); card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+          return card;
+        }));
+      const tileBar = state.tile ? el('div', { class: 'mt-tilebar', dataset: { role: 'tile-list' } }, [el('strong', { text: `${t(`mt.stat.${state.tile}`)}: ${fmt(rows.length)}` }), el('span', { class: 'mt-tilebar__names', text: rows.map((o) => (M.bhaktOf(o.bhaktId) || {}).name).filter(Boolean).join(', ') }), el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'tile-clear' }, onclick: () => { state.tile = ''; draw(); } }, [t('mt.clear')])]) : el('span', { dataset: { role: 'tile-list' } });
 
       let body;
       if (!M.events().length) body = noEvents();
@@ -24106,7 +24134,7 @@ function boot() {
       }
       const names = M.team().map((x) => M.karyakartaName(x.karyakartaId)).filter(Boolean).join(', ');
       const bannerKey = m.viewer ? '' : manager && m.karyakarta ? 'mt.banner.member' : !names ? (m.admin ? 'mt.banner.none' : '') : m.karyakarta ? 'mt.banner.other' : '';
-      host.replaceChildren(toolbar, bannerKey ? el('p', { class: 'card sv-note mt-banner', dataset: { notice: 'mithai-team' }, text: t(bannerKey, { names }) }) : '', stats, body);
+      host.replaceChildren(toolbar, bannerKey ? el('p', { class: 'card sv-note mt-banner', dataset: { notice: 'mithai-team' }, text: t(bannerKey, { names }) }) : '', stats, tileBar, body);
       Utils.renderIcons();
       if (keepSearch === true) { const s = host.querySelector('#mt-search'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }
     }
@@ -31695,7 +31723,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.61.8';
+  const APP_VERSION = '0.62.0';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
