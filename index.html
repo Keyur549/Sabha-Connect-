@@ -3031,6 +3031,54 @@ html[data-sidebar="collapsed"] .nav-group__label::before { display: none; }
 .mb-card__act { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 14px 14px; }
 .mb-card__act .btn { justify-content: center; min-height: 40px; }
 
+/* v0.62.3: connection bar */
+.net-bar { position: fixed; left: 12px; right: 12px; bottom: 14px; z-index: 9999; padding: 10px 14px; border-radius: 14px; font-weight: 700; text-align: center; color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.net-bar[hidden] { display: none; }
+.net-bar--off { background: linear-gradient(135deg, #b45309, #f59e0b); }
+.net-bar--on { background: linear-gradient(135deg, #15803d, #4ade80); }
+@media print { .net-bar { display: none; } }
+
+/* v0.62.3: mithai delivery list print */
+.mt-printsheet { display: none; }
+@media print {
+  body.printing-mt .sv-host > *:not(.mt-printsheet) { display: none !important; }
+  body.printing-mt .mt-printsheet { display: block !important; color: #000; }
+  .mt-printsheet h2 { margin: 0 0 4pt; } .mt-printsheet h3 { margin: 12pt 0 4pt; }
+  .mt-printsheet__table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+  .mt-printsheet__table th, .mt-printsheet__table td { border: 1px solid #555; padding: 5pt 6pt; text-align: start; vertical-align: top; }
+  .mt-printsheet__sign { width: 28%; }
+  .mt-printsheet__group { break-inside: avoid; }
+}
+
+/* v0.62.3: QR check-in */
+.bp-qr { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.bp-qr svg { max-width: 100%; height: auto; border-radius: 12px; border: 1px solid #ddd; }
+.bp-qr strong { font-size: 1.2rem; }
+.bp-qr span { font-weight: 800; letter-spacing: .08em; color: #6d28d9; }
+@media print { body.printing-qr > *:not(dialog) { display: none !important; } body.printing-qr dialog:not([open]) { display: none !important; } body.printing-qr dialog[open] { position: static !important; box-shadow: none !important; } body.printing-qr .modal__header, body.printing-qr .modal__footer, body.printing-qr .modal__actions { display: none !important; } }
+.at-scan { display: grid; gap: 12px; }
+.at-scan__video { width: 100%; max-height: 320px; border-radius: 16px; background: #0f172a; object-fit: cover; }
+.at-scan__status { margin: 0; padding: 10px 12px; border-radius: 12px; background: #ede9fe; color: #5b21b6; font-weight: 700; }
+.at-scan__status.is-ok { background: #dcfce7; color: #166534; } .at-scan__status.is-bad { background: #fee2e2; color: #991b1b; }
+.at-scan__manual { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+
+/* v0.62.4: bus list print */
+.bus-printsheet { display: none; }
+@media print {
+  body.printing-bus > *:not(.bus-printsheet) { display: none !important; }
+  body.printing-bus .bus-printsheet { display: block !important; color: #000; background: #fff; padding: 8pt; }
+  .bus-printsheet h2 { margin: 0 0 4pt; } .bus-printsheet h3 { margin: 12pt 0 4pt; }
+  .bus-printsheet__table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+  .bus-printsheet__table th, .bus-printsheet__table td { border: 1px solid #555; padding: 4pt 6pt; text-align: start; vertical-align: top; }
+  .bus-printsheet__sign { width: 22%; }
+  .bus-printsheet__group { break-inside: avoid-page; }
+}
+
+/* Mithai stock */
+.mt-stock{font-weight:600;font-size:.85rem;color:var(--success,#15803d)}
+.mt-stock.is-low{color:#b45309}
+.mt-stock.is-out,.mt-line__unit.is-over{color:#dc2626;font-weight:700}
+
 </style>
   <style>
 /* ==========================================================================
@@ -7231,6 +7279,9 @@ function boot() {
       'list.followups.empty': 'No follow-ups due',
       'list.followups.emptyText': 'Follow-ups due today will appear here.',
       'list.recent.title': 'Recent Bhakt Registrations',
+      'today.irregular': '{n} bhakts missed the last {m} sabhas in a row', 'today.backupNever': 'No backup taken yet. Download one now', 'today.backupOld': 'Last backup was {n} days ago. Take a new one',
+      'today.live': 'Live: {p} present, {n} not yet marked', 'today.liveWho': 'Still to mark',
+      'today.rules': 'Update Firestore Rules (new version)',
       'today.title': 'Today\'s work', 'today.empty': 'Nothing left to do today', 'today.emptyText': 'No sabha, follow-up or pending attendance for today.', 'today.sabha': 'Sabha today', 'today.event': 'Event today', 'today.tomorrow': 'Sabha tomorrow', 'today.mark': 'Mark attendance', 'today.marked': 'Attendance marked', 'today.pending': '{n} past sabha(s) need attendance', 'today.followToday': '{n} follow-up(s) due today', 'today.followOver': '{n} follow-up(s) overdue', 'today.bday': '{n} birthday(s) today', 'today.open': 'Open',
       'list.bday.title': 'Birthdays (next 7 days)', 'list.bday.empty': 'No birthdays this week', 'list.bday.emptyText': 'Birthdays of bhakts with a date of birth appear here.', 'list.bday.turns': 'Turns {n}', 'list.bday.wish': 'Send wishes on WhatsApp',
       'dash.lastBackup': 'Last backup', 'dash.backup.never': 'Never', 'dash.backup.daysAgo': '{n} days ago', 'dash.backup.today': 'Today',
@@ -7352,6 +7403,9 @@ function boot() {
       'list.followups.empty': 'કોઈ ફોલો-અપ બાકી નથી',
       'list.followups.emptyText': 'આજના ફોલો-અપ અહીં દેખાશે.',
       'list.recent.title': 'તાજેતરની ભક્ત નોંધણી',
+      'today.irregular': '{n} ભક્તો સતત છેલ્લી {m} સભામાં ગેરહાજર રહ્યા', 'today.backupNever': 'હજી કોઈ બેકઅપ લીધું નથી. હમણાં ડાઉનલોડ કરો', 'today.backupOld': 'છેલ્લું બેકઅપ {n} દિવસ પહેલાં હતું. નવું લો',
+      'today.live': 'લાઈવ: {p} હાજર, {n} હજી નોંધ્યા નથી', 'today.liveWho': 'હજી બાકી',
+      'today.rules': 'Firestore Rules અપડેટ કરો (નવું વર્ઝન)',
       'today.title': 'આજનું કામ', 'today.empty': 'આજે કંઈ કામ બાકી નથી', 'today.emptyText': 'આજ માટે કોઈ સભા, ફોલો-અપ કે બાકી હાજરી નથી.', 'today.sabha': 'આજે સભા', 'today.event': 'આજે કાર્યક્રમ', 'today.tomorrow': 'કાલે સભા', 'today.mark': 'હાજરી લો', 'today.marked': 'હાજરી લેવાઈ ગઈ', 'today.pending': '{n} જૂની સભાની હાજરી બાકી', 'today.followToday': '{n} ફોલો-અપ આજે કરવાના', 'today.followOver': '{n} ફોલો-અપ મુદત વીતી', 'today.bday': 'આજે {n} જન્મદિવસ', 'today.open': 'ખોલો',
       'list.bday.title': 'જન્મદિવસ (આગામી 7 દિવસ)', 'list.bday.empty': 'આ અઠવાડિયે કોઈ જન્મદિવસ નથી', 'list.bday.emptyText': 'જન્મ તારીખ ધરાવતા ભક્તોના જન્મદિવસ અહીં દેખાશે.', 'list.bday.turns': '{n} વર્ષના થશે', 'list.bday.wish': 'WhatsApp પર શુભેચ્છા મોકલો',
       'dash.lastBackup': 'છેલ્લું બેકઅપ', 'dash.backup.never': 'ક્યારેય નહીં', 'dash.backup.daysAgo': '{n} દિવસ પહેલાં', 'dash.backup.today': 'આજે',
@@ -7632,6 +7686,24 @@ function boot() {
       const done = marked.has(x.id);
       tasks.push({ icon: 'users-round', tone: done ? 'done' : 'gold', title: `${t('today.sabha')}: ${x.title}`, sub: sabhaTime(x), action: done ? { route: 'attendance', label: t('today.marked') } : { sabhaId: x.id, label: t('today.mark') } });
     });
+    // live attendance of today's sabha: present, not yet marked, and which karyakartas still have bhakts to mark
+    try {
+      const AS = SabhaConnect.AttendanceStats;
+      live(DataService.list('sabhas')).filter((x) => x.date === s.today).forEach((x) => {
+        const rec = DataService.list('attendance').find((r) => r.sabhaId === x.id);
+        if (!rec) return;
+        const bh = DataService.list('bhakts').filter((b) => b.status !== 'inactive' && (b.joinedOn || '') <= x.date);
+        const present = bh.filter((b) => ['present', 'late'].includes(AS.statusOf(rec, b.id))).length;
+        const pending = bh.filter((b) => AS.statusOf(rec, b.id) === 'none');
+        const per = new Map();
+        pending.forEach((b) => per.set(b.karyakartaId || '', (per.get(b.karyakartaId || '') || 0) + 1));
+        const names = [...per.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id, n]) => {
+          const k = id ? DataService.get('karyakartas', id) : null;
+          return `${k ? k.name : '—'} (${fmtNumber(n)})`;
+        });
+        tasks.push({ icon: 'radio', tone: pending.length ? 'gold' : 'done', title: t('today.live', { p: fmtNumber(present), n: fmtNumber(pending.length) }), sub: names.length ? `${t('today.liveWho')}: ${names.join(', ')}` : '', action: { route: 'attendance', label: t('today.open') } });
+      });
+    } catch (e) { /* the dashboard still works without this line */ }
     live(DataService.list('events')).filter((x) => x.date === s.today).forEach((x) => {
       tasks.push({ icon: 'calendar-days', tone: 'gold', title: `${t('today.event')}: ${x.name}`, sub: [x.time, x.location].filter(Boolean).join(' · '), action: { route: 'events', params: { id: x.id }, label: t('today.open') } });
     });
@@ -7645,6 +7717,27 @@ function boot() {
     if (s.pendingFollowups.dueToday) tasks.push({ icon: 'phone-call', tone: 'gold', title: t('today.followToday', { n: fmtNumber(s.pendingFollowups.dueToday) }), sub: '', action: { route: 'followups', params: { view: 'today' }, label: t('today.open') } });
     const birthdays = upcomingBirthdays(DataService.list('bhakts'), s.today, 0).length;
     if (birthdays) tasks.push({ icon: 'cake', tone: 'gold', title: t('today.bday', { n: fmtNumber(birthdays) }), sub: '', action: { scroll: 'birthdays', label: t('today.open') } });
+    // bhakts who missed several sabhas in a row (the Irregular Bhakts report), for the karyakarta only his own
+    try {
+      const Rp = SabhaConnect.Reports;
+      if (Rp && DataService.list('sabhas').length && DataService.list('attendance').length) {
+        const A = SabhaConnect.Access;
+        const filters = A && A.isLimited() ? { karyakartaId: A.myKaryakartaId() || '' } : {};
+        const irregular = Rp.build('irregular', filters, DataService.snapshot(), s.today).rows.length;
+        if (irregular) tasks.push({ icon: 'user-round-x', tone: 'warning', title: t('today.irregular', { n: fmtNumber(irregular), m: Rp.IRREGULAR_MISSED }), sub: '', action: { route: 'reports', params: { r: 'irregular' }, label: t('today.open') } });
+      }
+    } catch (e) { /* the dashboard still works without this line */ }
+    // admin with cloud sync: remind to paste the latest Firestore Rules
+    try {
+      const C = SabhaConnect.Cloud;
+      if (C && C.isConfigured && C.isConfigured() && SabhaConnect.Access && !SabhaConnect.Access.isLimited() && C.rulesOutdated && C.rulesOutdated()) tasks.push({ icon: 'shield-alert', tone: 'warning', title: t('today.rules'), sub: '', action: { route: 'settings', label: t('today.open') } });
+    } catch (e) { /* ignore */ }
+    // admin: a weekly backup reminder
+    if (SabhaConnect.Access && !SabhaConnect.Access.isLimited() && DataService.list('bhakts').length && SabhaConnect.Settings && SabhaConnect.Settings.lastBackup) {
+      const last = SabhaConnect.Settings.lastBackup();
+      const age = last ? Utils.diffDays(last, s.today) : null;
+      if (age === null || age >= 7) tasks.push({ icon: 'database-backup', tone: 'warning', title: age === null ? t('today.backupNever') : t('today.backupOld', { n: fmtNumber(age) }), sub: '', action: { route: 'settings', params: { tab: 'data' }, label: t('today.open') } });
+    }
     return tasks;
   }
 
@@ -9554,6 +9647,7 @@ function boot() {
       'bp.notFound.back': 'Back to Bhakt Directory',
 
       'bp.call': 'Call',
+      'bp.qr': 'QR code', 'bp.qrHint': 'Show this at the sabha. The karyakarta scans it to mark him Present.', 'bp.qrPrint': 'Print',
       'bp.whatsapp': 'WhatsApp',
       'bp.map': 'Open in Maps',
       'bp.noMap': 'No address or location saved',
@@ -9682,6 +9776,7 @@ function boot() {
       'bp.notFound.back': 'ભક્ત ડિરેક્ટરી પર પાછા જાઓ',
 
       'bp.call': 'કૉલ કરો',
+      'bp.qr': 'QR કોડ', 'bp.qrHint': 'સભામાં આ બતાવો. કાર્યકર્તા સ્કેન કરીને હાજર નોંધે છે.', 'bp.qrPrint': 'પ્રિન્ટ',
       'bp.whatsapp': 'વોટ્સએપ',
       'bp.map': 'નકશામાં ખોલો',
       'bp.noMap': 'સરનામું કે લોકેશન સાચવ્યું નથી',
@@ -10301,6 +10396,12 @@ function boot() {
         ? action('btn--ghost is-disabled', [icon('message-circle'), t('bp.whatsapp')], { 'aria-disabled': 'true', title: t('bp.noMobile'), dataset: { action: 'whatsapp' } })
         : action('btn--ghost', [icon('message-circle'), t('bp.whatsapp')], { href: whatsappUrl(mobile), target: '_blank', rel: 'noopener noreferrer', dataset: { action: 'whatsapp' }, title: `WhatsApp ${mobile}` });
 
+      const qrBtn = b.code && SabhaConnect.QR
+        ? action('btn--ghost', [icon('qr-code'), t('bp.qr')], { dataset: { action: 'qr' }, onclick: () => {
+          const card = el('div', { class: 'bp-qr', dataset: { view: 'bhakt-qr' } }, [SabhaConnect.QR.svg(`SC:${b.code}`, { size: 240 }), el('strong', { text: b.name }), el('span', { text: b.code }), el('small', { class: 'muted', text: t('bp.qrHint') })]);
+          SabhaConnect.Modal.open({ title: t('bp.qr'), body: card, actions: [{ label: t('bp.qrPrint'), kind: 'primary', onClick: () => { card.classList.add('bp-qr--print'); global.document.body.classList.add('printing-qr'); const done = () => { global.document.body.classList.remove('printing-qr'); card.classList.remove('bp-qr--print'); global.removeEventListener('afterprint', done); }; global.addEventListener('afterprint', done); global.setTimeout(() => global.print(), 100); return false; } }, { label: t('ui.close'), onClick: () => true }] });
+        } })
+        : null;
       const mapLink = SabhaConnect.BhaktDirectory.mapsUrl(b);
       const mapBtn = mapLink
         ? action('btn--ghost', [icon('map-pin'), t('bp.map')], { href: mapLink, target: '_blank', rel: 'noopener noreferrer', dataset: { action: 'map' } })
@@ -10337,7 +10438,7 @@ function boot() {
             ]),
           ]),
           el('div', { class: 'bp-actions no-print' }, [
-            call, whatsapp, mapBtn,
+            call, whatsapp, mapBtn, qrBtn,
             (!SabhaConnect.Access || SabhaConnect.Access.canEditBhakt(b)) ? action('btn--primary', [icon('pencil'), t('bp.edit')], { dataset: { action: 'edit' } }) : null,
             action('btn--ghost', [icon('clipboard-check'), t('bp.attendanceHistory')], { dataset: { action: 'goto-attendance' } }),
             action('btn--ghost', [icon('phone-call'), t('bp.followupHistory')], { dataset: { action: 'goto-followups' } }),
@@ -13880,6 +13981,7 @@ function boot() {
       'at.allStatuses': 'All statuses',
       'at.notMarked': 'Not marked',
       'at.clear': 'Clear filters',
+      'at.scan': 'Scan QR', 'at.scan.title': 'QR check-in', 'at.scan.hint': 'Point the camera at the bhakt\'s QR code. He is marked Present.', 'at.scan.noCamera': 'Camera scanning is not available here. Type the bhakt ID below instead.', 'at.scan.manual': 'Bhakt ID (e.g. BH-0007)', 'at.scan.add': 'Mark present', 'at.scan.done': '{name} marked present', 'at.scan.already': '{name} is already present', 'at.scan.unknown': 'No bhakt with ID {code} in this sheet', 'at.scan.locked': 'Open the sheet for editing first.',
       'at.markPresent': 'Mark all Present',
       'at.markAbsent': 'Mark all Absent',
       'at.reset': 'Reset',
@@ -13957,6 +14059,7 @@ function boot() {
       'at.allStatuses': 'બધી સ્થિતિ',
       'at.notMarked': 'નોંધાયા નથી',
       'at.clear': 'ફિલ્ટર સાફ કરો',
+      'at.scan': 'QR સ્કેન', 'at.scan.title': 'QR હાજરી', 'at.scan.hint': 'કેમેરા ભક્તના QR કોડ પર રાખો. તે હાજર નોંધાશે.', 'at.scan.noCamera': 'અહીં કેમેરા સ્કેન ઉપલબ્ધ નથી. નીચે ભક્ત ID લખો.', 'at.scan.manual': 'ભક્ત ID (દા.ત. BH-0007)', 'at.scan.add': 'હાજર નોંધો', 'at.scan.done': '{name} હાજર નોંધાયા', 'at.scan.already': '{name} પહેલેથી હાજર છે', 'at.scan.unknown': 'આ શીટમાં ID {code} વાળો ભક્ત નથી', 'at.scan.locked': 'પહેલા શીટ એડિટ માટે ખોલો.',
       'at.markPresent': 'બધાને હાજર નોંધો',
       'at.markAbsent': 'બધાને ગેરહાજર નોંધો',
       'at.reset': 'રીસેટ',
@@ -14319,6 +14422,7 @@ function boot() {
         editable ? el('div', { class: 'at-bulk' }, [
           el('button', { class: 'btn btn--ghost at-bulk__btn at-bulk__btn--present', type: 'button', dataset: { bulk: 'present' } }, [icon('check-check'), t('at.markPresent')]),
           el('button', { class: 'btn btn--ghost at-bulk__btn at-bulk__btn--absent', type: 'button', dataset: { bulk: 'absent' } }, [icon('x'), t('at.markAbsent')]),
+          el('button', { class: 'btn btn--ghost at-bulk__btn at-bulk__btn--scan', type: 'button', dataset: { action: 'scan' } }, [icon('scan-line'), t('at.scan')]),
           el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'reset' } }, [icon('rotate-ccw'), t('at.reset')]),
         ]) : null,
         el('p', { class: 'bd-summary at-shown', 'aria-live': 'polite', dataset: { view: 'counts' } }),
@@ -14468,6 +14572,37 @@ function boot() {
       row.querySelector('[data-cell=state]').textContent = statusText(mark);
     }
 
+    /** QR / code check-in: the bhakt's code (BH-0007) marks him Present in the open sheet. Returns a short status for the scanner window. */
+    function markByCode(raw) {
+      const code = String(raw || '').trim().replace(/^SC:/i, '').toUpperCase();
+      if (!code || !ctx || ctx.locked || !ui.draft) return { ok: false, text: t('at.scan.locked') };
+      const bhakt = ctx.bhakts.find((b) => String(b.code || '').toUpperCase() === code);
+      if (!bhakt) return { ok: false, text: t('at.scan.unknown', { code }) };
+      const already = ui.draft.marks[bhakt.id] === 'present';
+      ui.draft.marks[bhakt.id] = 'present';
+      const row = sheetHost.querySelector(`.at-row[data-id="${bhakt.id}"]`);
+      if (row) paintRow(row);
+      refreshNumbers();
+      return { ok: true, text: t(already ? 'at.scan.already' : 'at.scan.done', { name: bhakt.name }) };
+    }
+
+    function openScan() {
+      if (!ctx || ctx.locked) { Utils.toast(t('at.scan.locked'), 'error'); return; }
+      const video = el('video', { class: 'at-scan__video', muted: '', playsinline: '' });
+      const status = el('p', { class: 'at-scan__status', role: 'status', text: SabhaConnect.QR && SabhaConnect.QR.canScan() ? t('at.scan.hint') : t('at.scan.noCamera') });
+      const input = el('input', { class: 'input', type: 'text', placeholder: t('at.scan.manual'), 'aria-label': t('at.scan.manual'), autocapitalize: 'characters' });
+      const show = (r) => { status.textContent = r.text; status.className = `at-scan__status ${r.ok ? 'is-ok' : 'is-bad'}`; };
+      const addBtn = el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'scan-add' }, text: t('at.scan.add'), onclick: () => { show(markByCode(input.value)); input.value = ''; input.focus(); } });
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addBtn.click(); } });
+      const body = el('div', { class: 'at-scan' }, [SabhaConnect.QR && SabhaConnect.QR.canScan() ? video : null, status, el('div', { class: 'at-scan__manual' }, [input, addBtn])].filter(Boolean));
+      let stop = null;
+      const dlg = Modal.open({ title: t('at.scan.title'), body, actions: [{ label: t('ui.close'), kind: 'primary', onClick: () => { if (stop) stop(); return true; } }], onClose: () => { if (stop) stop(); } });
+      if (SabhaConnect.QR && SabhaConnect.QR.canScan()) {
+        SabhaConnect.QR.scan(video, (text) => show(markByCode(text)), () => { status.textContent = t('at.scan.noCamera'); }).then((fn) => { stop = fn; });
+      }
+      return dlg;
+    }
+
     function bulk(mark) {
       const rows = visibleRows();
       rows.forEach((b) => { ui.draft.marks[b.id] = mark; });
@@ -14534,6 +14669,7 @@ function boot() {
       if (!button) return;
       switch (button.dataset.action) {
         case 'save': save(); break;
+        case 'scan': openScan(); break;
         case 'edit': ui.editing = true; ui.draft = null; draw(); break;
         case 'cancel-edit': case 'discard': ui.editing = false; ui.draft = null; draw(); break;
         case 'reset': ui.draft = null; draw(); break;
@@ -21116,6 +21252,7 @@ function boot() {
       'et.remind': 'Remind pending', 'et.remindTitle': 'Fare reminders', 'et.remindNone': 'Nobody has a pending fare.', 'et.msgBtn': 'Message', 'et.noMobile': 'No mobile', 'et.sendWa': 'WhatsApp',
       'et.msg': 'Namaste {name}, your bus fare for "{event}" is pending: {due} (total {fare}, paid {paid}). Please pay it to {collector}. Thank you.',
       'et.toast.added': '{name} added.', 'et.toast.saved': 'Saved.', 'et.toast.removed': 'Removed.', 'et.remove': 'Remove {name} from this event?', 'et.edit': 'Edit — {name}',
+      'et.f.busNo': 'Bus number / name (optional)', 'et.f.busNoHint': 'For example Bus 1. Used in the printed bus list.', 'et.f.seats': 'Seat numbers (optional)', 'et.bus.print': 'Bus list (print)', 'et.bus.title': 'Bus list', 'et.bus.count': '{b} bhakts · {p} persons by bus', 'et.bus.persons': '{n} persons', 'et.bus.noNo': 'Bus not assigned', 'et.bus.sign': 'Signature', 'et.bus.none': 'No one is coming by bus yet.',
       'et.export': 'Bus & Fare', 'et.filter.all': 'All', 'et.view': 'View only: you cannot add.', 'et.noEvents': 'No upcoming events.', 'et.notComing': 'Not coming', 'et.coming': 'Coming', 'et.cityNote': 'This event is in the city: no bus or fare. Just add who is coming.', 'et.yes': 'Yes, fully paid', 'et.no': 'No, use the amount above', 'et.editBtn': 'Edit',
     },
     gu: {
@@ -21135,6 +21272,7 @@ function boot() {
       'et.remind': 'બાકીવાળાને યાદ અપાવો', 'et.remindTitle': 'ભાડાની યાદી', 'et.remindNone': 'કોઈનું ભાડું બાકી નથી.', 'et.msgBtn': 'સંદેશ', 'et.noMobile': 'મોબાઈલ નથી', 'et.sendWa': 'WhatsApp',
       'et.msg': 'નમસ્તે {name}, "{event}" માટે તમારું બસ ભાડું બાકી છે: {due} (કુલ {fare}, ભર્યું {paid}). કૃપા કરીને {collector} ને આપી દેજો. આભાર.',
       'et.toast.added': '{name} ઉમેર્યા.', 'et.toast.saved': 'સેવ થયું.', 'et.toast.removed': 'કાઢી નાખ્યું.', 'et.remove': '{name} ને આ કાર્યક્રમમાંથી કાઢી નાખવા?', 'et.edit': 'સુધારો — {name}',
+      'et.f.busNo': 'બસ નંબર / નામ (વૈકલ્પિક)', 'et.f.busNoHint': 'દા.ત. બસ 1. છાપેલ બસ લિસ્ટમાં વપરાય છે.', 'et.f.seats': 'સીટ નંબર (વૈકલ્પિક)', 'et.bus.print': 'બસ લિસ્ટ (પ્રિન્ટ)', 'et.bus.title': 'બસ લિસ્ટ', 'et.bus.count': '{b} ભક્તો · બસથી {p} વ્યક્તિ', 'et.bus.persons': '{n} વ્યક્તિ', 'et.bus.noNo': 'બસ નક્કી નથી', 'et.bus.sign': 'સહી', 'et.bus.none': 'હજી કોઈ બસથી આવતું નથી.',
       'et.export': 'બસ અને ભાડું', 'et.filter.all': 'બધા', 'et.view': 'ફક્ત જોવા: ઉમેરી શકાય નહીં.', 'et.noEvents': 'આવનારો કોઈ કાર્યક્રમ નથી.', 'et.notComing': 'નહીં આવે', 'et.coming': 'આવશે', 'et.cityNote': 'આ કાર્યક્રમ શહેરમાં છે: બસ કે ભાડું નથી. ફક્ત કોણ આવશે તે ઉમેરો.', 'et.yes': 'હા, પૂરું ભરાયું', 'et.no': 'ના, ઉપરની રકમ રાખો', 'et.editBtn': 'સુધારો',
     },
   });
@@ -21270,6 +21408,8 @@ function boot() {
       ] : [
         { name: 'mode', type: 'select', label: t('et.f.mode'), value: existing ? existing.mode : 'self', options: [{ value: 'self', label: t('et.mode.self') }, { value: 'bus', label: t('et.mode.bus') }] },
         { name: 'busType', type: 'select', label: t('et.f.busType'), value: (existing && existing.busType) || defaultType(event), options: typeOptions(event) },
+        { name: 'busNo', label: t('et.f.busNo'), value: existing ? existing.busNo || '' : '', hint: t('et.f.busNoHint') },
+        { name: 'seats', label: t('et.f.seats'), value: existing ? existing.seats || '' : '' },
         { name: 'persons', type: 'number', label: t('et.f.persons'), value: String(persons0), attrs: { min: '1', step: '1', inputmode: 'numeric' } },
         { name: 'fare', type: 'number', label: t('et.f.fare'), value: String(existing ? (existing.mode === 'bus' && !existing.fareManual ? defaultFare(event, persons0, existing.busType) : (existing.fare || 0)) : defaultFare(event, persons0)), attrs: { min: '0', step: '1', inputmode: 'numeric' },
           hint: fareText(event) ? t('et.fares', { text: fareText(event) }) : t('et.noFare') },
@@ -21284,7 +21424,7 @@ function boot() {
         let paid = existing && bus ? num(existing.paid) : 0;
         if (!Number.isFinite(fare) || fare < 0 || !Number.isFinite(paid) || paid < 0) { f.showError(t('et.err.num')); return false; }
         if (paid > fare) { f.showError(t('et.err.paid')); return false; }
-        const record = { eventId: event.id, bhaktId: bhakt.id, mode: v.mode === 'bus' ? 'bus' : 'self', busType: bus ? (v.busType || defaultType(event)) : '', fareManual: bus && fare !== defaultFare(event, persons, v.busType || defaultType(event)), persons, fare, ...(!existing ? { paid: 0, paidOn: '', payments: [] } : bus ? {} : { paid: 0, paidOn: '', payments: [] }), note: String(v.note || '').trim() };
+        const record = { eventId: event.id, bhaktId: bhakt.id, mode: v.mode === 'bus' ? 'bus' : 'self', busType: bus ? (v.busType || defaultType(event)) : '', busNo: bus ? String(v.busNo || '').trim() : '', seats: bus ? String(v.seats || '').trim() : '', fareManual: bus && fare !== defaultFare(event, persons, v.busType || defaultType(event)), persons, fare, ...(!existing ? { paid: 0, paidOn: '', payments: [] } : bus ? {} : { paid: 0, paidOn: '', payments: [] }), note: String(v.note || '').trim() };
         try {
           if (existing) DataService.update(COL, existing.id, record); else DataService.create(COL, { ...record, addedBy: level() === 'admin' ? (bhakt.karyakartaId || '') : myId() });
         } catch (e) { f.showError(e && e.message ? t(e.message) : String(e)); return false; }
@@ -21444,9 +21584,37 @@ function boot() {
     }).sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  /** Printable bus list: bus by bus, with seat numbers, persons, fare due and a signature column. */
+  function printBusList(event) {
+    const bus = rows(event).filter((r) => r.trip.mode === 'bus');
+    if (!bus.length) { Utils.toast(t('et.bus.none'), 'info'); return; }
+    const groups = new Map();
+    bus.forEach((r) => { const key = `${typeLabel(r.trip.busType) || '—'}||${r.trip.busNo || ''}`; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(r); });
+    const seatKey = (r) => { const m = String(r.trip.seats || '').match(/\d+/); return m ? Number(m[0]) : 9999; };
+    const sheet = el('section', { class: 'bus-printsheet', dataset: { view: 'bus-print' } }, [
+      el('h2', { text: `${t('et.bus.title')} — ${event.name || event.title || ''}` }),
+      el('p', { text: `${Utils.formatDate(event.startDate || event.date || Utils.todayISO(), { day: 'numeric', month: 'long', year: 'numeric' }, I18n.locale())} · ${t('et.bus.count', { b: bus.length, p: bus.reduce((n, r) => n + (num(r.trip.persons) || 1), 0) })}` }),
+      ...Array.from(groups.keys()).sort().map((key) => {
+        const [type, no] = key.split('||'); const list2 = groups.get(key).sort((a, b) => seatKey(a) - seatKey(b) || a.name.localeCompare(b.name));
+        return el('div', { class: 'bus-printsheet__group' }, [
+          el('h3', { text: `${no || t('et.bus.noNo')} · ${type} · ${t('et.bus.persons', { n: list2.reduce((n, r) => n + (num(r.trip.persons) || 1), 0) })}` }),
+          el('table', { class: 'bus-printsheet__table' }, [
+            el('thead', {}, [el('tr', {}, ['#', t('et.col.name'), t('evp.col.mobile'), t('et.col.kk'), t('et.f.seats'), t('et.col.persons'), t('et.col.due'), t('et.bus.sign')].map((h) => el('th', { text: h })))]),
+            el('tbody', {}, list2.map((r, i) => el('tr', {}, [el('td', { text: String(i + 1) }), el('td', { text: r.name }), el('td', { text: r.mobile }), el('td', { text: r.kk }), el('td', { text: r.trip.seats || '' }), el('td', { text: String(num(r.trip.persons) || 1) }), el('td', { text: money(due(r.trip)) }), el('td', { class: 'bus-printsheet__sign' })]))),
+          ]),
+        ]);
+      }),
+    ]);
+    global.document.body.append(sheet);
+    global.document.body.classList.add('printing-bus');
+    const done = () => { global.document.body.classList.remove('printing-bus'); sheet.remove(); global.removeEventListener('afterprint', done); };
+    global.addEventListener('afterprint', done);
+    global.setTimeout(() => global.print(), 50);
+  }
+
   function exportRows(event) {
-    const head = [t('et.col.name'), 'Code', t('evp.col.mobile'), t('et.col.kk'), t('et.col.mode'), t('et.col.type'), t('et.col.persons'), t('et.col.fare'), t('et.col.paid'), t('et.col.due'), t('et.hist'), t('et.col.status'), t('et.col.note')];
-    return [head].concat(rows(event).map((r) => [r.name, r.code, r.mobile, r.kk, t(`et.mode.${r.trip.mode}`), r.trip.mode === 'bus' ? typeLabel(r.trip.busType) : '', r.trip.persons || 1, r.trip.mode === 'bus' ? num(r.trip.fare) : '', r.trip.mode === 'bus' ? num(r.trip.paid) : '', r.trip.mode === 'bus' ? due(r.trip) : '', r.trip.mode === 'bus' && paymentsOf(r.trip).length ? historyText(r.trip) : '', r.status === 'self' || r.status === 'free' ? '' : t(`et.pay.${r.status}`), r.trip.note || '']));
+    const head = [t('et.col.name'), 'Code', t('evp.col.mobile'), t('et.col.kk'), t('et.col.mode'), t('et.col.type'), t('et.f.seats'), t('et.col.persons'), t('et.col.fare'), t('et.col.paid'), t('et.col.due'), t('et.hist'), t('et.col.status'), t('et.col.note')];
+    return [head].concat(rows(event).map((r) => [r.name, r.code, r.mobile, r.kk, t(`et.mode.${r.trip.mode}`), r.trip.mode === 'bus' ? typeLabel(r.trip.busType) : '', r.trip.mode === 'bus' ? [r.trip.busNo, r.trip.seats].filter(Boolean).join(' / ') : '', r.trip.persons || 1, r.trip.mode === 'bus' ? num(r.trip.fare) : '', r.trip.mode === 'bus' ? num(r.trip.paid) : '', r.trip.mode === 'bus' ? due(r.trip) : '', r.trip.mode === 'bus' && paymentsOf(r.trip).length ? historyText(r.trip) : '', r.status === 'self' || r.status === 'free' ? '' : t(`et.pay.${r.status}`), r.trip.note || '']));
   }
 
   /** The "Coming & Bus fare" tab of one event. redraw() is called after every change. */
@@ -21535,6 +21703,7 @@ function boot() {
       el('section', { class: 'card' }, [
         el('h3', { class: 'et-title', text: t('et.title') }),
         el('div', { class: 'et-actions' }, [
+          el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'et-print' }, onclick: () => printBusList(event) }, [icon('printer'), t('et.bus.print')]),
           canAdd() ? el('button', { class: 'btn btn--primary btn--sm', type: 'button', dataset: { action: 'et-add' }, onclick: () => addFlow(event, redraw) }, [icon('user-plus'), t('et.add')]) : null,
           canAdd() ? el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'et-add-family' }, onclick: () => addFamily(event, redraw) }, [icon('users'), t('et.addFamily')]) : null,
           out && (canPay(event) || level() === 'admin') && all.some((r) => r.status === 'pending' || r.status === 'partial') ? el('button', { class: 'btn btn--sm et-remind-btn', type: 'button', dataset: { action: 'et-remind' }, onclick: () => openReminders(event, all) }, [icon('message-circle'), t('et.remind')]) : null,
@@ -21550,7 +21719,7 @@ function boot() {
     ]);
   }
 
-  SabhaConnect.EventTrips = { karyakartaFlow, bhaktPanel, addFamily, panel, list, rows, summary, payStatus, exportRows, openForm, addFlow, canEditTrip };
+  SabhaConnect.EventTrips = { karyakartaFlow, bhaktPanel, addFamily, panel, list, rows, summary, payStatus, exportRows, openForm, addFlow, canEditTrip, printBusList };
 })(window);
 
 /**
@@ -23597,6 +23766,8 @@ function boot() {
       'mt.all': 'All', 'mt.event': 'Event', 'mt.search': 'Search order, bhakt, mobile', 'mt.status': 'Delivery status', 'mt.payment': 'Payment', 'mt.karyakarta': 'Karyakarta', 'mt.item': 'Mithai',
       'mt.from': 'From date', 'mt.to': 'To date', 'mt.allEvents': 'All events', 'mt.export': 'Export to Excel', 'mt.clear': 'Clear filters',
       'mt.stat.total': 'Total orders', 'mt.stat.pending': 'Pending orders', 'mt.stat.preparing': 'Preparing', 'mt.stat.ready': 'Ready for delivery', 'mt.stat.delivered': 'Delivered orders', 'mt.stat.cancelled': 'Cancelled orders', 'mt.stat.payPending': 'Payment pending orders',
+      'mt.print.btn': 'Delivery list (print)', 'mt.print.title': 'Mithai delivery list', 'mt.print.count': '{n} orders to deliver', 'mt.print.sign': 'Receiver signature', 'mt.print.none': 'No order is waiting for delivery.',
+      'mt.stock.f': 'Stock available (optional)', 'mt.stock.hint': 'Leave blank if you do not track stock.', 'mt.stock.col': 'Stock', 'mt.stock.left': 'Left', 'mt.stock.over': 'Only {n} left!', 'mt.stock.none': 'Not tracked',
       'mt.col.order': 'Order ID', 'mt.col.date': 'Date', 'mt.col.event': 'Event', 'mt.col.bhakt': 'Bhakt', 'mt.col.mobile': 'Mobile', 'mt.col.karyakarta': 'Karyakarta', 'mt.col.items': 'Items', 'mt.col.total': 'Total', 'mt.col.received': 'Received', 'mt.col.balance': 'Balance', 'mt.col.status': 'Delivery', 'mt.col.payment': 'Payment', 'mt.col.actions': 'Actions',
       'mt.new': 'New order', 'mt.edit': 'Edit order', 'mt.delete': 'Delete', 'mt.pay': 'Payment', 'mt.view': 'View',
       'mt.empty': 'No mithai orders yet.', 'mt.emptyMatch': 'No orders match these filters.', 'mt.noEvents': 'Create a special sabha first', 'mt.noEventsText': 'Every order belongs to one event.', 'mt.goEvents': 'Go to Events',
@@ -23637,6 +23808,8 @@ function boot() {
       'mt.all': 'બધા', 'mt.event': 'કાર્યક્રમ', 'mt.search': 'ઓર્ડર, ભક્ત, મોબાઇલ શોધો', 'mt.status': 'ડિલિવરી સ્થિતિ', 'mt.payment': 'ચુકવણી', 'mt.karyakarta': 'કાર્યકર્તા', 'mt.item': 'મીઠાઈ',
       'mt.from': 'તારીખથી', 'mt.to': 'તારીખ સુધી', 'mt.allEvents': 'બધા કાર્યક્રમ', 'mt.export': 'Excel માં ડાઉનલોડ', 'mt.clear': 'ફિલ્ટર સાફ કરો',
       'mt.stat.total': 'કુલ ઓર્ડર', 'mt.stat.pending': 'બાકી ઓર્ડર', 'mt.stat.preparing': 'તૈયાર થાય છે', 'mt.stat.ready': 'ડિલિવરી માટે તૈયાર', 'mt.stat.delivered': 'ડિલિવર થયેલા', 'mt.stat.cancelled': 'રદ થયેલા', 'mt.stat.payPending': 'ચુકવણી બાકી ઓર્ડર',
+      'mt.print.btn': 'ડિલિવરી લિસ્ટ (પ્રિન્ટ)', 'mt.print.title': 'મીઠાઈ ડિલિવરી લિસ્ટ', 'mt.print.count': '{n} ઓર્ડર આપવાના બાકી', 'mt.print.sign': 'લેનારની સહી', 'mt.print.none': 'ડિલિવરી માટે કોઈ ઓર્ડર બાકી નથી.',
+      'mt.stock.f': 'ઉપલબ્ધ સ્ટોક (વૈકલ્પિક)', 'mt.stock.hint': 'સ્ટોક ન ગણતા હો તો ખાલી રાખો.', 'mt.stock.col': 'સ્ટોક', 'mt.stock.left': 'બાકી', 'mt.stock.over': 'ફક્ત {n} બાકી છે!', 'mt.stock.none': 'ગણતરી નથી',
       'mt.col.order': 'ઓર્ડર ID', 'mt.col.date': 'તારીખ', 'mt.col.event': 'કાર્યક્રમ', 'mt.col.bhakt': 'ભક્ત', 'mt.col.mobile': 'મોબાઇલ', 'mt.col.karyakarta': 'કાર્યકર્તા', 'mt.col.items': 'મીઠાઈ', 'mt.col.total': 'કુલ', 'mt.col.received': 'મળેલા', 'mt.col.balance': 'બાકી રકમ', 'mt.col.status': 'ડિલિવરી', 'mt.col.payment': 'ચુકવણી', 'mt.col.actions': 'ક્રિયા',
       'mt.new': 'નવો ઓર્ડર', 'mt.edit': 'ઓર્ડર બદલો', 'mt.delete': 'કાઢી નાખો', 'mt.pay': 'ચુકવણી', 'mt.view': 'જુઓ',
       'mt.empty': 'હજી કોઈ મીઠાઈ ઓર્ડર નથી.', 'mt.emptyMatch': 'આ ફિલ્ટર સાથે કોઈ ઓર્ડર નથી.', 'mt.noEvents': 'પહેલા વિશેષ સભા બનાવો', 'mt.noEventsText': 'દરેક ઓર્ડર એક કાર્યક્રમ સાથે જોડાય છે.', 'mt.goEvents': 'કાર્યક્રમો પર જાઓ',
@@ -23676,6 +23849,18 @@ function boot() {
   const team = () => DataService.list('mithaiTeam');
   const isMember = (kkId) => Boolean(kkId) && team().some((m) => m.karyakartaId === kkId);
   const orders = () => DataService.list('mithaiSales');
+  /** Optional stock per item: left = stock - qty ordered in all non-cancelled orders (except `excludeOrderId`). */
+  function stockInfo(itemId, excludeOrderId) {
+    const it = DataService.get('mithaiItems', itemId);
+    if (!it || it.stock === undefined || it.stock === null || it.stock === '') return { tracked: false, stock: 0, ordered: 0, left: 0 };
+    let ordered = 0;
+    orders().forEach((o) => {
+      if (o.status === 'cancelled' || o.id === excludeOrderId) return;
+      (o.items || []).forEach((l) => { if (l.itemId === itemId) ordered += Number(l.qty) || 0; });
+    });
+    const stock = Number(it.stock) || 0;
+    return { tracked: true, stock, ordered, left: Math.round((stock - ordered) * 100) / 100 };
+  }
 
   /** Next order id: MO-0001, MO-0002 ... (one more than the biggest number in use). */
   function nextOrderNo() {
@@ -23808,7 +23993,7 @@ function boot() {
 
   SabhaConnect.Mithai = {
     UNITS, STATUS, PAYMENT, items, activeItems, item, team, isMember, orders, nextOrderNo, lineTotal, grandTotal, totalOf, receivedOf, balanceOf,
-    paymentOf, filter, counts, summary, itemSales, events, eventName, bhaktOf, karyakartaName, unitLabel, me, isMine, isManager, isOwn, canEditOrder, isClosed, round2, num,
+    paymentOf, stockInfo, filter, counts, summary, itemSales, events, eventName, bhaktOf, karyakartaName, unitLabel, me, isMine, isManager, isOwn, canEditOrder, isClosed, round2, num,
   };
 })(window);
 
@@ -23878,6 +24063,33 @@ function boot() {
   }
 
   /* ---------- order rows for display and Excel ---------- */
+
+  /** Printable delivery list: orders still to be delivered, grouped by karyakarta, with a column for the receiver's signature. */
+  function printDelivery(rows, host) {
+    const list = rows.filter((o) => o.status !== 'delivered' && o.status !== 'cancelled');
+    if (!list.length) { Utils.toast(t('mt.print.none'), 'info'); return; }
+    const groups = new Map();
+    list.forEach((o) => { const k = M.karyakartaName(o.karyakartaId) || '—'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); });
+    const sheet = el('section', { class: 'mt-printsheet', dataset: { view: 'delivery-print' } }, [
+      el('h2', { text: t('mt.print.title') }),
+      el('p', { text: `${Utils.formatDate(Utils.todayISO(), { day: 'numeric', month: 'long', year: 'numeric' }, I18n.locale())} · ${t('mt.print.count', { n: fmt(list.length) })}` }),
+      ...Array.from(groups.keys()).sort((a, b) => a.localeCompare(b)).map((k) => el('div', { class: 'mt-printsheet__group' }, [
+        el('h3', { text: `${t('mt.col.karyakarta')}: ${k}` }),
+        el('table', { class: 'mt-printsheet__table' }, [
+          el('thead', {}, [el('tr', {}, [t('mt.col.order'), t('mt.col.bhakt'), t('mt.col.mobile'), t('mt.col.items'), t('mt.col.balance'), t('mt.print.sign')].map((x) => el('th', { text: x })))]),
+          el('tbody', {}, groups.get(k).sort((a, b) => String((M.bhaktOf(a.bhaktId) || {}).name).localeCompare(String((M.bhaktOf(b.bhaktId) || {}).name))).map((o) => {
+            const b = M.bhaktOf(o.bhaktId) || {};
+            return el('tr', {}, [el('td', { text: o.orderNo }), el('td', { text: [b.name, b.village].filter(Boolean).join(' · ') }), el('td', { text: b.mobile || '' }), el('td', { text: linesText(o) }), el('td', { text: money(M.balanceOf(o)) }), el('td', { class: 'mt-printsheet__sign' })]);
+          })),
+        ]),
+      ])),
+    ]);
+    host.append(sheet);
+    global.document.body.classList.add('printing-mt');
+    const done = () => { global.document.body.classList.remove('printing-mt'); sheet.remove(); global.removeEventListener('afterprint', done); };
+    global.addEventListener('afterprint', done);
+    global.setTimeout(() => global.print(), 50);
+  }
 
   function ordersRows(list) {
     const head = [t('mt.col.order'), t('mt.col.date'), t('mt.col.event'), t('mt.col.bhakt'), t('mt.col.mobile'), t('mt.col.karyakarta'), t('mt.col.items'), t('mt.col.total'), t('mt.col.received'), t('mt.col.balance'), t('mt.col.status'), t('mt.col.payment'), t('mt.f.payDate'), t('mt.f.payRemarks'), t('mt.f.remarks')];
@@ -23959,8 +24171,17 @@ function boot() {
         const qty = el('input', { class: 'input', type: 'number', min: '0', step: '0.5', placeholder: t('mt.f.qty'), 'aria-label': t('mt.f.qty'), value: l.qty === '' || l.qty === undefined ? '' : String(l.qty), dataset: { role: 'line-qty' } });
         const unitEl = el('span', { class: 'mt-line__unit', dataset: { role: 'line-unit' }, text: l.unit ? M.unitLabel(l.unit) : '—' });
         const rateEl = el('span', { class: 'mt-line__rate', dataset: { role: 'line-rate' }, text: l.itemId ? money(l.rate) : '—' });
-        itemSel.addEventListener('change', () => { pickItem(l, itemSel.value); unitEl.textContent = l.unit ? M.unitLabel(l.unit) : '—'; rateEl.textContent = l.itemId ? money(l.rate) : '—'; updateTotals(); });
-        qty.addEventListener('input', () => { l.qty = qty.value; updateTotals(); });
+        const stockHint = () => {
+          const si = l.itemId ? M.stockInfo(l.itemId, existing ? existing.id : '') : { tracked: false };
+          const base = l.unit ? M.unitLabel(l.unit) : '—';
+          if (!si.tracked) { unitEl.textContent = base; unitEl.classList.remove('is-over'); return; }
+          const over = (Number(l.qty) || 0) > si.left;
+          unitEl.textContent = over ? `${base} · ${t('mt.stock.over', { n: fmt(si.left) })}` : `${base} · ${t('mt.stock.left')} ${fmt(si.left)}`;
+          unitEl.classList.toggle('is-over', over);
+        };
+        stockHint();
+        itemSel.addEventListener('change', () => { pickItem(l, itemSel.value); stockHint(); rateEl.textContent = l.itemId ? money(l.rate) : '—'; updateTotals(); });
+        qty.addEventListener('input', () => { l.qty = qty.value; stockHint(); updateTotals(); });
         return el('div', { class: 'mt-line', dataset: { line: String(i) } }, [
           itemSel, qty, unitEl, rateEl, el('strong', { class: 'mt-line__total', dataset: { role: 'line-total' }, text: money(0) }),
           el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t('mt.f.removeLine'), 'aria-label': t('mt.f.removeLine'), dataset: { action: 'mo-remove-line' }, onclick: () => { if (state.lines.length > 1) state.lines.splice(i, 1); else state.lines[0] = { itemId: '', qty: '', name: '', unit: '', rate: 0 }; drawLines(); } }, [icon('x')]),
@@ -24136,6 +24357,7 @@ function boot() {
         el('div', { class: 'fmp-toolbar__actions sv-actions' }, [
           canAdd ? el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'add' }, onclick: () => openOrder(null) }, [icon('plus'), t('mt.new')]) : null,
           el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'clear' }, onclick: () => { Object.keys(state).forEach((k) => { state[k] = ''; }); draw(); } }, [icon('filter-x'), t('mt.clear')]),
+          manager ? el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'print-delivery' }, onclick: () => printDelivery(rows, host) }, [icon('printer'), t('mt.print.btn')]) : null,
           el('button', { class: 'btn btn--ghost', type: 'button', dataset: { action: 'export' }, onclick: () => ExcelIO.downloadSheets([{ name: t('nav.mithai-orders').slice(0, 30), rows: ordersRows(rows) }, { name: t('mt.col.items').slice(0, 30), rows: lineRows(rows) }], 'mithai-orders') }, [icon('download'), t('mt.export')]),
         ].filter(Boolean)),
       ]);
@@ -24223,6 +24445,7 @@ function boot() {
     const price = el('input', { class: 'input', id: 'mi-price', type: 'number', min: '0', step: '0.5', value: existing ? String(existing.price) : '' });
     const desc = el('textarea', { class: 'input', id: 'mi-desc', rows: '2' }); desc.value = existing ? existing.description || '' : '';
     const active = select('mi-active', [{ value: 'yes', label: t('mt.itm.active') }, { value: 'no', label: t('mt.itm.inactive') }], existing && existing.active === false ? 'no' : 'yes', t('mt.itm.status'));
+    const stockIn = el('input', { class: 'input', id: 'mi-stock', type: 'number', min: '0', step: '0.5', value: existing && existing.stock !== undefined && existing.stock !== null && existing.stock !== '' ? String(existing.stock) : '' });
     const preview = el('img', { class: 'mt-thumb', alt: '', hidden: '' });
     const file = el('input', { class: 'input', id: 'mi-image', type: 'file', accept: 'image/*' });
     const removeImg = el('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: t('mt.itm.removeImage'), onclick: () => { image = ''; file.value = ''; drawImg(); } });
@@ -24232,8 +24455,8 @@ function boot() {
     Modal.open({
       title: existing ? t('mt.itm.edit') : t('mt.itm.add'),
       body: el('div', { class: 'mt-order', dataset: { view: 'item-form' } }, [
-        el('div', { class: 'mt-grid' }, [field(t('mt.itm.name'), name), field(t('mt.itm.unit'), unit), field(t('mt.itm.price'), price), field(t('mt.itm.status'), active)]),
-        el('p', { class: 'muted', text: t('mt.itm.priceNote') }),
+        el('div', { class: 'mt-grid' }, [field(t('mt.itm.name'), name), field(t('mt.itm.unit'), unit), field(t('mt.itm.price'), price), field(t('mt.itm.status'), active), field(t('mt.stock.f'), stockIn)]),
+        el('p', { class: 'muted', text: t('mt.itm.priceNote') + ' ' + t('mt.stock.hint') }),
         field(t('mt.itm.desc'), desc), field(t('mt.itm.image'), file), el('div', {}, [preview, removeImg]), error,
       ]),
       actions: [{
@@ -24244,13 +24467,20 @@ function boot() {
           if (!n) { showError('mt.itm.err.name'); return false; }
           if (M.items().some((i) => i.name.toLowerCase() === n.toLowerCase() && (!existing || i.id !== existing.id))) { showError('mt.itm.err.dupe'); return false; }
           if (price.value === '' || !(Number(price.value) >= 0)) { showError('mt.itm.err.price'); return false; }
-          const record = { name: n, unit: unit.value, price: M.round2(price.value), description: desc.value.trim(), image, active: active.value === 'yes' };
+          const record = { name: n, unit: unit.value, price: M.round2(price.value), description: desc.value.trim(), image, active: active.value === 'yes', stock: stockIn.value === '' ? '' : Math.max(0, Number(stockIn.value) || 0) };
           if (existing) { if (existing.price !== record.price) record.priceUpdatedAt = Utils.todayISO(); DataService.update('mithaiItems', existing.id, record); } else DataService.create('mithaiItems', { ...record, priceUpdatedAt: Utils.todayISO() });
           Utils.toast(t('mt.toast.saved'), 'success');
           return true;
         },
       }],
     });
+  }
+
+  function stockCell(it) {
+    const s = M.stockInfo(it.id);
+    if (!s.tracked) return el('span', { class: 'muted', text: '—' });
+    const low = s.left <= Math.max(1, s.stock * 0.15);
+    return el('span', { class: 'mt-stock' + (s.left <= 0 ? ' is-out' : low ? ' is-low' : '') , text: `${t('mt.stock.left')}: ${fmt(s.left)} / ${fmt(s.stock)} ${M.unitLabel(it.unit)}` });
   }
 
   const usedIn = (id) => M.orders().filter((o) => (o.items || []).some((l) => l.itemId === id)).length;
@@ -24261,7 +24491,7 @@ function boot() {
     function draw() {
       const list = M.items();
       const th = (x) => el('th', { scope: 'col', text: x });
-      const heads = ['', t('mt.itm.name'), t('mt.itm.unit'), t('mt.itm.price'), t('mt.itm.desc'), t('mt.itm.status'), t('mt.col.actions')];
+      const heads = ['', t('mt.itm.name'), t('mt.itm.unit'), t('mt.itm.price'), t('mt.stock.col'), t('mt.itm.desc'), t('mt.itm.status'), t('mt.col.actions')];
       const body = list.length ? el('div', { class: 'dt-wrap' }, [el('table', { class: 'dt sv-table' }, [
         el('thead', {}, [el('tr', {}, heads.map(th))]),
         el('tbody', {}, list.map((it) => {
@@ -24272,9 +24502,10 @@ function boot() {
             el('td', { dataset: { label: heads[1] } }, [el('strong', { text: it.name }), used ? el('small', { class: 'muted', text: ` ${t('mt.itm.usedIn', { n: fmt(used) })}` }) : null].filter(Boolean)),
             el('td', { dataset: { label: heads[2] }, text: M.unitLabel(it.unit) }),
             el('td', { dataset: { label: heads[3] }, text: money(it.price) }),
-            el('td', { dataset: { label: heads[4] }, text: dash(it.description) }),
-            el('td', { dataset: { label: heads[5] } }, [badge(t(on ? 'mt.itm.active' : 'mt.itm.inactive'), on ? 'success' : 'neutral')]),
-            el('td', { dataset: { label: heads[6] } }, [el('span', { class: 'fx-actions' }, [
+            el('td', { dataset: { label: heads[4] } }, [stockCell(it)]),
+            el('td', { dataset: { label: heads[5] }, text: dash(it.description) }),
+            el('td', { dataset: { label: heads[6] } }, [badge(t(on ? 'mt.itm.active' : 'mt.itm.inactive'), on ? 'success' : 'neutral')]),
+            el('td', { dataset: { label: heads[7] } }, [el('span', { class: 'fx-actions' }, [
               el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t('mt.itm.edit'), 'aria-label': t('mt.itm.edit'), dataset: { action: 'edit', id: it.id }, onclick: () => openItem(it) }, [icon('pencil')]),
               el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t(on ? 'mt.itm.deactivate' : 'mt.itm.activate'), 'aria-label': t(on ? 'mt.itm.deactivate' : 'mt.itm.activate'), dataset: { action: 'toggle', id: it.id }, onclick: () => DataService.update('mithaiItems', it.id, { active: !on }) }, [icon(on ? 'eye-off' : 'eye')]),
               el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t('mt.delete'), 'aria-label': t('mt.delete'), dataset: { action: 'delete', id: it.id }, onclick: () => {
@@ -24318,11 +24549,11 @@ function boot() {
       const members = M.team().map((x) => ({ ...x, kk: DataService.get('karyakartas', x.karyakartaId) })).sort((a, b) => String((a.kk || {}).name).localeCompare(String((b.kk || {}).name)));
       const body = members.length ? el('ul', { class: 'sp-list mt-team' }, members.map((x) => el('li', { class: 'sp-item', dataset: { id: x.id, kk: x.karyakartaId } }, [
         el('div', {}, [el('strong', { text: x.kk ? x.kk.name : '—' }), el('small', { class: 'muted', text: ` ${x.kk ? x.kk.mobile || '' : ''} · ${t('mt.team.orders', { n: fmt(M.orders().filter((o) => o.karyakartaId === x.karyakartaId).length) })}` })]),
-        el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'remove', id: x.id }, onclick: () => Modal.confirm({ title: t('mt.team.remove'), message: t('mt.team.removeMsg', { name: x.kk ? x.kk.name : '' }), confirmLabel: t('mt.team.remove'), danger: true, onConfirm() { DataService.remove('mithaiTeam', x.id); } }) }, [icon('user-minus'), t('mt.team.remove')]),
+        SabhaConnect.Access.isLimited() ? '' : el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'remove', id: x.id }, onclick: () => Modal.confirm({ title: t('mt.team.remove'), message: t('mt.team.removeMsg', { name: x.kk ? x.kk.name : '' }), confirmLabel: t('mt.team.remove'), danger: true, onConfirm() { DataService.remove('mithaiTeam', x.id); } }) }, [icon('user-minus'), t('mt.team.remove')]),
       ]))) : el('p', { class: 'muted', dataset: { empty: 'none' }, text: t('mt.team.none') });
       host.replaceChildren(el('section', { class: 'card' }, [
         el('h3', { text: t('mt.team.title') }), el('p', { class: 'muted', text: t('mt.team.text') }),
-        el('div', { class: 'sv-actions' }, [el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'add' }, onclick: assign }, [icon('user-plus'), t('mt.team.add')])]),
+        SabhaConnect.Access.isLimited() ? '' : el('div', { class: 'sv-actions' }, [el('button', { class: 'btn btn--primary', type: 'button', dataset: { action: 'add' }, onclick: assign }, [icon('user-plus'), t('mt.team.add')])]),
         body,
       ]));
       Utils.renderIcons();
@@ -24361,7 +24592,8 @@ function boot() {
       const palette = ['purple', 'blue', 'green', 'orange', 'pink', 'teal'];
       const itemCards = sales.length ? el('div', { class: 'md-items', dataset: { view: 'item-cards' } }, sales.map((r, i) => el('div', { class: `md-item md-item--${palette[i % palette.length]}`, dataset: { item: r.itemId } }, [
         el('span', { class: 'md-item__name', text: r.name }), el('strong', { class: 'md-item__qty', text: qtyText(r.qty, r.unit) }), el('span', { class: 'md-item__amt', text: money(r.amount) }),
-      ]))) : null;
+        (() => { const si = M.stockInfo(r.itemId); return si.tracked ? el('small', { class: 'md-item__left', text: `${t('mt.stock.left')}: ${fmt(si.left)}` }) : null; })(),
+      ].filter(Boolean)))) : null;
       host.replaceChildren(
         el('section', { class: 'card bd-filters sv-toolbar' }, [
           filterBar(state, () => draw(), {}),
@@ -29603,6 +29835,226 @@ function boot() {
 })(window);
 
 /**
+ * SABHA CONNECT — qr.js
+ * A small QR code generator (byte mode, error correction level M, versions 1-10) and a camera scanner.
+ *   SabhaConnect.QR.matrix(text)        -> array of rows of booleans (true = dark module)
+ *   SabhaConnect.QR.svg(text, { size }) -> SVG element
+ *   SabhaConnect.QR.scan(video, onCode) -> stop function (uses the browser's BarcodeDetector where it exists)
+ * Works offline. Nothing is sent anywhere.
+ */
+(function (global) {
+  'use strict';
+
+  const SabhaConnect = (global.SabhaConnect = global.SabhaConnect || {});
+
+  /* ---------- tables for level M, versions 1..10 ---------- */
+  const ECC_PER_BLOCK = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26];
+  const BLOCKS = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+  const ALIGN = [[], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+  const FORMAT_M = 0; // level M bits are 00
+
+  function rawModules(ver) {
+    let result = (16 * ver + 128) * ver + 64;
+    if (ver >= 2) {
+      const n = Math.floor(ver / 7) + 2;
+      result -= (25 * n - 10) * n - 55;
+      if (ver >= 7) result -= 36;
+    }
+    return result;
+  }
+  const dataCodewords = (ver) => Math.floor(rawModules(ver) / 8) - ECC_PER_BLOCK[ver] * BLOCKS[ver];
+
+  /* ---------- Reed-Solomon over GF(256) ---------- */
+  const EXP = new Array(512); const LOG = new Array(256);
+  (function init() { let x = 1; for (let i = 0; i < 255; i += 1) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11d; } for (let i = 255; i < 512; i += 1) EXP[i] = EXP[i - 255]; })();
+  const mul = (a, b) => (a === 0 || b === 0 ? 0 : EXP[LOG[a] + LOG[b]]);
+  function generator(degree) {
+    let poly = [1];
+    for (let i = 0; i < degree; i += 1) {
+      const next = new Array(poly.length + 1).fill(0);
+      for (let j = 0; j < poly.length; j += 1) { next[j] ^= poly[j]; next[j + 1] ^= mul(poly[j], EXP[i]); }
+      poly = next;
+    }
+    return poly; // highest degree first
+  }
+  function remainder(data, degree) {
+    const gen = generator(degree);
+    const res = new Array(degree).fill(0);
+    data.forEach((byte) => {
+      const factor = byte ^ res.shift();
+      res.push(0);
+      for (let i = 0; i < degree; i += 1) res[i] ^= mul(gen[i + 1], factor);
+    });
+    return res;
+  }
+
+  /* ---------- building the symbol ---------- */
+  function utf8(text) { return Array.from(new global.TextEncoder().encode(text)); }
+
+  function encode(text) {
+    const bytes = utf8(String(text));
+    let ver = 1;
+    while (ver <= 10 && 4 + (ver < 10 ? 8 : 16) + bytes.length * 8 > dataCodewords(ver) * 8) ver += 1;
+    if (ver > 10) throw new Error('QR text is too long');
+    const bits = [];
+    const put = (value, len) => { for (let i = len - 1; i >= 0; i -= 1) bits.push((value >>> i) & 1); };
+    put(4, 4); put(bytes.length, ver < 10 ? 8 : 16);
+    bytes.forEach((b) => put(b, 8));
+    const capacity = dataCodewords(ver) * 8;
+    put(0, Math.min(4, capacity - bits.length));
+    while (bits.length % 8) bits.push(0);
+    for (let pad = 0xec; bits.length < capacity; pad ^= 0xec ^ 0x11) put(pad, 8);
+    const data = [];
+    for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+
+    // split into blocks, add error correction, interleave
+    const nBlocks = BLOCKS[ver]; const eccLen = ECC_PER_BLOCK[ver];
+    const total = Math.floor(rawModules(ver) / 8);
+    const shortBlocks = nBlocks - (total % nBlocks);
+    const shortLen = Math.floor(total / nBlocks);
+    const blocks = []; let k = 0;
+    for (let i = 0; i < nBlocks; i += 1) {
+      const len = shortLen - eccLen + (i < shortBlocks ? 0 : 1);
+      const chunk = data.slice(k, k + len); k += len;
+      blocks.push({ data: chunk, ecc: remainder(chunk, eccLen) });
+    }
+    const out = [];
+    for (let i = 0; i < shortLen - eccLen + 1; i += 1) blocks.forEach((b) => { if (i < b.data.length) out.push(b.data[i]); });
+    for (let i = 0; i < eccLen; i += 1) blocks.forEach((b) => out.push(b.ecc[i]));
+    return { ver, codewords: out };
+  }
+
+  function makeMatrix(ver, codewords, mask) {
+    const size = ver * 4 + 17;
+    const m = Array.from({ length: size }, () => new Array(size).fill(false));
+    const fn = Array.from({ length: size }, () => new Array(size).fill(false));
+    const set = (x, y, dark) => { if (x >= 0 && x < size && y >= 0 && y < size) { m[y][x] = dark; fn[y][x] = true; } };
+    // finder patterns + separators
+    [[3, 3], [size - 4, 3], [3, size - 4]].forEach(([cx, cy]) => {
+      for (let dy = -4; dy <= 4; dy += 1) for (let dx = -4; dx <= 4; dx += 1) {
+        const d = Math.max(Math.abs(dx), Math.abs(dy));
+        set(cx + dx, cy + dy, d !== 2 && d !== 4);
+      }
+    });
+    // timing
+    for (let i = 0; i < size; i += 1) { if (!fn[6][i]) set(i, 6, i % 2 === 0); if (!fn[i][6]) set(6, i, i % 2 === 0); }
+    // alignment
+    const pos = ALIGN[ver];
+    pos.forEach((cy, iy) => pos.forEach((cx, ix) => {
+      if ((ix === 0 && iy === 0) || (ix === 0 && iy === pos.length - 1) || (ix === pos.length - 1 && iy === 0)) return;
+      for (let dy = -2; dy <= 2; dy += 1) for (let dx = -2; dx <= 2; dx += 1) set(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }));
+    // reserve format + version areas (set properly below)
+    for (let i = 0; i < 9; i += 1) { if (i !== 6) { set(8, i, false); set(i, 8, false); } } // the timing lines (row 6, column 6) stay
+    for (let i = 0; i < 8; i += 1) { set(size - 1 - i, 8, false); set(8, size - 1 - i, false); }
+    set(8, size - 8, true); // dark module
+    if (ver >= 7) for (let i = 0; i < 6; i += 1) for (let j = 0; j < 3; j += 1) { set(size - 11 + j, i, false); set(i, size - 11 + j, false); }
+    // data bits in the zigzag order
+    const bits = [];
+    codewords.forEach((c) => { for (let i = 7; i >= 0; i -= 1) bits.push((c >>> i) & 1); });
+    let idx = 0;
+    for (let right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let v = 0; v < size; v += 1) {
+        for (let j = 0; j < 2; j += 1) {
+          const x = right - j;
+          const upward = ((right + 1) & 2) === 0;
+          const y = upward ? size - 1 - v : v;
+          if (!fn[y][x] && idx < bits.length) { m[y][x] = bits[idx] === 1; idx += 1; }
+        }
+      }
+    }
+    // mask
+    const flip = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x) => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+      (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => ((x * y) % 2) + ((x * y) % 3) === 0,
+      (x, y) => (((x * y) % 2) + ((x * y) % 3)) % 2 === 0, (x, y) => (((x + y) % 2) + ((x * y) % 3)) % 2 === 0][mask];
+    for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) if (!fn[y][x] && flip(x, y)) m[y][x] = !m[y][x];
+    // format bits (level M = 00, then the mask)
+    let bitsF = (FORMAT_M << 3) | mask; let rem = bitsF;
+    for (let i = 0; i < 10; i += 1) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+    bitsF = (((FORMAT_M << 3) | mask) << 10 | rem) ^ 0x5412;
+    const bit = (i) => ((bitsF >>> i) & 1) !== 0;
+    for (let i = 0; i <= 5; i += 1) set(8, i, bit(i));
+    set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+    for (let i = 9; i < 15; i += 1) set(14 - i, 8, bit(i));
+    for (let i = 0; i < 8; i += 1) set(size - 1 - i, 8, bit(i));
+    for (let i = 8; i < 15; i += 1) set(8, size - 15 + i, bit(i));
+    set(8, size - 8, true);
+    // version bits
+    if (ver >= 7) {
+      let r = ver; for (let i = 0; i < 12; i += 1) r = (r << 1) ^ ((r >>> 11) * 0x1f25);
+      const vb = (ver << 12) | r;
+      for (let i = 0; i < 18; i += 1) { const d = ((vb >>> i) & 1) !== 0; const a = size - 11 + (i % 3); const b = Math.floor(i / 3); set(a, b, d); set(b, a, d); }
+    }
+    return m;
+  }
+
+  function penalty(m) {
+    const n = m.length; let score = 0;
+    const run = (line) => { let count = 1; for (let i = 1; i < n; i += 1) { if (line[i] === line[i - 1]) { count += 1; if (count === 5) score += 3; else if (count > 5) score += 1; } else count = 1; } };
+    for (let y = 0; y < n; y += 1) { run(m[y]); run(m.map((row) => row[y])); }
+    for (let y = 0; y < n - 1; y += 1) for (let x = 0; x < n - 1; x += 1) if (m[y][x] === m[y][x + 1] && m[y][x] === m[y + 1][x] && m[y][x] === m[y + 1][x + 1]) score += 3;
+    const dark = m.reduce((a, row) => a + row.filter(Boolean).length, 0);
+    score += Math.floor(Math.abs((dark * 100) / (n * n) - 50) / 5) * 10;
+    return score;
+  }
+
+  function matrix(text) {
+    const { ver, codewords } = encode(text);
+    let best = null; let bestScore = Infinity;
+    for (let mask = 0; mask < 8; mask += 1) {
+      const m = makeMatrix(ver, codewords, mask);
+      const p = penalty(m);
+      if (p < bestScore) { bestScore = p; best = m; }
+    }
+    return best;
+  }
+
+  function svg(text, options = {}) {
+    const m = matrix(text); const n = m.length; const quiet = 4; const full = n + quiet * 2;
+    const size = options.size || 220;
+    const NS = 'http://www.w3.org/2000/svg';
+    const root = global.document.createElementNS(NS, 'svg');
+    root.setAttribute('viewBox', `0 0 ${full} ${full}`); root.setAttribute('width', String(size)); root.setAttribute('height', String(size));
+    root.setAttribute('role', 'img'); root.setAttribute('aria-label', text); root.setAttribute('shape-rendering', 'crispEdges');
+    const bg = global.document.createElementNS(NS, 'rect'); bg.setAttribute('width', String(full)); bg.setAttribute('height', String(full)); bg.setAttribute('fill', '#fff'); root.append(bg);
+    let d = '';
+    for (let y = 0; y < n; y += 1) for (let x = 0; x < n; x += 1) if (m[y][x]) d += `M${x + quiet},${y + quiet}h1v1h-1z`;
+    const path = global.document.createElementNS(NS, 'path'); path.setAttribute('d', d); path.setAttribute('fill', '#000'); root.append(path);
+    return root;
+  }
+
+  /* ---------- scanning with the camera ---------- */
+  const canScan = () => Boolean(global.BarcodeDetector && global.navigator.mediaDevices && global.navigator.mediaDevices.getUserMedia);
+
+  /** Starts the camera in `video` and calls onCode(text) for every new code seen. Returns a stop function. */
+  async function scan(video, onCode, onError) {
+    let stopped = false; let stream = null; let last = ''; let lastAt = 0;
+    const stop = () => { stopped = true; if (stream) stream.getTracks().forEach((t) => t.stop()); video.srcObject = null; };
+    try {
+      const detector = new global.BarcodeDetector({ formats: ['qr_code'] });
+      stream = await global.navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      video.srcObject = stream; video.setAttribute('playsinline', ''); await video.play();
+      const tick = async () => {
+        if (stopped) return;
+        try {
+          const found = await detector.detect(video);
+          if (found && found[0] && found[0].rawValue) {
+            const text = found[0].rawValue; const now = Date.now();
+            if (text !== last || now - lastAt > 2500) { last = text; lastAt = now; onCode(text); }
+          }
+        } catch (e) { /* next frame */ }
+        global.setTimeout(tick, 250);
+      };
+      tick();
+    } catch (error) { stop(); if (onError) onError(error); }
+    return stop;
+  }
+
+  SabhaConnect.QR = { matrix, svg, scan, canScan };
+})(window);
+
+/**
  * SABHA CONNECT — my-bhakts-page.js
  * "My bhakts": one screen for a karyakarta with his own bhakts — last sabhas (dots), attendance %, open follow-ups,
  * mithai orders, call / WhatsApp. A karyakarta sees his own list; the admin picks any karyakarta.
@@ -30781,7 +31233,7 @@ function boot() {
     let list = BASE_HIDDEN.concat(menuHidden(lv), lv === 'viewer' ? ['my-bhakts'] : []); // a viewer has no bhakts of his own
     // Mithai-team karyakartas see the Mithai Seva menus (sales, items) too; only the team assignment stays with the admin
     const M = SabhaConnect.Mithai;
-    if (lv === 'karyakarta' && M && M.isMember(myId())) list = list.filter((r) => r !== 'mithai-dashboard' && r !== 'mithai-items');
+    if (lv === 'karyakarta' && M && M.isMember(myId())) list = list.filter((r) => r !== 'mithai-dashboard' && r !== 'mithai-items' && r !== 'mithai-team');
     return Array.from(new Set(list));
   }
   /** Admin: show or hide one menu for karyakartas or viewers (kept in the cloud, so every device follows). */
@@ -30960,6 +31412,7 @@ function boot() {
       'cl.err.owner': 'This account is not allowed to open this app.', 'cl.err.member': 'This login has no access. Ask the admin to give you a login in Users.', 'cl.err.signup': 'Creating logins is switched off. In Firebase → Authentication → Settings → User actions, turn ON "Enable create (sign-up)".', 'cl.err.exists': 'This email already exists in Firebase and the password typed does not match it. Type the password that login already has, or delete it in Firebase Console → Authentication → Users, then try again.', 'cl.err.weak': 'The password must be at least 6 characters.', 'cl.rules.title': 'Firestore rules (for logins)', 'cl.rules.hint': 'Copy these rules into Firebase → Firestore Database → Rules → Publish. They let karyakartas and viewers in, and keep everyone else out.', 'cl.rules.copy': 'Copy rules', 'cl.rules.copied': 'Rules copied.', 'cl.member.card': 'Signed in as {level}. You can change only your own records.', 'cl.win.label': 'Attendance history on this phone', 'cl.win.hint': 'Loading less old attendance makes the app faster and saves the free Firebase limit. Older sabhas will not show attendance here.', 'cl.win.all': 'Everything', 'cl.win.m': 'Last {n} months', 'cl.win.saved': 'Saved. Reloading…', 'cl.err.sdk': 'Could not load Firebase. Check the internet connection and try again.', 'cl.err.env': 'Login does not work from a local file. Open the app from its https link.',
       'cl.err.generic': 'Sign-in failed ({code}).', 'cl.err.fill': 'Enter email and password.',
       'cl.offline.text': 'Cloud login needs the hosted https link. You opened the app from a file on this device.', 'cl.offline.use': 'Continue on this device only',
+      'cl.rules.outdated': 'Firestore Rules are not confirmed as the latest. Copy the rules below, paste them in Firebase Console → Firestore → Rules → Publish, then press the button.', 'cl.rules.done': 'I have published the latest rules', 'cl.rules.doneToast': 'Noted. Rules marked as up to date.', 'cl.rules.ok': 'Rules: latest version confirmed on this device.',
       'cl.use.title': 'Firebase usage today', 'cl.use.reads': 'Reads', 'cl.use.writes': 'Writes', 'cl.use.deletes': 'Deletes', 'cl.use.device': 'This device only. Press Refresh to add up all devices.', 'cl.use.all': 'Total of all devices ({n} logins that shared their count).', 'cl.use.refresh': 'Refresh (all devices)', 'cl.use.fail': 'Could not read usage. Paste the latest Firestore Rules first.', 'cl.use.warn': 'Today\'s usage is near the free limit. Consider the Blaze plan (with a budget alert) if this happens often.', 'cl.use.hint': 'Free (Spark) limit per day: 50,000 reads, 20,000 writes, 20,000 deletes. The day ends at about 12:30–1:30 pm India time (midnight Pacific).',
       'cl.tidy.btn': 'Clean old records', 'cl.tidy.none': 'Nothing old to clean.', 'cl.tidy.title': 'Clean old records?', 'cl.tidy.message': '{n} very old activity / message-history records will be deleted (older than 90 / 180 days). Bhakts, attendance, orders and the audit log are not touched.', 'cl.tidy.confirm': 'Clean', 'cl.tidy.done': '{n} old records removed.',
       'cl.card.title': 'Cloud (Firebase)', 'cl.card.hint': 'Sign in and keep My data in your own Firebase project, so every device shows the same data. Sample data always stays on this device.',
@@ -30989,6 +31442,7 @@ function boot() {
       'cl.err.owner': 'આ ખાતાને આ એપ ખોલવાની છૂટ નથી.', 'cl.err.member': 'આ લૉગિનને એક્સેસ નથી. એડમિનને Users માં લૉગિન આપવા કહો.', 'cl.err.signup': 'લૉગિન બનાવવાનું બંધ છે. Firebase → Authentication → Settings → User actions માં "Enable create (sign-up)" ચાલુ કરો.', 'cl.err.exists': 'આ ઇમેઇલ Firebase માં પહેલેથી છે અને લખેલો પાસવર્ડ મેળ ખાતો નથી. તે લૉગિનનો હાલનો પાસવર્ડ લખો, અથવા Firebase Console → Authentication → Users માંથી તે ડિલીટ કરીને ફરી પ્રયત્ન કરો.', 'cl.err.weak': 'પાસવર્ડ ઓછામાં ઓછા 6 અક્ષરનો હોવો જોઈએ.', 'cl.rules.title': 'Firestore નિયમો (લૉગિન માટે)', 'cl.rules.hint': 'આ નિયમો Firebase → Firestore Database → Rules માં નાખી Publish કરો. કાર્યકર્તા અને વ્યૂઅર અંદર આવી શકશે, બીજા નહીં.', 'cl.rules.copy': 'નિયમો કૉપી કરો', 'cl.rules.copied': 'નિયમો કૉપી થયા.', 'cl.member.card': '{level} તરીકે સાઇન ઇન. તમે ફક્ત તમારા રેકોર્ડ બદલી શકો.', 'cl.win.label': 'આ ફોનમાં હાજરીનો ઇતિહાસ', 'cl.win.hint': 'જૂની હાજરી ઓછી લોડ થાય તો એપ ઝડપી ચાલે અને Firebase ની ફ્રી લિમિટ બચે. જૂની સભાની હાજરી અહીં દેખાશે નહીં.', 'cl.win.all': 'બધું', 'cl.win.m': 'છેલ્લા {n} મહિના', 'cl.win.saved': 'સેવ થયું. ફરી લોડ થાય છે…', 'cl.err.sdk': 'Firebase લોડ થઈ શક્યું નથી. ઇન્ટરનેટ તપાસીને ફરી કરો.', 'cl.err.env': 'લોકલ ફાઇલમાંથી લૉગિન ચાલતું નથી. એપ તેની https લિંકથી ખોલો.',
       'cl.err.generic': 'સાઇન ઇન થયું નહીં ({code}).', 'cl.err.fill': 'ઈમેલ અને પાસવર્ડ લખો.',
       'cl.offline.text': 'ક્લાઉડ લૉગિન માટે હોસ્ટ કરેલી https લિંક જોઈએ. તમે એપ આ ડિવાઇસની ફાઇલમાંથી ખોલી છે.', 'cl.offline.use': 'ફક્ત આ ડિવાઇસ પર ચાલુ રાખો',
+      'cl.rules.outdated': 'Firestore Rules નવા છે એવી ખાતરી નથી. નીચેના Rules copy કરી Firebase Console → Firestore → Rules માં paste કરી Publish કરો, પછી બટન દબાવો.', 'cl.rules.done': 'મેં નવા Rules publish કરી દીધા', 'cl.rules.doneToast': 'નોંધ્યું. Rules અપ-ટુ-ડેટ.', 'cl.rules.ok': 'Rules: આ ડિવાઇસ પર નવું વર્ઝન કન્ફર્મ છે.',
       'cl.use.title': 'આજનો Firebase ઉપયોગ', 'cl.use.reads': 'Reads (વાંચન)', 'cl.use.writes': 'Writes (લખાણ)', 'cl.use.deletes': 'Deletes (કાઢી નાખવું)', 'cl.use.device': 'ફક્ત આ ડિવાઇસ. બધા ડિવાઇસ ઉમેરવા Refresh દબાવો.', 'cl.use.all': 'બધા ડિવાઇસનો કુલ ({n} લોગિને પોતાની ગણતરી મોકલી).', 'cl.use.refresh': 'Refresh (બધા ડિવાઇસ)', 'cl.use.fail': 'ઉપયોગ વાંચી ન શકાયો. પહેલા નવા Firestore Rules paste કરો.', 'cl.use.warn': 'આજનો ઉપયોગ free limit ની નજીક છે. વારંવાર થાય તો Blaze plan (budget alert સાથે) વિચારો.', 'cl.use.hint': 'Free (Spark) મર્યાદા રોજ: 50,000 reads, 20,000 writes, 20,000 deletes. દિવસ ભારતીય સમય મુજબ બપોરે લગભગ 12:30–1:30 વાગ્યે પૂરો થાય છે.',
       'cl.tidy.btn': 'જૂના રેકોર્ડ સાફ કરો', 'cl.tidy.none': 'સાફ કરવા જેવું જૂનું કંઈ નથી.', 'cl.tidy.title': 'જૂના રેકોર્ડ સાફ કરવા?', 'cl.tidy.message': '{n} ખૂબ જૂના activity / મેસેજ-ઇતિહાસ રેકોર્ડ કાઢી નખાશે (90 / 180 દિવસથી જૂના). ભક્તો, હાજરી, ઓર્ડર અને ઓડિટ લોગને અસર નહીં થાય.', 'cl.tidy.confirm': 'સાફ કરો', 'cl.tidy.done': '{n} જૂના રેકોર્ડ કાઢ્યા.',
       'cl.card.title': 'ક્લાઉડ (Firebase)', 'cl.card.hint': 'સાઇન ઇન કરો અને મારો ડેટા તમારા પોતાના Firebase પ્રોજેક્ટમાં રાખો, જેથી બધા ડિવાઇસમાં એ જ ડેટા દેખાય. નમૂનાનો ડેટા હંમેશા આ ડિવાઇસ પર જ રહે છે.',
@@ -31770,7 +32224,11 @@ function boot() {
     if (isConfigured() && state.user) {
       const rules = el('textarea', { class: 'input st-config', id: 'cl-rules', rows: '10', readonly: '', 'aria-label': t('cl.rules.title') });
       rules.value = rulesText(state.user.uid);
-      children.push(el('h4', { class: 'st-card__title', text: t('cl.rules.title') }), el('p', { class: 'st-hint', text: t('cl.rules.hint') }), rules,
+      const rulesAdmin = !(global.SabhaConnect.Access && global.SabhaConnect.Access.isLimited());
+      const rulesStatus = !rulesAdmin ? '' : rulesOutdated()
+        ? el('div', { class: 'cl-use__warn', dataset: { view: 'rules-status', state: 'outdated' } }, [el('span', { text: t('cl.rules.outdated') }), ' ', btn('cl-rules-done', t('cl.rules.done'), 'btn--primary', () => { rulesMarkDone(); Utils.toast(t('cl.rules.doneToast'), 'success'); redraw(); })])
+        : el('p', { class: 'st-hint', dataset: { view: 'rules-status', state: 'ok' }, text: t('cl.rules.ok') });
+      children.push(el('h4', { class: 'st-card__title', text: t('cl.rules.title') }), rulesStatus, el('p', { class: 'st-hint', text: t('cl.rules.hint') }), rules,
         el('div', { class: 'st-actions' }, [btn('cl-rules-copy', t('cl.rules.copy'), 'btn--ghost', () => {
           rules.select();
           try { if (global.navigator.clipboard) global.navigator.clipboard.writeText(rules.value); else global.document.execCommand('copy'); } catch (e) { /* the text is selected: copy by hand */ }
@@ -31784,7 +32242,15 @@ function boot() {
 
   /* ---------- logins for karyakartas and viewers (owner only) ---------- */
 
+  /** Bump this whenever RULES_TEMPLATE changes: the admin is then reminded to paste the new rules in Firebase. */
+  const RULES_VERSION = 5;
+  const RULES_KEY = 'sabha.cloud.rulesVersion';
+  const rulesPublished = () => { try { return Number(global.localStorage.getItem(RULES_KEY)) || 0; } catch (e) { return 0; } };
+  const rulesMarkDone = () => { try { global.localStorage.setItem(RULES_KEY, String(RULES_VERSION)); } catch (e) { /* ignore */ } };
+  const rulesOutdated = () => rulesPublished() < RULES_VERSION;
+
   const RULES_TEMPLATE = `rules_version = '2';
+// Sabha Connect rules v${RULES_VERSION}
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
@@ -31904,7 +32370,7 @@ service cloud.firestore {
   }
 
   const Cloud = {
-    grantLogin, updateMember, removeLogin, resetLoginPassword, changeMyPassword, restampAll, rulesText,
+    grantLogin, updateMember, removeLogin, resetLoginPassword, changeMyPassword, restampAll, rulesText, rulesOutdated, rulesMarkDone, RULES_VERSION,
     isOnline: () => Boolean(backend && state.user && state.status !== 'off' && !(Access() && Access().isLimited())),
     SYNCED, SDK_VERSION, start, signOut, config, isConfigured, parseConfigText, state: () => state,
     onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
@@ -31931,12 +32397,14 @@ service cloud.firestore {
   I18n.extend({
     en: {
       'pwa.title': 'Install app', 'pwa.hint': 'Put SABHA CONNECT on your home screen so it opens like an app, full screen. After the first open it also starts without internet (saved data only; login and cloud sync need internet).',
+      'net.offline': 'You are offline. Changes are saved on this phone and will sync when you are back online.', 'net.offlineN': 'You are offline. {n} changes are waiting and will sync when you are back online.', 'net.back': 'Back online. Syncing…',
       'pwa.btn': 'Install app', 'pwa.installed': 'Installed. You are using the app from the home screen.', 'pwa.ready': 'Ready to install.', 'pwa.offlineReady': 'Offline copy is saved on this device.',
       'pwa.ios': 'On iPhone: tap the Share button in Safari, then "Add to Home Screen".', 'pwa.manual': 'If there is no button: open the browser menu (⋮) and choose "Install app" or "Add to Home screen".',
       'pwa.needHttps': 'Install works only on the hosted https link, not from a file on the device.', 'pwa.done': 'App installed.',
     },
     gu: {
       'pwa.title': 'એપ ઇન્સ્ટૉલ કરો', 'pwa.hint': 'SABHA CONNECT ને હોમ સ્ક્રીન પર મૂકો, જેથી એપની જેમ આખી સ્ક્રીનમાં ખુલે. પહેલી વાર ખૂલ્યા પછી ઇન્ટરનેટ વગર પણ ચાલે (સેવ કરેલો ડેટા; લૉગિન અને ક્લાઉડ સિંક માટે ઇન્ટરનેટ જોઈએ).',
+      'net.offline': 'તમે ઑફલાઇન છો. ફેરફારો આ ફોનમાં સચવાય છે અને ઑનલાઇન થતાં સિંક થશે.', 'net.offlineN': 'તમે ઑફલાઇન છો. {n} ફેરફારો રાહ જોઈ રહ્યા છે અને ઑનલાઇન થતાં સિંક થશે.', 'net.back': 'ફરી ઑનલાઇન. સિંક થઈ રહ્યું છે…',
       'pwa.btn': 'એપ ઇન્સ્ટૉલ કરો', 'pwa.installed': 'ઇન્સ્ટૉલ થઈ ગઈ છે. તમે હોમ સ્ક્રીનની એપ વાપરી રહ્યા છો.', 'pwa.ready': 'ઇન્સ્ટૉલ કરવા તૈયાર.', 'pwa.offlineReady': 'ઑફલાઇન કૉપી આ ડિવાઇસ પર સેવ થઈ ગઈ છે.',
       'pwa.ios': 'iPhone પર: Safari માં Share બટન દબાવો, પછી "Add to Home Screen".', 'pwa.manual': 'બટન ન દેખાય તો: બ્રાઉઝર મેનુ (⋮) ખોલી "Install app" અથવા "Add to Home screen" પસંદ કરો.',
       'pwa.needHttps': 'ઇન્સ્ટૉલ ફક્ત હોસ્ટ કરેલી https લિંક પર ચાલે, ડિવાઇસ પરની ફાઇલથી નહીં.', 'pwa.done': 'એપ ઇન્સ્ટૉલ થઈ ગઈ.',
@@ -31954,6 +32422,7 @@ service cloud.firestore {
   function start() {
     state.installed = standalone();
     global.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); state.prompt = event; emit(); });
+    watchConnection();
     global.addEventListener('appinstalled', () => { state.prompt = null; state.installed = true; Utils.toast(t('pwa.done'), 'success'); emit(); });
     if (!supported()) return;
     const register = () => global.navigator.serviceWorker.register('./sw.js').then((reg) => {
@@ -31961,6 +32430,35 @@ service cloud.firestore {
       if (reg.active) ready(); else global.navigator.serviceWorker.ready.then(ready);
     }).catch(() => {});
     if (document.readyState === 'complete') register(); else global.addEventListener('load', register);
+  }
+
+
+  /* ---------- connection bar: tells when the phone is offline, and how many changes wait to sync ---------- */
+
+  function watchConnection() {
+    if (!global.document || !global.document.body) return;
+    let bar = null; let hideTimer = null;
+    const waiting = () => { try { const c = SabhaConnect.Cloud && SabhaConnect.Cloud.state ? SabhaConnect.Cloud.state() : null; return c && c.pending ? c.pending : 0; } catch (e) { return 0; } };
+    function show(kind, text) {
+      if (!bar) { bar = el('div', { class: 'net-bar', id: 'sc-net', role: 'status', 'aria-live': 'polite' }); global.document.body.append(bar); }
+      bar.className = `net-bar net-bar--${kind}`;
+      bar.textContent = text;
+      bar.hidden = false;
+    }
+    function update() {
+      if (hideTimer) { global.clearTimeout(hideTimer); hideTimer = null; }
+      if (global.navigator.onLine === false) {
+        const n = waiting();
+        show('off', n ? t('net.offlineN', { n }) : t('net.offline'));
+      } else if (bar && !bar.hidden) {
+        show('on', t('net.back'));
+        hideTimer = global.setTimeout(() => { if (bar) bar.hidden = true; }, 3500);
+      }
+    }
+    global.addEventListener('offline', update);
+    global.addEventListener('online', update);
+    try { if (SabhaConnect.Cloud && SabhaConnect.Cloud.onChange) SabhaConnect.Cloud.onChange(() => { if (global.navigator.onLine === false) update(); }); } catch (e) { /* bar still works */ }
+    if (global.navigator.onLine === false) update();
   }
 
   function install() {
@@ -32049,7 +32547,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.62.2';
+  const APP_VERSION = '0.62.4';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
