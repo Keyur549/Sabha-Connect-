@@ -3078,6 +3078,13 @@ html[data-sidebar="collapsed"] .nav-group__label::before { display: none; }
 .mt-stock{font-weight:600;font-size:.85rem;color:var(--success,#15803d)}
 .mt-stock.is-low{color:#b45309}
 .mt-stock.is-out,.mt-line__unit.is-over{color:#dc2626;font-weight:700}
+.mt-line__item{display:flex;flex-direction:column;gap:.3rem;min-width:0}
+.mt-line__item .input[hidden]{display:none}
+
+/* Data check */
+.dc-host{display:grid;gap:1rem}
+.dc-rows{display:grid;gap:.4rem}
+.dc-row{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.5rem .7rem;border-radius:12px;background:var(--surface-2,#f5f3ff)}
 
 </style>
   <style>
@@ -6543,6 +6550,7 @@ function boot() {
     { id: 'notifications', group: 'communication', icon: 'bell' },
     { id: 'excel',         group: 'data',          icon: 'file-spreadsheet' },
     { id: 'reports',       group: 'data',          icon: 'bar-chart-3' },
+    { id: 'data-check',    group: 'data',          icon: 'shield-check' },
     { id: 'users',         group: 'admin',         icon: 'user-cog' },
     { id: 'audit',         group: 'admin',         icon: 'history' },
     { id: 'settings',      group: 'admin',         icon: 'settings' },
@@ -7282,6 +7290,7 @@ function boot() {
       'today.irregular': '{n} bhakts missed the last {m} sabhas in a row', 'today.backupNever': 'No backup taken yet. Download one now', 'today.backupOld': 'Last backup was {n} days ago. Take a new one',
       'today.live': 'Live: {p} present, {n} not yet marked', 'today.liveWho': 'Still to mark',
       'today.rules': 'Update Firestore Rules (new version)',
+      'today.remind': 'WhatsApp reminder to bhakts: {title}', 'today.remindBtn': 'Send reminders',
       'today.title': 'Today\'s work', 'today.empty': 'Nothing left to do today', 'today.emptyText': 'No sabha, follow-up or pending attendance for today.', 'today.sabha': 'Sabha today', 'today.event': 'Event today', 'today.tomorrow': 'Sabha tomorrow', 'today.mark': 'Mark attendance', 'today.marked': 'Attendance marked', 'today.pending': '{n} past sabha(s) need attendance', 'today.followToday': '{n} follow-up(s) due today', 'today.followOver': '{n} follow-up(s) overdue', 'today.bday': '{n} birthday(s) today', 'today.open': 'Open',
       'list.bday.title': 'Birthdays (next 7 days)', 'list.bday.empty': 'No birthdays this week', 'list.bday.emptyText': 'Birthdays of bhakts with a date of birth appear here.', 'list.bday.turns': 'Turns {n}', 'list.bday.wish': 'Send wishes on WhatsApp',
       'dash.lastBackup': 'Last backup', 'dash.backup.never': 'Never', 'dash.backup.daysAgo': '{n} days ago', 'dash.backup.today': 'Today',
@@ -7406,6 +7415,7 @@ function boot() {
       'today.irregular': '{n} ભક્તો સતત છેલ્લી {m} સભામાં ગેરહાજર રહ્યા', 'today.backupNever': 'હજી કોઈ બેકઅપ લીધું નથી. હમણાં ડાઉનલોડ કરો', 'today.backupOld': 'છેલ્લું બેકઅપ {n} દિવસ પહેલાં હતું. નવું લો',
       'today.live': 'લાઈવ: {p} હાજર, {n} હજી નોંધ્યા નથી', 'today.liveWho': 'હજી બાકી',
       'today.rules': 'Firestore Rules અપડેટ કરો (નવું વર્ઝન)',
+      'today.remind': 'ભક્તોને WhatsApp રિમાઇન્ડર: {title}', 'today.remindBtn': 'રિમાઇન્ડર મોકલો',
       'today.title': 'આજનું કામ', 'today.empty': 'આજે કંઈ કામ બાકી નથી', 'today.emptyText': 'આજ માટે કોઈ સભા, ફોલો-અપ કે બાકી હાજરી નથી.', 'today.sabha': 'આજે સભા', 'today.event': 'આજે કાર્યક્રમ', 'today.tomorrow': 'કાલે સભા', 'today.mark': 'હાજરી લો', 'today.marked': 'હાજરી લેવાઈ ગઈ', 'today.pending': '{n} જૂની સભાની હાજરી બાકી', 'today.followToday': '{n} ફોલો-અપ આજે કરવાના', 'today.followOver': '{n} ફોલો-અપ મુદત વીતી', 'today.bday': 'આજે {n} જન્મદિવસ', 'today.open': 'ખોલો',
       'list.bday.title': 'જન્મદિવસ (આગામી 7 દિવસ)', 'list.bday.empty': 'આ અઠવાડિયે કોઈ જન્મદિવસ નથી', 'list.bday.emptyText': 'જન્મ તારીખ ધરાવતા ભક્તોના જન્મદિવસ અહીં દેખાશે.', 'list.bday.turns': '{n} વર્ષના થશે', 'list.bday.wish': 'WhatsApp પર શુભેચ્છા મોકલો',
       'dash.lastBackup': 'છેલ્લું બેકઅપ', 'dash.backup.never': 'ક્યારેય નહીં', 'dash.backup.daysAgo': '{n} દિવસ પહેલાં', 'dash.backup.today': 'આજે',
@@ -7711,6 +7721,16 @@ function boot() {
     live(DataService.list('sabhas')).filter((x) => x.date === tomorrow).forEach((x) => {
       tasks.push({ icon: 'calendar-clock', tone: 'soft', title: `${t('today.tomorrow')}: ${x.title}`, sub: sabhaTime(x), action: { route: 'sabha-details', params: { id: x.id }, label: t('today.open') } });
     });
+    // remind the bhakts (own bhakts for a karyakarta) about today's / tomorrow's sabha on WhatsApp
+    try {
+      const A = SabhaConnect.Access;
+      const myKk = A && A.isLimited() ? A.myKaryakartaId() || '' : '';
+      if (!(A && A.isLimited() && !myKk)) {
+        live(DataService.list('sabhas')).filter((x) => x.date === s.today || x.date === tomorrow).forEach((x) => {
+          tasks.push({ icon: 'message-circle', tone: 'soft', title: t('today.remind', { title: x.title }), sub: '', action: { route: 'messages', params: { cat: 'sabha', sabha: x.id, ...(myKk ? { kk: myKk } : {}) }, label: t('today.remindBtn') } });
+        });
+      }
+    } catch (e) { /* ignore */ }
     const pastPending = s.pendingAttendance.filter((x) => x.date < s.today).length;
     if (pastPending) tasks.push({ icon: 'clipboard-list', tone: 'warning', title: t('today.pending', { n: fmtNumber(pastPending) }), sub: '', action: { route: 'attendance', label: t('today.open') } });
     if (s.pendingFollowups.overdue) tasks.push({ icon: 'phone-call', tone: 'danger', title: t('today.followOver', { n: fmtNumber(s.pendingFollowups.overdue) }), sub: '', action: { route: 'followups', params: { view: 'overdue' }, label: t('today.open') } });
@@ -23767,6 +23787,7 @@ function boot() {
       'mt.from': 'From date', 'mt.to': 'To date', 'mt.allEvents': 'All events', 'mt.export': 'Export to Excel', 'mt.clear': 'Clear filters',
       'mt.stat.total': 'Total orders', 'mt.stat.pending': 'Pending orders', 'mt.stat.preparing': 'Preparing', 'mt.stat.ready': 'Ready for delivery', 'mt.stat.delivered': 'Delivered orders', 'mt.stat.cancelled': 'Cancelled orders', 'mt.stat.payPending': 'Payment pending orders',
       'mt.print.btn': 'Delivery list (print)', 'mt.print.title': 'Mithai delivery list', 'mt.print.count': '{n} orders to deliver', 'mt.print.sign': 'Receiver signature', 'mt.print.none': 'No order is waiting for delivery.',
+      'mt.fl.label': 'Flavour', 'mt.fl.pick': 'Choose flavour', 'mt.fl.ilaichi': 'Ilaichi', 'mt.fl.chocolate': 'Chocolate', 'mt.fl.pineapple': 'Pineapple', 'mt.fl.mango': 'Mango', 'mt.fl.icecream': 'Ice cream', 'mt.fl.other': 'Other', 'mt.fl.otherName': 'Flavour name', 'mt.fl.err': 'Please choose a flavour for {name}.', 'mt.fl.itemF': 'Has flavours (dropdown in orders)', 'mt.fl.yes': 'Yes', 'mt.fl.no': 'No',
       'mt.stock.f': 'Stock available (optional)', 'mt.stock.hint': 'Leave blank if you do not track stock.', 'mt.stock.col': 'Stock', 'mt.stock.left': 'Left', 'mt.stock.over': 'Only {n} left!', 'mt.stock.none': 'Not tracked',
       'mt.col.order': 'Order ID', 'mt.col.date': 'Date', 'mt.col.event': 'Event', 'mt.col.bhakt': 'Bhakt', 'mt.col.mobile': 'Mobile', 'mt.col.karyakarta': 'Karyakarta', 'mt.col.items': 'Items', 'mt.col.total': 'Total', 'mt.col.received': 'Received', 'mt.col.balance': 'Balance', 'mt.col.status': 'Delivery', 'mt.col.payment': 'Payment', 'mt.col.actions': 'Actions',
       'mt.new': 'New order', 'mt.edit': 'Edit order', 'mt.delete': 'Delete', 'mt.pay': 'Payment', 'mt.view': 'View',
@@ -23809,6 +23830,7 @@ function boot() {
       'mt.from': 'તારીખથી', 'mt.to': 'તારીખ સુધી', 'mt.allEvents': 'બધા કાર્યક્રમ', 'mt.export': 'Excel માં ડાઉનલોડ', 'mt.clear': 'ફિલ્ટર સાફ કરો',
       'mt.stat.total': 'કુલ ઓર્ડર', 'mt.stat.pending': 'બાકી ઓર્ડર', 'mt.stat.preparing': 'તૈયાર થાય છે', 'mt.stat.ready': 'ડિલિવરી માટે તૈયાર', 'mt.stat.delivered': 'ડિલિવર થયેલા', 'mt.stat.cancelled': 'રદ થયેલા', 'mt.stat.payPending': 'ચુકવણી બાકી ઓર્ડર',
       'mt.print.btn': 'ડિલિવરી લિસ્ટ (પ્રિન્ટ)', 'mt.print.title': 'મીઠાઈ ડિલિવરી લિસ્ટ', 'mt.print.count': '{n} ઓર્ડર આપવાના બાકી', 'mt.print.sign': 'લેનારની સહી', 'mt.print.none': 'ડિલિવરી માટે કોઈ ઓર્ડર બાકી નથી.',
+      'mt.fl.label': 'ફ્લેવર', 'mt.fl.pick': 'ફ્લેવર પસંદ કરો', 'mt.fl.ilaichi': 'ઇલાયચી', 'mt.fl.chocolate': 'ચોકલેટ', 'mt.fl.pineapple': 'પાઈનેપલ', 'mt.fl.mango': 'મેંગો', 'mt.fl.icecream': 'આઈસ્ક્રીમ', 'mt.fl.other': 'અન્ય', 'mt.fl.otherName': 'ફ્લેવરનું નામ', 'mt.fl.err': '{name} માટે ફ્લેવર પસંદ કરો.', 'mt.fl.itemF': 'ફ્લેવર છે (ઓર્ડરમાં ડ્રોપડાઉન)', 'mt.fl.yes': 'હા', 'mt.fl.no': 'ના',
       'mt.stock.f': 'ઉપલબ્ધ સ્ટોક (વૈકલ્પિક)', 'mt.stock.hint': 'સ્ટોક ન ગણતા હો તો ખાલી રાખો.', 'mt.stock.col': 'સ્ટોક', 'mt.stock.left': 'બાકી', 'mt.stock.over': 'ફક્ત {n} બાકી છે!', 'mt.stock.none': 'ગણતરી નથી',
       'mt.col.order': 'ઓર્ડર ID', 'mt.col.date': 'તારીખ', 'mt.col.event': 'કાર્યક્રમ', 'mt.col.bhakt': 'ભક્ત', 'mt.col.mobile': 'મોબાઇલ', 'mt.col.karyakarta': 'કાર્યકર્તા', 'mt.col.items': 'મીઠાઈ', 'mt.col.total': 'કુલ', 'mt.col.received': 'મળેલા', 'mt.col.balance': 'બાકી રકમ', 'mt.col.status': 'ડિલિવરી', 'mt.col.payment': 'ચુકવણી', 'mt.col.actions': 'ક્રિયા',
       'mt.new': 'નવો ઓર્ડર', 'mt.edit': 'ઓર્ડર બદલો', 'mt.delete': 'કાઢી નાખો', 'mt.pay': 'ચુકવણી', 'mt.view': 'જુઓ',
@@ -23849,6 +23871,11 @@ function boot() {
   const team = () => DataService.list('mithaiTeam');
   const isMember = (kkId) => Boolean(kkId) && team().some((m) => m.karyakartaId === kkId);
   const orders = () => DataService.list('mithaiSales');
+  /** Flavours (Sonpapdi etc.): an item can offer a flavour dropdown; the order line stores flavourKey (+ typed name for "other"). */
+  const FLAVOURS = Object.freeze(['ilaichi', 'chocolate', 'pineapple', 'mango', 'icecream', 'other']);
+  const flavourLabel = (l) => (!l || !l.flavourKey ? (l && l.flavour) || '' : l.flavourKey === 'other' ? (l.flavour || I18n.t('mt.fl.other')) : I18n.t(`mt.fl.${l.flavourKey}`));
+  const hasFlavour = (it) => Boolean(it) && (it.flavours === true || (it.flavours === undefined && /son\s*papdi|સોન\s*પાપડી|sonpapdi/i.test(it.name || '')));
+  const lineName = (l) => { const f = flavourLabel(l); return f ? `${l.name} (${f})` : l.name; };
   /** Optional stock per item: left = stock - qty ordered in all non-cancelled orders (except `excludeOrderId`). */
   function stockInfo(itemId, excludeOrderId) {
     const it = DataService.get('mithaiItems', itemId);
@@ -23946,8 +23973,8 @@ function boot() {
   function itemSales(list) {
     const map = new Map();
     list.filter((o) => o.status !== 'cancelled').forEach((o) => (o.items || []).forEach((l) => {
-      const key = `${l.itemId}|${l.unit}|${num(l.rate)}`;
-      const row = map.get(key) || { itemId: l.itemId, name: l.name, unit: l.unit, rate: num(l.rate), qty: 0, amount: 0 };
+      const key = `${l.itemId}|${l.flavourKey || ''}|${l.flavourKey === 'other' ? l.flavour || '' : ''}|${l.unit}|${num(l.rate)}`;
+      const row = map.get(key) || { itemId: l.itemId, name: lineName(l), unit: l.unit, rate: num(l.rate), qty: 0, amount: 0 };
       row.qty = round2(row.qty + num(l.qty));
       row.amount = round2(row.amount + lineTotal(l.qty, l.rate));
       map.set(key, row);
@@ -23993,7 +24020,7 @@ function boot() {
 
   SabhaConnect.Mithai = {
     UNITS, STATUS, PAYMENT, items, activeItems, item, team, isMember, orders, nextOrderNo, lineTotal, grandTotal, totalOf, receivedOf, balanceOf,
-    paymentOf, stockInfo, filter, counts, summary, itemSales, events, eventName, bhaktOf, karyakartaName, unitLabel, me, isMine, isManager, isOwn, canEditOrder, isClosed, round2, num,
+    paymentOf, stockInfo, FLAVOURS, flavourLabel, hasFlavour, lineName, filter, counts, summary, itemSales, events, eventName, bhaktOf, karyakartaName, unitLabel, me, isMine, isManager, isOwn, canEditOrder, isClosed, round2, num,
   };
 })(window);
 
@@ -24027,7 +24054,7 @@ function boot() {
     return s;
   };
   const eventOptions = () => M.events().map((e) => ({ value: e.id, label: `${e.name} · ${fmtDate(e.date)}` }));
-  const linesText = (o) => (o.items || []).map((l) => `${l.name} ${qtyText(l.qty, l.unit)}`).join(', ');
+  const linesText = (o) => (o.items || []).map((l) => `${M.lineName(l)} ${qtyText(l.qty, l.unit)}`).join(', ');
 
   const ui = {
     orders: { tile: '', eventId: '', q: '', status: '', payment: '', kkId: '', itemId: '', from: '', to: '' },
@@ -24100,7 +24127,7 @@ function boot() {
   }
   function lineRows(list) {
     return [[t('mt.col.order'), t('mt.col.bhakt'), t('mt.f.itemPick'), t('mt.f.qty'), t('mt.f.unit'), t('mt.f.rate'), t('mt.f.lineTotal')]]
-      .concat(list.flatMap((o) => (o.items || []).map((l) => [o.orderNo, (M.bhaktOf(o.bhaktId) || {}).name || '', l.name, l.qty, M.unitLabel(l.unit), l.rate, M.lineTotal(l.qty, l.rate)])));
+      .concat(list.flatMap((o) => (o.items || []).map((l) => [o.orderNo, (M.bhaktOf(o.bhaktId) || {}).name || '', M.lineName(l), l.qty, M.unitLabel(l.unit), l.rate, M.lineTotal(l.qty, l.rate)])));
   }
 
   /* ---------- order entry ---------- */
@@ -24168,6 +24195,17 @@ function boot() {
         const usable = M.items().filter((it) => it.active !== false || it.id === l.itemId);
         const itemSel = el('select', { class: 'input', 'aria-label': t('mt.f.itemPick'), dataset: { role: 'line-item' } }, [el('option', { value: '', text: t('mt.f.itemPick') }), ...usable.map((it) => el('option', { value: it.id, text: it.name }))]);
         itemSel.value = l.itemId || '';
+        const flSel = el('select', { class: 'input', 'aria-label': t('mt.fl.pick'), dataset: { role: 'line-flavour' } }, [el('option', { value: '', text: t('mt.fl.pick') }), ...M.FLAVOURS.map((k) => el('option', { value: k, text: t(`mt.fl.${k}`) }))]);
+        const flOther = el('input', { class: 'input', type: 'text', placeholder: t('mt.fl.otherName'), 'aria-label': t('mt.fl.otherName'), dataset: { role: 'line-flavour-other' }, value: l.flavourKey === 'other' ? l.flavour || '' : '' });
+        flSel.value = l.flavourKey || '';
+        const drawFl = () => {
+          const on = M.hasFlavour(M.item(l.itemId)) || Boolean(l.flavourKey);
+          flSel.hidden = !on; flOther.hidden = !(on && l.flavourKey === 'other');
+        };
+        flSel.addEventListener('change', () => { l.flavourKey = flSel.value; l.flavour = flSel.value === 'other' ? flOther.value : ''; drawFl(); if (flSel.value === 'other') flOther.focus(); });
+        flOther.addEventListener('input', () => { l.flavour = flOther.value; });
+        const itemCell = el('div', { class: 'mt-line__item' }, [itemSel, flSel, flOther]);
+        drawFl();
         const qty = el('input', { class: 'input', type: 'number', min: '0', step: '0.5', placeholder: t('mt.f.qty'), 'aria-label': t('mt.f.qty'), value: l.qty === '' || l.qty === undefined ? '' : String(l.qty), dataset: { role: 'line-qty' } });
         const unitEl = el('span', { class: 'mt-line__unit', dataset: { role: 'line-unit' }, text: l.unit ? M.unitLabel(l.unit) : '—' });
         const rateEl = el('span', { class: 'mt-line__rate', dataset: { role: 'line-rate' }, text: l.itemId ? money(l.rate) : '—' });
@@ -24180,10 +24218,10 @@ function boot() {
           unitEl.classList.toggle('is-over', over);
         };
         stockHint();
-        itemSel.addEventListener('change', () => { pickItem(l, itemSel.value); stockHint(); rateEl.textContent = l.itemId ? money(l.rate) : '—'; updateTotals(); });
+        itemSel.addEventListener('change', () => { pickItem(l, itemSel.value); if (!M.hasFlavour(M.item(l.itemId))) { l.flavourKey = ''; l.flavour = ''; flSel.value = ''; } drawFl(); stockHint(); rateEl.textContent = l.itemId ? money(l.rate) : '—'; updateTotals(); });
         qty.addEventListener('input', () => { l.qty = qty.value; stockHint(); updateTotals(); });
         return el('div', { class: 'mt-line', dataset: { line: String(i) } }, [
-          itemSel, qty, unitEl, rateEl, el('strong', { class: 'mt-line__total', dataset: { role: 'line-total' }, text: money(0) }),
+          itemCell, qty, unitEl, rateEl, el('strong', { class: 'mt-line__total', dataset: { role: 'line-total' }, text: money(0) }),
           el('button', { class: 'btn btn--ghost btn--sm fx-icon-btn', type: 'button', title: t('mt.f.removeLine'), 'aria-label': t('mt.f.removeLine'), dataset: { action: 'mo-remove-line' }, onclick: () => { if (state.lines.length > 1) state.lines.splice(i, 1); else state.lines[0] = { itemId: '', qty: '', name: '', unit: '', rate: 0 }; drawLines(); } }, [icon('x')]),
         ]);
       }));
@@ -24240,8 +24278,10 @@ function boot() {
           const filled = state.lines.filter((l) => l.itemId || String(l.qty).trim() !== '');
           if (!filled.length) { showError('mt.err.lines'); return false; }
           if (filled.some((l) => !l.itemId || !(M.num(l.qty) > 0))) { showError('mt.err.line'); return false; }
-          if (new Set(filled.map((l) => l.itemId)).size !== filled.length) { showError('mt.err.dupItem'); return false; }
-          const lines = filled.map((l) => ({ itemId: l.itemId, name: l.name, unit: l.unit, qty: M.num(l.qty), rate: M.num(l.rate), total: M.lineTotal(l.qty, l.rate) }));
+          const bad = filled.find((l) => M.hasFlavour(M.item(l.itemId)) && (!l.flavourKey || (l.flavourKey === 'other' && !String(l.flavour || '').trim())));
+          if (bad) { showError('mt.fl.err', { name: bad.name }); return false; }
+          if (new Set(filled.map((l) => `${l.itemId}|${l.flavourKey || ''}|${l.flavourKey === 'other' ? String(l.flavour || '').trim().toLowerCase() : ''}`)).size !== filled.length) { showError('mt.err.dupItem'); return false; }
+          const lines = filled.map((l) => ({ itemId: l.itemId, name: l.name, ...(l.flavourKey ? { flavourKey: l.flavourKey, flavour: l.flavourKey === 'other' ? String(l.flavour || '').trim() : '' } : {}), unit: l.unit, qty: M.num(l.qty), rate: M.num(l.rate), total: M.lineTotal(l.qty, l.rate) }));
           const sum = M.grandTotal(lines);
           const pay = manager ? M.paymentOf({ paymentStatus: paySel.value, received: receivedIn.value, paymentDate: payDateIn.value, paymentRemarks: payRemIn.value }, sum) : { paymentStatus: existing ? existing.paymentStatus || 'pending' : 'pending', received: existing ? existing.received || 0 : 0, paymentDate: existing ? existing.paymentDate || '' : '', paymentRemarks: existing ? existing.paymentRemarks || '' : '' };
           if (pay.error) { showError(pay.error); return false; }
@@ -24295,7 +24335,7 @@ function boot() {
   function openDetail(o) {
     const b = M.bhaktOf(o.bhaktId) || {};
     const th = (x) => el('th', { scope: 'col', text: x });
-    const rows = (o.items || []).map((l) => el('tr', {}, [el('td', { text: l.name }), el('td', { text: qtyText(l.qty, l.unit) }), el('td', { text: money(l.rate) }), el('td', { text: money(M.lineTotal(l.qty, l.rate)) })]));
+    const rows = (o.items || []).map((l) => el('tr', {}, [el('td', { text: M.lineName(l) }), el('td', { text: qtyText(l.qty, l.unit) }), el('td', { text: money(l.rate) }), el('td', { text: money(M.lineTotal(l.qty, l.rate)) })]));
     const fact = (k, v) => el('div', { class: 'sr-item' }, [el('span', { class: 'muted', text: k }), el('strong', { text: String(v) })]);
     Modal.open({
       title: t('mt.detail.title', { no: o.orderNo }), wide: true,
@@ -24446,6 +24486,7 @@ function boot() {
     const desc = el('textarea', { class: 'input', id: 'mi-desc', rows: '2' }); desc.value = existing ? existing.description || '' : '';
     const active = select('mi-active', [{ value: 'yes', label: t('mt.itm.active') }, { value: 'no', label: t('mt.itm.inactive') }], existing && existing.active === false ? 'no' : 'yes', t('mt.itm.status'));
     const stockIn = el('input', { class: 'input', id: 'mi-stock', type: 'number', min: '0', step: '0.5', value: existing && existing.stock !== undefined && existing.stock !== null && existing.stock !== '' ? String(existing.stock) : '' });
+    const flavIn = select('mi-flav', [{ value: 'no', label: t('mt.fl.no') }, { value: 'yes', label: t('mt.fl.yes') }], existing ? (M.hasFlavour(existing) ? 'yes' : 'no') : 'no', t('mt.fl.itemF'));
     const preview = el('img', { class: 'mt-thumb', alt: '', hidden: '' });
     const file = el('input', { class: 'input', id: 'mi-image', type: 'file', accept: 'image/*' });
     const removeImg = el('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: t('mt.itm.removeImage'), onclick: () => { image = ''; file.value = ''; drawImg(); } });
@@ -24455,7 +24496,7 @@ function boot() {
     Modal.open({
       title: existing ? t('mt.itm.edit') : t('mt.itm.add'),
       body: el('div', { class: 'mt-order', dataset: { view: 'item-form' } }, [
-        el('div', { class: 'mt-grid' }, [field(t('mt.itm.name'), name), field(t('mt.itm.unit'), unit), field(t('mt.itm.price'), price), field(t('mt.itm.status'), active), field(t('mt.stock.f'), stockIn)]),
+        el('div', { class: 'mt-grid' }, [field(t('mt.itm.name'), name), field(t('mt.itm.unit'), unit), field(t('mt.itm.price'), price), field(t('mt.itm.status'), active), field(t('mt.stock.f'), stockIn), field(t('mt.fl.itemF'), flavIn)]),
         el('p', { class: 'muted', text: t('mt.itm.priceNote') + ' ' + t('mt.stock.hint') }),
         field(t('mt.itm.desc'), desc), field(t('mt.itm.image'), file), el('div', {}, [preview, removeImg]), error,
       ]),
@@ -24467,7 +24508,7 @@ function boot() {
           if (!n) { showError('mt.itm.err.name'); return false; }
           if (M.items().some((i) => i.name.toLowerCase() === n.toLowerCase() && (!existing || i.id !== existing.id))) { showError('mt.itm.err.dupe'); return false; }
           if (price.value === '' || !(Number(price.value) >= 0)) { showError('mt.itm.err.price'); return false; }
-          const record = { name: n, unit: unit.value, price: M.round2(price.value), description: desc.value.trim(), image, active: active.value === 'yes', stock: stockIn.value === '' ? '' : Math.max(0, Number(stockIn.value) || 0) };
+          const record = { name: n, unit: unit.value, price: M.round2(price.value), description: desc.value.trim(), image, active: active.value === 'yes', flavours: flavIn.value === 'yes', stock: stockIn.value === '' ? '' : Math.max(0, Number(stockIn.value) || 0) };
           if (existing) { if (existing.price !== record.price) record.priceUpdatedAt = Utils.todayISO(); DataService.update('mithaiItems', existing.id, record); } else DataService.create('mithaiItems', { ...record, priceUpdatedAt: Utils.todayISO() });
           Utils.toast(t('mt.toast.saved'), 'success');
           return true;
@@ -30192,6 +30233,89 @@ function boot() {
 })(window);
 
 /**
+ * SABHA CONNECT — data-check-page.js
+ * "Data check" (admin): lists common mistakes in the bhakt list — duplicate or wrong mobile numbers, no karyakarta,
+ * no village, same name + village twice — each with a button to open the profile and fix it. Reads only.
+ */
+(function (global) {
+  'use strict';
+
+  const SabhaConnect = (global.SabhaConnect = global.SabhaConnect || {});
+  const { Utils, I18n, DataService, Navigation } = SabhaConnect;
+  const { el, icon } = Utils;
+  const t = (key, vars) => I18n.t(key, vars);
+  const fmt = (n) => Utils.formatNumber(n, I18n.locale());
+
+  I18n.extend({
+    en: {
+      'nav.data-check': 'Data Check', 'desc.data-check': 'Find and fix duplicate or missing bhakt details',
+      'dc.title': 'Data Check', 'dc.sub': 'Common mistakes in the bhakt list. Open a profile to fix it.',
+      'dc.ok': 'All good', 'dc.okText': 'No problem found in the bhakt list.',
+      'dc.dupMobile': 'Same mobile number on more than one bhakt', 'dc.badMobile': 'Mobile number looks wrong', 'dc.noKk': 'No (or inactive) karyakarta', 'dc.noVillage': 'Village missing', 'dc.dupName': 'Same name and village twice',
+      'dc.hintDup': 'Family members may share a number: ignore those.', 'dc.open': 'Open profile', 'dc.total': '{n} problems in {m} bhakts',
+    },
+    gu: {
+      'nav.data-check': 'ડેટા ચેક', 'desc.data-check': 'ભક્તોની ડુપ્લિકેટ કે અધૂરી માહિતી શોધી સુધારો',
+      'dc.title': 'ડેટા ચેક', 'dc.sub': 'ભક્તોની યાદીમાં સામાન્ય ભૂલો. સુધારવા પ્રોફાઇલ ખોલો.',
+      'dc.ok': 'બધું બરાબર', 'dc.okText': 'ભક્તોની યાદીમાં કોઈ સમસ્યા મળી નથી.',
+      'dc.dupMobile': 'એક જ મોબાઇલ નંબર એકથી વધુ ભક્તો પર', 'dc.badMobile': 'મોબાઇલ નંબર ખોટો લાગે છે', 'dc.noKk': 'કાર્યકર્તા નથી (અથવા નિષ્ક્રિય)', 'dc.noVillage': 'ગામ નથી', 'dc.dupName': 'એ જ નામ અને ગામ બે વાર',
+      'dc.hintDup': 'પરિવારના સભ્યો એક નંબર વાપરી શકે: તે અવગણો.', 'dc.open': 'પ્રોફાઇલ ખોલો', 'dc.total': '{m} ભક્તોમાં {n} સમસ્યા',
+    },
+  });
+
+  /** { dupMobile, badMobile, noKk, noVillage, dupName } -> arrays of { bhakt, note } */
+  function compute() {
+    const D = SabhaConnect.Domain;
+    const bhakts = DataService.list('bhakts').filter((b) => b.status !== 'inactive');
+    const activeKk = new Set(DataService.list('karyakartas').filter((k) => k.status !== 'inactive').map((k) => k.id));
+    const norm = (m) => (D && D.normalizeMobile ? D.normalizeMobile(m) : String(m || '').replace(/\D/g, '').slice(-10));
+    const out = { dupMobile: [], badMobile: [], noKk: [], noVillage: [], dupName: [] };
+    const byMobile = new Map(); const byName = new Map();
+    bhakts.forEach((b) => {
+      const m = norm(b.mobile);
+      if (b.mobile && !(D && D.isValidMobile ? D.isValidMobile(b.mobile) : m.length === 10)) out.badMobile.push({ bhakt: b, note: String(b.mobile) });
+      else if (m) { if (!byMobile.has(m)) byMobile.set(m, []); byMobile.get(m).push(b); }
+      if (!b.karyakartaId || !activeKk.has(b.karyakartaId)) out.noKk.push({ bhakt: b, note: '' });
+      if (!String(b.village || '').trim()) out.noVillage.push({ bhakt: b, note: '' });
+      const key = `${String(b.name || '').trim().toLowerCase().replace(/\s+/g, ' ')}|${String(b.village || '').trim().toLowerCase()}`;
+      if (key !== '|') { if (!byName.has(key)) byName.set(key, []); byName.get(key).push(b); }
+    });
+    byMobile.forEach((arr, m) => { if (arr.length > 1) arr.forEach((b) => out.dupMobile.push({ bhakt: b, note: `${m} · ${arr.map((x) => x.name).filter((n) => n !== b.name).join(', ') || '—'}` })); });
+    byName.forEach((arr) => { if (arr.length > 1) arr.forEach((b) => out.dupName.push({ bhakt: b, note: b.mobile || '' })); });
+    return out;
+  }
+
+  function render(container) {
+    const host = el('div', { class: 'dc-host', dataset: { kind: 'data-check' } });
+    container.append(host);
+    let off = null;
+    const redraw = Utils.debounce(() => draw(), 400);
+    function draw() {
+      const c = compute();
+      const kinds = ['dupMobile', 'badMobile', 'noKk', 'noVillage', 'dupName'];
+      const ids = new Set(); let total = 0;
+      kinds.forEach((k) => { total += c[k].length; c[k].forEach((r) => ids.add(r.bhakt.id)); });
+      const head = el('section', { class: 'card mb-head' }, [el('h2', { text: t('dc.title') }), el('p', { class: 'muted', text: t('dc.sub') }), total ? el('strong', { text: t('dc.total', { n: fmt(total), m: fmt(ids.size) }) }) : null].filter(Boolean));
+      const groups = kinds.filter((k) => c[k].length).map((k) => el('section', { class: 'card dc-group', dataset: { kind: k } }, [
+        el('h3', {}, [`${t(`dc.${k}`)} `, el('span', { class: 'badge badge--warning', text: fmt(c[k].length) })]),
+        k === 'dupMobile' ? el('p', { class: 'muted', text: t('dc.hintDup') }) : null,
+        el('div', { class: 'dc-rows' }, c[k].slice(0, 200).map((r) => el('div', { class: 'dc-row', dataset: { id: r.bhakt.id } }, [
+          el('div', {}, [el('strong', { text: r.bhakt.name || '—' }), el('small', { class: 'muted', text: ` ${[r.bhakt.village, r.note].filter(Boolean).join(' · ')}` })]),
+          el('button', { class: 'btn btn--ghost btn--sm', type: 'button', dataset: { action: 'open' }, onclick: () => Navigation.go('bhakt-profile', { id: r.bhakt.id }) }, [icon('user-round'), t('dc.open')]),
+        ]))),
+      ].filter(Boolean)));
+      host.replaceChildren(head, ...(groups.length ? groups : [el('section', { class: 'card empty-state' }, [el('span', { class: 'empty-state__icon' }, [icon('circle-check')]), el('strong', { text: t('dc.ok') }), el('p', { class: 'muted', text: t('dc.okText') })])]));
+      Utils.renderIcons();
+    }
+    draw();
+    off = DataService.subscribe((change) => { if (!host.isConnected) { off(); return; } if (change && change.type === 'preference') return; redraw(); });
+    return () => { if (off) off(); };
+  }
+
+  SabhaConnect.DataCheck = { render, compute };
+})(window);
+
+/**
  * SABHA CONNECT — help.js
  * The text of the Help & Guide (English and Gujarati). Pure data: help-page.js draws it.
  * Each section: id, icon, route (page to open, '' for general topics), and { en, gu } versions of
@@ -31009,7 +31133,7 @@ function boot() {
   const LEVELS = Object.freeze(['admin', 'karyakarta', 'viewer']);
   const ALWAYS = ['audit', 'notifications', 'activities', 'messages']; // by-products of other actions; everyone may write them
   const ADMIN_ONLY_MITHAI = ['mithai-items', 'mithai-team', 'mithai-dashboard', 'seva-report'];
-  const BASE_HIDDEN = Object.freeze(['users', 'excel', ...ADMIN_ONLY_MITHAI]); // never shown to karyakarta / viewer
+  const BASE_HIDDEN = Object.freeze(['users', 'excel', 'data-check', ...ADMIN_ONLY_MITHAI]); // never shown to karyakarta / viewer
   const NEVER_HIDE = Object.freeze(['dashboard', 'help']); // the admin cannot hide these (nobody gets locked out)
   const VIEWER_HIDE = ['add', 'edit', 'delete', 'create', 'followup-done', 'followup', 'visitor', 'mark', 'mark-all', 'mark-selected',
     'mark-attendance', 'mark-absent', 'register', 'register-selected', 'transfer', 'transfer-selected', 'save', 'restore', 'reset',
@@ -32547,7 +32671,7 @@ service cloud.firestore {
   const { Utils, DataService, I18n, Navigation, Routes, Layout, Dashboard, BhaktDirectory, BhaktRegister, BhaktProfile, Karyakarta, Sabha, AttendancePage, ExcelIO, Followups, VisitorsPage, FollowupsPage, FamiliesPage, EventsPage, Notifications, NotificationsPage, MessagesPage, ReportsPage, Settings, SettingsPage, Audit, UsersPage, AuditPage, HelpPage, Cloud, Access, SevaPage, MithaiPage, PWA, Splash } = global.SabhaConnect;
   const { qs, qsa } = Utils;
 
-  const APP_VERSION = '0.62.4';
+  const APP_VERSION = '0.62.5';
 
   /* ---------- Data source switch (My data / Sample data) ---------- */
 
@@ -32591,7 +32715,7 @@ service cloud.firestore {
     I18n.init();
     Settings.apply(); // custom list items and renamed labels, before any page is drawn
 
-    Routes.registerAll({ dashboard: Dashboard.render, 'my-bhakts': SabhaConnect.MyBhakts.render, bhakt: BhaktDirectory.render, karyakarta: Karyakarta.render, sabha: Sabha.render, attendance: AttendancePage.render, excel: ExcelIO.render, visitors: VisitorsPage.render, followups: FollowupsPage.render, family: FamiliesPage.render, events: EventsPage.render, 'seva-availability': SevaPage.renderAvailability, 'seva-other': SevaPage.renderOther, 'seva-mithai': SevaPage.renderMithai, 'seva-report': SabhaConnect.SevaReport.render, 'mithai-orders': MithaiPage.renderOrders, 'mithai-items': MithaiPage.renderItems, 'mithai-team': MithaiPage.renderTeam, 'mithai-dashboard': MithaiPage.renderDashboard, messages: MessagesPage.render, notifications: NotificationsPage.render, reports: ReportsPage.render, settings: SettingsPage.render, users: UsersPage.render, audit: AuditPage.render, help: HelpPage.render });
+    Routes.registerAll({ dashboard: Dashboard.render, 'my-bhakts': SabhaConnect.MyBhakts.render, 'data-check': SabhaConnect.DataCheck.render, bhakt: BhaktDirectory.render, karyakarta: Karyakarta.render, sabha: Sabha.render, attendance: AttendancePage.render, excel: ExcelIO.render, visitors: VisitorsPage.render, followups: FollowupsPage.render, family: FamiliesPage.render, events: EventsPage.render, 'seva-availability': SevaPage.renderAvailability, 'seva-other': SevaPage.renderOther, 'seva-mithai': SevaPage.renderMithai, 'seva-report': SabhaConnect.SevaReport.render, 'mithai-orders': MithaiPage.renderOrders, 'mithai-items': MithaiPage.renderItems, 'mithai-team': MithaiPage.renderTeam, 'mithai-dashboard': MithaiPage.renderDashboard, messages: MessagesPage.render, notifications: NotificationsPage.render, reports: ReportsPage.render, settings: SettingsPage.render, users: UsersPage.render, audit: AuditPage.render, help: HelpPage.render });
     // Registration is reached from the Directory and the dashboard, so it has no sidebar entry.
     Navigation.register({
       id: 'bhakt-register', nav: false, parent: 'bhakt', group: 'community', icon: 'user-plus',
